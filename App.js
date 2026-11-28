@@ -205,7 +205,7 @@ const ROOMS = [
 // After deploying the Worker in the /api folder, paste its URL here, e.g.
 // 'https://beyt-al-lahjat-api.your-name.workers.dev'  (no trailing slash).
 // Leave it empty to run with local-only data (sharing is switched off).
-const API_URL = '';
+const API_URL = 'https://beyt-al-lahjat-api.volterred.workers.dev';
 const STORE_KEY = 'beyt-al-lahjat:v1';
 
 // Random secret that identifies this device to the server. It never leaves the
