@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Speech from 'expo-speech';
 import {
   SafeAreaView, View, Text, ScrollView, TouchableOpacity, TextInput,
   StyleSheet, StatusBar, Modal, KeyboardAvoidingView, Platform
@@ -204,7 +205,7 @@ const ROOMS = [
 // After deploying the Worker in the /api folder, paste its URL here, e.g.
 // 'https://beyt-al-lahjat-api.your-name.workers.dev'  (no trailing slash).
 // Leave it empty to run with local-only data (sharing is switched off).
-const API_URL = 'https://beyt-al-lahjat-api.volterred.workers.dev';
+const API_URL = '';
 const STORE_KEY = 'beyt-al-lahjat:v1';
 
 // Random secret that identifies this device to the server. It never leaves the
@@ -212,7 +213,51 @@ const STORE_KEY = 'beyt-al-lahjat:v1';
 const genKey = () =>
   Array.from({ length: 4 }, () => Math.random().toString(36).slice(2, 10).padEnd(8, '0')).join('') + Date.now().toString(36);
 
-const NAV = [['Home', '⌂'], ['Learn', '▤'], ['Community', '◎'], ['Exchange', '⇄'], ['Profile', '○']];
+// The AI tutor is switched off for now. Set this to true later (it also needs the
+// ANTHROPIC_API_KEY secret on the server) and the Tutor tab comes back.
+const TUTOR_ENABLED = false;
+const NAV = [['Home', '⌂'], ['Learn', '▤'], ['Tutor', '✦'], ['Community', '◎'], ['Exchange', '⇄'], ['Profile', '○']]
+  .filter(n => TUTOR_ENABLED || n[0] !== 'Tutor');
+const TUTOR_STARTERS = ['Teach me greetings', 'Let’s practise ordering food', 'Help me introduce myself', 'Quiz me on what I learned'];
+const arLines = text => text.split('\n').map(l => l.trim()).filter(l => l.startsWith('AR:')).map(l => l.slice(3).trim()).join('. ');
+
+// ── Voices ────────────────────────────────────────────────────
+// Uses the voices installed on the phone/browser. Each dialect asks for the closest
+// regional Arabic voice first and falls back to any Arabic voice. These voices read
+// standard Arabic with a regional accent, so they are not perfect for Darija.
+const VOICE_LOCALES = {
+  'Egyptian Arabic': ['ar-EG', 'ar-SA', 'ar'],
+  'Levantine Arabic': ['ar-LB', 'ar-SY', 'ar-JO', 'ar-SA', 'ar'],
+  'Moroccan Darija': ['ar-MA', 'ar-DZ', 'ar-SA', 'ar'],
+  'Iraqi Arabic': ['ar-IQ', 'ar-SA', 'ar'],
+  'Gulf Arabic': ['ar-SA', 'ar-AE', 'ar-KW', 'ar-QA', 'ar'],
+  'Algerian Darija': ['ar-DZ', 'ar-MA', 'ar-SA', 'ar']
+};
+const normLang = l => (l || '').replace('_', '-').toLowerCase();
+let voiceCache = null;
+
+const speakText = async (text, dialect, slow, queue) => {
+  if (!text) return 'ok';
+  const wanted = VOICE_LOCALES[dialect] || ['ar'];
+  let voices = voiceCache || [];
+  if (!voices.length) {
+    try { voices = (await Speech.getAvailableVoicesAsync()) || []; voiceCache = voices; } catch (e) { voices = []; }
+  }
+  let choice = null;
+  for (const loc of wanted) {
+    const v = voices.find(x => normLang(x.language) === normLang(loc)) ||
+      (loc === 'ar' ? voices.find(x => normLang(x.language).startsWith('ar')) : null);
+    if (v) { choice = { language: v.language, voice: v.identifier }; break; }
+  }
+  if (!choice && voices.length) return 'no-voice';
+  try {
+    if (!queue) Speech.stop();
+    Speech.speak(text, { ...(choice || { language: wanted[0] }), rate: slow ? 0.6 : 0.85, pitch: 1 });
+    return 'ok';
+  } catch (e) {
+    return 'error';
+  }
+};
 const POST_TAGS = ['Discussion', 'Question', 'Expression', 'Culture'];
 
 /* ───────────── Small presentational components (defined outside App) ───────────── */
@@ -294,6 +339,8 @@ export default function App() {
   const [profileBack, setProfileBack] = useState('Community');
   const [dialog, setDialog] = useState(null);
   const [hydrated, setHydrated] = useState(false);
+  const [autoVoice, setAutoVoice] = useState(true);
+  const chatScroll = useRef(null);
 
   // Identity: secret key lives only on this device (see api/src/index.js)
   const keyRef = useRef('');
@@ -337,6 +384,20 @@ export default function App() {
   const [messageDraft, setMessageDraft] = useState('');
   const lastMessageId = useRef(0);
 
+  // Private messages
+  const [inbox, setInbox] = useState([]);
+  const [dmSeen, setDmSeen] = useState({});
+  const [dmPeer, setDmPeer] = useState(null); // { id, name }
+  const [dmMessages, setDmMessages] = useState([]);
+  const [dmDraft, setDmDraft] = useState('');
+  const lastDmId = useRef(0);
+
+  // AI tutor
+  const [tutorDialect, setTutorDialect] = useState('Egyptian Arabic');
+  const [tutorMessages, setTutorMessages] = useState([]);
+  const [tutorDraft, setTutorDraft] = useState('');
+  const [tutorBusy, setTutorBusy] = useState(false);
+
   // Exchange
   const [exchangeFilter, setExchangeFilter] = useState('All');
   const [exchangeSearch, setExchangeSearch] = useState('');
@@ -352,9 +413,21 @@ export default function App() {
   const lesson = current ? current.lessons[lessonIndex] : null;
   const testScore = testQuestions.reduce((s, q, i) => s + (testAnswers[i] === q.correct ? 1 : 0), 0);
   const feedPosts = online ? posts : START_POSTS; // example posts until the server answers
+  const isAdmin = adminReports !== null; // moderator tools unlocked
+  const unread = myId ? inbox.filter(c => c.user_id !== myId && c.id > (dmSeen[c.convo_id] || 0)).length : 0;
 
   const showDialog = (title, message, buttons) => setDialog({ title, message, buttons });
   const closeDialog = () => setDialog(null);
+
+  const say = async (text, dialect, slow) => {
+    const r = await speakText(text, dialect, slow);
+    if (r === 'no-voice') {
+      showDialog('No Arabic voice found',
+        'This device doesn’t have an Arabic voice installed. On Android, install “Speech Services by Google” and download Arabic. On iPhone, open Settings › Accessibility › Spoken Content › Voices and add Arabic.');
+    } else if (r === 'error') {
+      showDialog('Could not play audio', 'Please try again.');
+    }
+  };
 
   /* ── Server calls ── */
   const api = async (path, { method = 'GET', body, admin } = {}) => {
@@ -373,7 +446,7 @@ export default function App() {
   };
 
   const requireServer = () => {
-    if (online) return true;
+    if (online || (online === null && API_URL)) return true;
     showDialog('Server not connected', API_URL
       ? 'Could not reach the community server. Check your connection and pull to refresh.'
       : 'Add your Worker URL to API_URL at the top of App.js to turn on sharing.');
@@ -417,6 +490,8 @@ export default function App() {
       if (saved.profileName) setProfileName(saved.profileName);
       if (typeof saved.bio === 'string') setBio(saved.bio);
       if (saved.profileDialect) setProfileDialect(saved.profileDialect);
+      if (saved.dmSeen) setDmSeen(saved.dmSeen);
+      if (typeof saved.autoVoice === 'boolean') setAutoVoice(saved.autoVoice);
       setHydrated(true);
     })();
   }, []);
@@ -425,9 +500,9 @@ export default function App() {
   useEffect(() => {
     if (!hydrated) return;
     AsyncStorage.setItem(STORE_KEY, JSON.stringify({
-      userKey: keyRef.current, completed, bestScores, profileName, bio, profileDialect
+      userKey: keyRef.current, completed, bestScores, profileName, bio, profileDialect, dmSeen, autoVoice
     })).catch(() => {});
-  }, [hydrated, completed, bestScores, profileName, bio, profileDialect]);
+  }, [hydrated, completed, bestScores, profileName, bio, profileDialect, dmSeen, autoVoice]);
 
   /* ── Keep the feed fresh while it is on screen ── */
   const feedVisible = tab === 'Home' || tab === 'ProfileView' || (tab === 'Community' && communityView === 'Feed');
@@ -465,6 +540,49 @@ export default function App() {
     const t = setInterval(poll, 3000);
     return () => { cancelled = true; clearInterval(t); };
   }, [hydrated, tab, roomId]);
+
+  /* ── Private messages: inbox + open thread ── */
+  useEffect(() => {
+    if (!hydrated || !API_URL) return undefined;
+    loadInbox();
+    const t = setInterval(loadInbox, tab === 'Community' && communityView === 'Messages' ? 8000 : 30000);
+    return () => clearInterval(t);
+  }, [hydrated, tab, communityView]);
+
+  const dmPeerId = dmPeer ? dmPeer.id : null;
+  useEffect(() => {
+    if (!hydrated || tab !== 'DM' || !dmPeerId) return undefined;
+    let cancelled = false;
+    const poll = async () => {
+      try {
+        const r = await api(`/api/dm/${dmPeerId}/messages?after=${lastDmId.current}`);
+        if (cancelled) return;
+        if (r.messages.length) {
+          lastDmId.current = r.messages[r.messages.length - 1].id;
+          setDmMessages(old => {
+            const seen = new Set(old.map(m => m.id));
+            return [...old, ...r.messages.filter(m => !seen.has(m.id))];
+          });
+        }
+        if (r.convo_id && lastDmId.current) {
+          setDmSeen(prev => (prev[r.convo_id] >= lastDmId.current ? prev : { ...prev, [r.convo_id]: lastDmId.current }));
+        }
+      } catch (e) { /* keep trying */ }
+    };
+    poll();
+    const t = setInterval(poll, 3000);
+    return () => { cancelled = true; clearInterval(t); };
+  }, [hydrated, tab, dmPeerId]);
+
+  /* ── Say each lesson aloud when it opens ── */
+  useEffect(() => {
+    if (!hydrated || !autoVoice || tab !== 'Lesson' || !lesson || !current) return undefined;
+    const t = setTimeout(() => {
+      speakText(lesson.phrase, current.name, false);
+      speakText(lesson.reply, current.name, false, true);
+    }, 500);
+    return () => { clearTimeout(t); try { Speech.stop(); } catch (e) { /* ignore */ } };
+  }, [hydrated, autoVoice, tab, course, lessonIndex]);
 
   /* ── Navigation ── */
   const goTab = name => setTab(name);
@@ -651,6 +769,83 @@ export default function App() {
     }
   };
 
+  /* ── Moderator tools ── */
+  const lockModeration = () => { setAdminReports(null); setAdminKey(''); };
+
+  const refreshReports = async () => {
+    try { setAdminReports((await api('/api/reports', { admin: adminKey })).reports); } catch (e) { /* ignore */ }
+  };
+
+  const adminRemove = (type, id, afterRemove) => {
+    showDialog('Remove this?', 'It will disappear for everyone. This can’t be undone in the app.', [
+      { text: 'Cancel' },
+      {
+        text: 'Remove', primary: true,
+        onPress: async () => {
+          try {
+            await api('/api/admin/remove', { method: 'POST', admin: adminKey, body: { type, id } });
+            afterRemove();
+            refreshReports();
+          } catch (e) {
+            showDialog('Could not remove', e.message);
+          }
+        }
+      }
+    ]);
+  };
+
+  /* ── Private messages ── */
+  const loadInbox = async () => {
+    if (!API_URL) return;
+    try { setInbox((await api('/api/dm/inbox')).conversations); } catch (e) { /* offline */ }
+  };
+
+  const openDm = person => {
+    if (!person || !person.id) {
+      showDialog('Example profile', 'Example speakers aren’t real members, so they can’t be messaged.');
+      return;
+    }
+    if (person.id === myId) { showDialog('That’s you', 'You can’t send a private message to yourself.'); return; }
+    if (!requireServer()) return;
+    setDmPeer({ id: person.id, name: person.name });
+    setDmMessages([]);
+    lastDmId.current = 0;
+    setDmDraft('');
+    setTab('DM');
+  };
+
+  const sendDm = async () => {
+    const text = dmDraft.trim();
+    if (!dmPeer || !text || !requireServer()) return;
+    setDmDraft('');
+    try {
+      const r = await api(`/api/dm/${dmPeer.id}/messages`, { method: 'POST', body: { text, name: profileName, toName: dmPeer.name } });
+      lastDmId.current = Math.max(lastDmId.current, r.message.id);
+      setDmMessages(old => (old.some(m => m.id === r.message.id) ? old : [...old, r.message]));
+      loadInbox();
+    } catch (e) {
+      setDmDraft(text);
+      showDialog('Message not sent', e.message);
+    }
+  };
+
+  /* ── AI tutor ── */
+  const sendTutor = async text => {
+    const content = (typeof text === 'string' ? text : tutorDraft).trim();
+    if (!content || tutorBusy || !requireServer()) return;
+    const history = [...tutorMessages, { role: 'user', content }];
+    setTutorMessages(history);
+    setTutorDraft('');
+    setTutorBusy(true);
+    try {
+      const r = await api('/api/tutor', { method: 'POST', body: { dialect: tutorDialect, messages: history.slice(-10) } });
+      setTutorMessages(h => [...h, { role: 'assistant', content: r.reply }]);
+    } catch (e) {
+      showDialog('Tutor unavailable', e.message);
+    }
+    setTutorBusy(false);
+  };
+
   /* ───────────── Screens (called as functions so inputs keep focus) ───────────── */
   const renderBanner = () => {
     if (online !== false) return null;
@@ -722,6 +917,9 @@ export default function App() {
           <Text style={styles.back}>‹ Back to dialects</Text>
         </TouchableOpacity>
         <Header title={current.name} sub={`Lesson ${lessonIndex + 1} of ${LESSONS_PER_COURSE} · ${lesson.title}`} />
+        <View style={styles.rowWrap}>
+          <Button small active={autoVoice} onPress={() => setAutoVoice(v => !v)}>{autoVoice ? '🔊 Auto-play voice: on' : '🔇 Auto-play voice: off'}</Button>
+        </View>
         <Card>
           <Text style={styles.eyebrow}>ABOUT THIS DIALECT</Text>
           <Text style={styles.body}>{current.note}</Text>
@@ -736,12 +934,17 @@ export default function App() {
           <Text style={styles.arabic}>{lesson.phrase}</Text>
           <Text style={styles.translit}>{lesson.latin}</Text>
           <Text style={styles.meaning}>{lesson.meaning}</Text>
+          <View style={[styles.rowWrap, { marginTop: 12 }]}>
+            <Button small onPress={() => say(lesson.phrase, current.name)}>🔊 Listen</Button>
+            <Button small onPress={() => say(lesson.phrase, current.name, true)}>🐢 Slow</Button>
+          </View>
         </View>
         <Card>
           <Text style={styles.eyebrow}>A POSSIBLE REPLY</Text>
           <Text style={styles.arabicSmall}>{lesson.reply}</Text>
           <Text style={styles.translit}>{lesson.replyLatin}</Text>
           <Text style={[styles.body, { textAlign: 'center' }]}>{lesson.replyMeaning}</Text>
+          <Button small onPress={() => say(lesson.reply, current.name)}>🔊 Listen to the reply</Button>
         </Card>
 
         <Text style={styles.sectionTitle}>Quick check</Text>
@@ -857,6 +1060,7 @@ export default function App() {
           <Text style={[styles.eyebrow, { marginTop: 14 }]}>{q.type}</Text>
           <Text style={styles.body}>{q.prompt}</Text>
           {!!q.arabic && <Text style={styles.arabic}>{q.arabic}</Text>}
+          {!!q.arabic && <Button small onPress={() => say(q.arabic, course)}>🔊 Listen</Button>}
           {!!q.transliteration && <Text style={styles.translit}>{q.transliteration}</Text>}
           {!!q.context && <Text style={styles.meaning}>{q.context}</Text>}
           {q.options.map(option => {
@@ -931,6 +1135,25 @@ export default function App() {
         ))}
       </Card>
       <Card>
+        <Text style={styles.sectionTitleFirst}>Moderator access</Text>
+        {isAdmin ? (
+          <>
+            <Text style={styles.body}>Moderator tools are on. You will see a Remove button on posts, comments and chat messages.</Text>
+            <Button small onPress={lockModeration}>Turn off</Button>
+          </>
+        ) : (
+          <>
+            <Text style={styles.muted}>Moderators can enter the admin key to remove posts, comments and messages.</Text>
+            <TextInput
+              style={[styles.input, { marginTop: 10 }]} value={adminKey} onChangeText={setAdminKey}
+              secureTextEntry autoCapitalize="none" autoCorrect={false}
+              placeholder="Admin key" placeholderTextColor={MUTED}
+            />
+            <Button small active onPress={unlockModeration}>Unlock moderator tools</Button>
+          </>
+        )}
+      </Card>
+      <Card>
         <Text style={styles.sectionTitleFirst}>About Beyt Al-Lahjat</Text>
         <Text style={styles.body}>A place to learn Arabic dialects, connect with native speakers and share the language and culture that bring people together.</Text>
         <Text style={styles.yellowText}>Learn. Connect. Share.</Text>
@@ -959,7 +1182,9 @@ export default function App() {
           <Text style={styles.muted}>{dialectLabel}</Text>
           <Text style={styles.body}>{about}</Text>
           <Text style={styles.tiny}>Profiles are open to community members.</Text>
-          <Button active onPress={() => openRoom(ROOMS[0])}>Start a conversation</Button>
+          {viewing.id
+            ? <Button active onPress={() => openDm({ id: viewing.id, name: viewing.name })}>✉ Send a private message</Button>
+            : <Text style={styles.tiny}>This is an example profile, so private messages aren’t available.</Text>}
         </Card>
         <Text style={styles.sectionTitle}>Posts by {viewing.name}</Text>
         {theirPosts.length === 0 && <Text style={styles.muted}>No recent posts.</Text>}
@@ -1022,8 +1247,10 @@ export default function App() {
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <Header title="Community" sub="A place to share, discuss and connect." />
         <View style={styles.rowWrap}>
-          {['Feed', 'Chat rooms', 'Moderation'].map(v => (
-            <Button key={v} small active={communityView === v} onPress={() => setCommunityView(v)}>{v}</Button>
+          {['Feed', 'Chat rooms', 'Messages', 'Moderation'].map(v => (
+            <Button key={v} small active={communityView === v} onPress={() => setCommunityView(v)}>
+              {v === 'Messages' && unread > 0 ? `Messages (${unread})` : v}
+            </Button>
           ))}
         </View>
         {communityView !== 'Moderation' && renderBanner()}
@@ -1089,6 +1316,9 @@ export default function App() {
                     </TouchableOpacity>
                   )}
                 </View>
+                {isAdmin && (
+                  <Button small onPress={() => adminRemove('post', p.id, () => setPosts(old => old.filter(x => x.id !== p.id)))}>🗑 Remove post</Button>
+                )}
                 <Text style={styles.label}>Discussion · {p.comments.length} comments</Text>
                 {p.comments.map(c => (
                   <View key={c.id} style={styles.comment}>
@@ -1096,6 +1326,11 @@ export default function App() {
                       <Text style={styles.commentUser}>{c.user}</Text>
                     </TouchableOpacity>
                     <Text style={styles.body}>{c.text}</Text>
+                    {isAdmin && (
+                      <TouchableOpacity onPress={() => adminRemove('comment', c.id, () => setPosts(old => old.map(x => (x.id === p.id ? { ...x, comments: x.comments.filter(y => y.id !== c.id) } : x))))}>
+                        <Text style={styles.reportText}>Remove comment</Text>
+                      </TouchableOpacity>
+                    )}
                   </View>
                 ))}
                 <TextInput
@@ -1132,6 +1367,7 @@ export default function App() {
           </>
         )}
 
+        {communityView === 'Messages' && renderInbox()}
         {communityView === 'Moderation' && renderModeration()}
       </ScrollView>
     );
@@ -1141,7 +1377,7 @@ export default function App() {
     if (!room) return renderCommunity();
     return (
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <ScrollView ref={chatScroll} onContentSizeChange={() => chatScroll.current && chatScroll.current.scrollToEnd({ animated: true })} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <TouchableOpacity onPress={() => { setCommunityView('Chat rooms'); setTab('Community'); }}>
             <Text style={styles.back}>‹ Back to chat rooms</Text>
           </TouchableOpacity>
@@ -1154,6 +1390,11 @@ export default function App() {
                 <Text style={styles.commentUser}>{m.user_name}{m.user_id === myId ? ' (you)' : ''}</Text>
               </TouchableOpacity>
               <Text style={styles.body}>{m.text}</Text>
+              {isAdmin && (
+                <TouchableOpacity onPress={() => adminRemove('message', m.id, () => setChatMessages(old => old.filter(x => x.id !== m.id)))}>
+                  <Text style={styles.reportText}>Remove message</Text>
+                </TouchableOpacity>
+              )}
             </Card>
           ))}
         </ScrollView>
@@ -1229,16 +1470,121 @@ export default function App() {
     );
   };
 
+  const renderInbox = () => (
+    <>
+      <Text style={styles.sectionTitleFirst}>Private messages</Text>
+      <Text style={[styles.muted, { marginBottom: 12 }]}>One-to-one chats. To start one, open someone’s profile and tap Send a private message.</Text>
+      {inbox.length === 0 && <Card><Text style={styles.body}>No private messages yet.</Text></Card>}
+      {inbox.map(c => {
+        const mine = c.user_id === myId;
+        const other = { id: mine ? c.to_id : c.user_id, name: mine ? c.to_name : c.user_name };
+        const isNew = !mine && c.id > (dmSeen[c.convo_id] || 0);
+        return (
+          <TouchableOpacity key={c.convo_id} style={styles.courseCard} onPress={() => openDm(other)} activeOpacity={0.8}>
+            <View style={styles.courseTop}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.cardTitle}>{other.name}{isNew ? '  •' : ''}</Text>
+                <Text style={styles.muted} numberOfLines={1}>{mine ? 'You: ' : ''}{c.text}</Text>
+              </View>
+              <Text style={styles.arrow}>›</Text>
+            </View>
+          </TouchableOpacity>
+        );
+      })}
+      <Text style={styles.tiny}>Messages are stored on the app’s server so they can be delivered. Please don’t share passwords or private details.</Text>
+    </>
+  );
+
+  const renderDM = () => {
+    if (!dmPeer) return renderCommunity();
+    return (
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView ref={chatScroll} onContentSizeChange={() => chatScroll.current && chatScroll.current.scrollToEnd({ animated: true })} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <TouchableOpacity onPress={() => { setCommunityView('Messages'); setTab('Community'); }}>
+            <Text style={styles.back}>‹ Back to messages</Text>
+          </TouchableOpacity>
+          <Header title={dmPeer.name} sub="Private conversation. Only the two of you can see it." />
+          {dmMessages.length === 0 && <Card><Text style={styles.body}>Say hello to {dmPeer.name}!</Text></Card>}
+          {dmMessages.map(m => (
+            <View key={m.id} style={m.user_id === myId ? styles.userBubble : styles.botBubble}>
+              <Text style={styles.body}>{m.text}</Text>
+            </View>
+          ))}
+        </ScrollView>
+        <View style={styles.chatComposer}>
+          <TextInput
+            style={[styles.input, { flex: 1, marginBottom: 0 }]}
+            placeholder="Write a private message..." placeholderTextColor={MUTED} maxLength={300}
+            value={dmDraft} onChangeText={setDmDraft} onSubmitEditing={sendDm} returnKeyType="send"
+          />
+          <TouchableOpacity style={styles.sendButton} onPress={sendDm}>
+            <Text style={styles.sendButtonText}>Send</Text>
+          </TouchableOpacity>
+        </View>
+      </KeyboardAvoidingView>
+    );
+  };
+
+  const renderTutor = () => (
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <ScrollView ref={chatScroll} onContentSizeChange={() => chatScroll.current && chatScroll.current.scrollToEnd({ animated: true })} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <Header title="AI tutor" sub="Practise conversation and get gentle corrections." />
+        <Text style={styles.label}>Dialect</Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 12 }}>
+          {DIALECT_NAMES.map(t => (
+            <TouchableOpacity
+              key={t} style={[styles.filter, tutorDialect === t && styles.filterActive]}
+              onPress={() => { if (t !== tutorDialect) { setTutorDialect(t); setTutorMessages([]); } }}
+            >
+              <Text style={{ color: tutorDialect === t ? BG : WHITE, fontWeight: '700' }}>{t}</Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+        {!API_URL && <Card><Text style={styles.body}>The tutor needs the server. Add your Worker address to API_URL in App.js.</Text></Card>}
+        {tutorMessages.length === 0 && (
+          <Card>
+            <Text style={styles.body}>Ask me anything about {tutorDialect}, or pick a starter:</Text>
+            <View style={[styles.rowWrap, { marginTop: 8 }]}>
+              {TUTOR_STARTERS.map(t => <Button key={t} small onPress={() => sendTutor(t)}>{t}</Button>)}
+            </View>
+          </Card>
+        )}
+        {tutorMessages.map((m, i) => (m.role === 'user' ? (
+          <View key={i} style={styles.userBubble}><Text style={styles.body}>{m.content}</Text></View>
+        ) : (
+          <View key={i} style={styles.botBubble}>
+            {m.content.split('\n').map((line, j) => (line.trim().startsWith('AR:')
+              ? <Text key={j} style={styles.arabicSmall}>{line.trim().slice(3).trim()}</Text>
+              : <Text key={j} style={styles.body}>{line}</Text>))}
+            {!!arLines(m.content) && <Button small onPress={() => say(arLines(m.content), tutorDialect)}>🔊 Listen</Button>}
+          </View>
+        )))}
+        {tutorBusy && <View style={styles.botBubble}><Text style={styles.muted}>Thinking…</Text></View>}
+        <Text style={styles.tiny}>The tutor is an AI. It can make mistakes, and dialects vary by country, city and family, so check with native speakers in Language exchange.</Text>
+      </ScrollView>
+      <View style={styles.chatComposer}>
+        <TextInput
+          style={[styles.input, { flex: 1, marginBottom: 0 }]}
+          placeholder="Write to your tutor..." placeholderTextColor={MUTED} maxLength={500}
+          value={tutorDraft} onChangeText={setTutorDraft} onSubmitEditing={() => sendTutor()} returnKeyType="send"
+        />
+        <TouchableOpacity style={styles.sendButton} onPress={() => sendTutor()}>
+          <Text style={styles.sendButtonText}>Send</Text>
+        </TouchableOpacity>
+      </View>
+    </KeyboardAvoidingView>
+  );
+
   /* ───────────── Screen routing ───────────── */
   const screens = {
     Home: renderHome, Learn: renderLearn, Lesson: renderLesson, Test: renderTest,
-    Community: renderCommunity, Chat: renderChat, Exchange: renderExchange,
+    Community: renderCommunity, Chat: renderChat, DM: renderDM, Tutor: renderTutor, Exchange: renderExchange,
     ProfileView: renderProfileView, Profile: renderProfile
   };
   const screen = hydrated ? (screens[tab] || renderHome)() : null;
 
   // Highlight the parent tab when inside a sub-screen
-  const activeTab = { Lesson: 'Learn', Test: 'Learn', Chat: 'Community', ProfileView: profileBack }[tab] || tab;
+  const activeTab = { Lesson: 'Learn', Test: 'Learn', Chat: 'Community', DM: 'Community', ProfileView: profileBack }[tab] || tab;
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -1252,7 +1598,7 @@ export default function App() {
         {NAV.map(([name, icon]) => (
           <TouchableOpacity key={name} onPress={() => goTab(name)} style={styles.navItem}>
             <Text style={[styles.navIcon, { color: activeTab === name ? Y : MUTED }]}>{icon}</Text>
-            <Text style={[styles.navText, { color: activeTab === name ? Y : MUTED }]}>{name}</Text>
+            <Text style={[styles.navText, { color: activeTab === name ? Y : MUTED }]}>{name}{name === 'Community' && unread > 0 ? ' •' : ''}</Text>
           </TouchableOpacity>
         ))}
       </View>
@@ -1348,6 +1694,8 @@ const styles = StyleSheet.create({
   navItem: { alignItems: 'center', flex: 1 },
   navIcon: { fontSize: 22, fontWeight: '800' },
   navText: { fontSize: 10, fontWeight: '700', marginTop: 3 },
+  userBubble: { backgroundColor: '#3D3500', borderColor: Y, borderWidth: 1, borderRadius: 14, padding: 12, marginBottom: 10, alignSelf: 'flex-end', maxWidth: '85%' },
+  botBubble: { backgroundColor: CARD, borderColor: '#292929', borderWidth: 1, borderRadius: 14, padding: 12, marginBottom: 10, alignSelf: 'flex-start', maxWidth: '92%' },
   banner: { backgroundColor: '#2A2400', borderWidth: 1, borderColor: Y, borderRadius: 10, padding: 12, marginBottom: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   bannerText: { color: WHITE, fontSize: 12, lineHeight: 18, flex: 1 },
   bannerLink: { color: Y, fontWeight: '900', marginLeft: 12 },
