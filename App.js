@@ -3,7 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Speech from 'expo-speech';
 import {
   SafeAreaView, View, Text, ScrollView, TouchableOpacity, TextInput,
-  StyleSheet, StatusBar, Modal, KeyboardAvoidingView, Platform
+  StyleSheet, StatusBar, Modal, KeyboardAvoidingView, Platform, Animated, Image
 } from 'react-native';
 
 /* ───────────── Theme ───────────── */
@@ -208,6 +208,14 @@ const ROOMS = [
 const API_URL = 'https://beyt-al-lahjat-api.volterred.workers.dev';
 const STORE_KEY = 'beyt-al-lahjat:v1';
 
+// ── Intro screen logo ─────────────────────────────────────────
+// To show your logo on the intro screen: upload beyt-logo-crop.png to the same
+// folder as this file (the repository root), then change the next line to
+//   const LOGO = require('./beyt-logo-crop.png');
+// Until then the intro shows the app name as text, so the build never breaks.
+const LOGO = null;
+const INTRO_MS = 2200;
+
 // Random secret that identifies this device to the server. It never leaves the
 // device except as a request header, and the server only stores a hash of it.
 const genKey = () =>
@@ -259,6 +267,55 @@ const speakText = async (text, dialect, slow, queue) => {
   }
 };
 const POST_TAGS = ['Discussion', 'Question', 'Expression', 'Culture'];
+const REPORT_REASONS = ['Spam', 'Harassment', 'Inappropriate content', 'Other'];
+
+/* ───────────── Daily habit: streaks, goals, phrase of the day ───────────── */
+const pad2 = n => String(n).padStart(2, '0');
+const dayKey = (d = new Date()) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+const addDays = (key, n) => {
+  const [y, m, d] = key.split('-').map(Number);
+  return dayKey(new Date(y, m - 1, d + n));
+};
+const weekdayOf = key => {
+  const [y, m, d] = key.split('-').map(Number);
+  return new Date(y, m - 1, d).getDay();
+};
+const WEEKDAY_LETTERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+
+const NEW_HABIT = { activity: {}, frozen: [], xp: 0, freezes: 1, awarded: 0, best: 0, goal: 20, potd: '' };
+const GOALS = [['Casual', 20], ['Regular', 40], ['Serious', 60]];
+const STREAK_BADGES = [3, 7, 14, 30];
+const XP_PER_LEVEL = 100;
+
+const dayDone = (h, k) => (h.activity[k] || 0) > 0 || h.frozen.includes(k);
+
+// Streak = consecutive days (active, or covered by a freeze) ending today,
+// or ending yesterday while today is still to do.
+const streakOf = (h, today) => {
+  let k = dayDone(h, today) ? today : addDays(today, -1);
+  let n = 0;
+  while (dayDone(h, k)) { n += 1; k = addDays(k, -1); }
+  return n;
+};
+
+// If exactly one day was missed and a streak freeze is saved, it is used automatically.
+const settleHabit = (h, today) => {
+  if (dayDone(h, today) || dayDone(h, addDays(today, -1))) return h;
+  if (h.freezes > 0 && dayDone(h, addDays(today, -2))) {
+    return { ...h, freezes: h.freezes - 1, frozen: [...h.frozen, addDays(today, -1)] };
+  }
+  return h;
+};
+
+// Same phrase for everyone on a given day. Uses your dialect if you set one.
+const phraseOfDay = (today, preferred) => {
+  const [y, m, d] = today.split('-').map(Number);
+  const n = Math.floor(Date.UTC(y, m - 1, d) / 86400000);
+  const course = COURSES.find(c => c.name === preferred) || COURSES[n % COURSES.length];
+  return { course, lesson: course.lessons[n % course.lessons.length] };
+};
+
+const rewardText = r => `+${r.xp} XP · 🔥 ${r.streak}-day streak${r.reachedGoal ? '\n🎯 Daily goal reached!' : ''}`;
 
 /* ───────────── Small presentational components (defined outside App) ───────────── */
 const Button = ({ children, onPress, active = false, small = false, disabled = false }) => (
@@ -333,12 +390,99 @@ const Dialog = ({ dialog, onClose }) => (
   </Modal>
 );
 
+/* ───────────── Habit widgets ───────────── */
+// The streak number pops whenever it changes.
+const Pop = ({ value, style }) => {
+  const scale = useRef(new Animated.Value(1)).current;
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) { first.current = false; return; }
+    Animated.sequence([
+      Animated.timing(scale, { toValue: 1.4, duration: 180, useNativeDriver: false }),
+      Animated.spring(scale, { toValue: 1, useNativeDriver: false })
+    ]).start();
+  }, [value]);
+  return <Animated.Text style={[style, { transform: [{ scale }] }]}>{value}</Animated.Text>;
+};
+
+// Goal bar that fills smoothly.
+const GoalBar = ({ value }) => {
+  const anim = useRef(new Animated.Value(value)).current;
+  useEffect(() => {
+    Animated.timing(anim, { toValue: value, duration: 600, useNativeDriver: false }).start();
+  }, [value]);
+  return (
+    <View style={styles.progressTrack}>
+      <Animated.View style={[styles.progressFill, { width: anim.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }]} />
+    </View>
+  );
+};
+
+const WeekStrip = ({ habit, today }) => {
+  const days = [-6, -5, -4, -3, -2, -1, 0].map(n => addDays(today, n));
+  return (
+    <View style={styles.weekRow}>
+      {days.map(k => {
+        const active = (habit.activity[k] || 0) > 0;
+        const frozen = !active && habit.frozen.includes(k);
+        return (
+          <View key={k} style={styles.weekCol}>
+            <Text style={styles.weekLetter}>{WEEKDAY_LETTERS[weekdayOf(k)]}</Text>
+            <View style={[styles.dayDot, active && styles.dayDotOn, frozen && styles.dayDotFrozen, k === today && !active && styles.dayDotToday]}>
+              <Text style={[styles.dayDotText, active && { color: BG }]}>{active ? '✓' : frozen ? '❄' : ''}</Text>
+            </View>
+          </View>
+        );
+      })}
+    </View>
+  );
+};
+
+/* ───────────── Intro screen ───────────── */
+const Splash = () => {
+  const fade = useRef(new Animated.Value(0)).current;
+  const bar = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(fade, { toValue: 1, duration: 700, useNativeDriver: false }).start();
+    Animated.timing(bar, { toValue: 1, duration: INTRO_MS - 200, useNativeDriver: false }).start();
+  }, []);
+  return (
+    <SafeAreaView style={styles.splash}>
+      <StatusBar barStyle="light-content" backgroundColor={BG} />
+      <Animated.View
+        style={[styles.splashCenter, {
+          opacity: fade,
+          transform: [{ translateY: fade.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }]
+        }]}
+      >
+        {LOGO ? (
+          <Image source={LOGO} style={styles.splashLogo} resizeMode="contain" />
+        ) : (
+          <>
+            <Text style={styles.splashArabic}>بيت اللهجات</Text>
+            <Text style={styles.splashBrand}>BEYT <Text style={{ color: Y }}>AL-LAHJAT</Text></Text>
+          </>
+        )}
+        <Text style={styles.tagline}>LEARN  •  PRACTISE  •  CONNECT</Text>
+      </Animated.View>
+      <View style={styles.loadingTrack}>
+        <Animated.View style={[styles.loadingFill, { width: bar.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }]} />
+      </View>
+    </SafeAreaView>
+  );
+};
+
 /* ───────────── App ───────────── */
 export default function App() {
   const [tab, setTab] = useState('Home');
   const [profileBack, setProfileBack] = useState('Community');
   const [dialog, setDialog] = useState(null);
   const [hydrated, setHydrated] = useState(false);
+  const [showIntro, setShowIntro] = useState(true);
+  const [habit, setHabit] = useState(NEW_HABIT);
+  const habitRef = useRef(NEW_HABIT);
+  const [today, setToday] = useState(dayKey());
+  const [testReward, setTestReward] = useState(null);
   const [autoVoice, setAutoVoice] = useState(true);
   const chatScroll = useRef(null);
 
@@ -377,6 +521,7 @@ export default function App() {
   // Moderation (admin only)
   const [adminKey, setAdminKey] = useState('');
   const [adminReports, setAdminReports] = useState(null); // null = locked
+  const [adminUserReports, setAdminUserReports] = useState([]);
 
   // Chat
   const [room, setRoom] = useState(null);
@@ -414,6 +559,11 @@ export default function App() {
   const testScore = testQuestions.reduce((s, q, i) => s + (testAnswers[i] === q.correct ? 1 : 0), 0);
   const feedPosts = online ? posts : START_POSTS; // example posts until the server answers
   const isAdmin = adminReports !== null; // moderator tools unlocked
+  const streak = streakOf(habit, today);
+  const todayXp = habit.activity[today] || 0;
+  const goalReached = todayXp >= habit.goal;
+  const level = Math.floor(habit.xp / XP_PER_LEVEL) + 1;
+  const potd = phraseOfDay(today, profileDialect === 'None' ? null : profileDialect);
   const unread = myId ? inbox.filter(c => c.user_id !== myId && c.id > (dmSeen[c.convo_id] || 0)).length : 0;
 
   const showDialog = (title, message, buttons) => setDialog({ title, message, buttons });
@@ -476,6 +626,23 @@ export default function App() {
     try { setMembers((await api('/api/members')).members); } catch (e) { /* offline: keep list */ }
   };
 
+  /* ── Notice when midnight passes while the app is open ── */
+  useEffect(() => {
+    const t = setInterval(() => setToday(dayKey()), 60000);
+    return () => clearInterval(t);
+  }, []);
+  useEffect(() => {
+    if (!hydrated) return;
+    const h = settleHabit(habitRef.current, today);
+    if (h !== habitRef.current) { habitRef.current = h; setHabit(h); }
+  }, [hydrated, today]);
+
+  /* ── Intro screen timer ── */
+  useEffect(() => {
+    const t = setTimeout(() => setShowIntro(false), INTRO_MS);
+    return () => clearTimeout(t);
+  }, []);
+
   /* ── Load saved data once ── */
   useEffect(() => {
     (async () => {
@@ -492,6 +659,9 @@ export default function App() {
       if (saved.profileDialect) setProfileDialect(saved.profileDialect);
       if (saved.dmSeen) setDmSeen(saved.dmSeen);
       if (typeof saved.autoVoice === 'boolean') setAutoVoice(saved.autoVoice);
+      const h = settleHabit({ ...NEW_HABIT, ...(saved.habit || {}) }, dayKey());
+      habitRef.current = h;
+      setHabit(h);
       setHydrated(true);
     })();
   }, []);
@@ -500,9 +670,9 @@ export default function App() {
   useEffect(() => {
     if (!hydrated) return;
     AsyncStorage.setItem(STORE_KEY, JSON.stringify({
-      userKey: keyRef.current, completed, bestScores, profileName, bio, profileDialect, dmSeen, autoVoice
+      userKey: keyRef.current, completed, bestScores, profileName, bio, profileDialect, dmSeen, autoVoice, habit
     })).catch(() => {});
-  }, [hydrated, completed, bestScores, profileName, bio, profileDialect, dmSeen, autoVoice]);
+  }, [hydrated, completed, bestScores, profileName, bio, profileDialect, dmSeen, autoVoice, habit]);
 
   /* ── Keep the feed fresh while it is on screen ── */
   const feedVisible = tab === 'Home' || tab === 'ProfileView' || (tab === 'Community' && communityView === 'Feed');
@@ -584,6 +754,55 @@ export default function App() {
     return () => { clearTimeout(t); try { Speech.stop(); } catch (e) { /* ignore */ } };
   }, [hydrated, autoVoice, tab, course, lessonIndex]);
 
+  /* ── Daily habit ── */
+  const award = amount => {
+    const day = dayKey();
+    const h0 = settleHabit(habitRef.current, day);
+    const wasDone = (h0.activity[day] || 0) >= h0.goal;
+    const cutoff = addDays(day, -90);
+    const activity = {};
+    Object.keys(h0.activity).forEach(k => { if (k >= cutoff) activity[k] = h0.activity[k]; });
+    activity[day] = (activity[day] || 0) + amount;
+    const next = { ...h0, activity, xp: h0.xp + amount };
+    const s = streakOf(next, day);
+    if (s > next.best) next.best = s;
+    if (s > 0 && s % 7 === 0 && s > next.awarded) {   // a freeze every 7 days, up to 2 saved
+      next.freezes = Math.min(2, next.freezes + 1);
+      next.awarded = s;
+    }
+    habitRef.current = next;
+    setHabit(next);
+    setToday(day);
+    return { xp: amount, streak: s, reachedGoal: !wasDone && activity[day] >= next.goal };
+  };
+
+  const setGoal = g => {
+    const next = { ...habitRef.current, goal: g };
+    habitRef.current = next;
+    setHabit(next);
+  };
+
+  const gotPhrase = () => {
+    if (habitRef.current.potd === dayKey()) return;
+    const r = award(5);
+    const next = { ...habitRef.current, potd: dayKey() };
+    habitRef.current = next;
+    setHabit(next);
+    showDialog('Nice one!', rewardText(r));
+  };
+
+  // Jump straight to the next lesson you haven't finished.
+  const continueLearning = () => {
+    const name = course || (profileDialect !== 'None' ? profileDialect : COURSES[0].name);
+    const c = COURSES.find(x => x.name === name) || COURSES[0];
+    let idx = c.lessons.findIndex((_, i) => !completed[`${c.name}-${i}`]);
+    if (idx < 0) idx = 0;
+    setCourse(c.name);
+    setLessonIndex(idx);
+    setSelected(null);
+    setTab('Lesson');
+  };
+
   /* ── Navigation ── */
   const goTab = name => setTab(name);
 
@@ -615,11 +834,13 @@ export default function App() {
   };
 
   const finishLesson = () => {
+    const wasNew = !completed[`${course}-${lessonIndex}`];
     setCompleted(p => ({ ...p, [`${course}-${lessonIndex}`]: true }));
+    const reward = award(wasNew ? 10 : 3);
     const last = lessonIndex >= LESSONS_PER_COURSE - 1;
     showDialog(
       last ? 'Unit completed!' : 'Lesson completed!',
-      last ? 'You finished every lesson in this dialect. Try the end-of-unit test next.' : 'Great work. Your progress has been saved.',
+      `${rewardText(reward)}\n${last ? 'You finished every lesson in this dialect. Try the end-of-unit test next.' : 'Your progress has been saved.'}`,
       [{
         text: last ? 'Back to dialects' : 'Next lesson',
         primary: true,
@@ -641,6 +862,7 @@ export default function App() {
     setTestChoice(null);
     setTestAnswers({});
     setTestFinished(false);
+    setTestReward(null);
     setTab('Test');
   };
 
@@ -652,6 +874,7 @@ export default function App() {
       const score = testQuestions.reduce((s, q, i) => s + (answers[i] === q.correct ? 1 : 0), 0);
       const pct = Math.round(score / testQuestions.length * 100);
       setBestScores(b => ({ ...b, [course]: Math.max(b[course] || 0, pct) }));
+      setTestReward(award(15 + (pct >= 80 ? 10 : 0)));
       setTestFinished(true);
     } else {
       setTestIndex(i => i + 1);
@@ -703,28 +926,90 @@ export default function App() {
     }
   };
 
+  const askReason = (title, onPick) => {
+    showDialog(title, 'Why are you reporting this?', [
+      ...REPORT_REASONS.map(r => ({ text: r, onPress: () => onPick(r) })),
+      { text: 'Cancel' }
+    ]);
+  };
+
   const reportPost = post => {
     if (!requireServer()) return;
-    showDialog('Report post', 'Report this post to the moderation team?', [
+    askReason('Report this post', async reason => {
+      try {
+        await api(`/api/posts/${post.id}/report`, { method: 'POST', body: { reason } });
+        showDialog('Report sent', 'Thank you. A moderator will review this post.');
+      } catch (e) {
+        showDialog('Could not report', e.message);
+      }
+    });
+  };
+
+  const reportUser = person => {
+    if (!person || !person.id || person.id === myId) return;
+    if (!requireServer()) return;
+    askReason(`Report ${person.name}`, async reason => {
+      try {
+        await api(`/api/users/${person.id}/report`, { method: 'POST', body: { reason, name: person.name } });
+        showDialog('Report sent', 'Thank you. A moderator will review it.');
+      } catch (e) {
+        showDialog('Could not report', e.message);
+      }
+    });
+  };
+
+  /* ── Deleting your own things ── */
+  const deleteOwn = (what, url, afterDelete) => {
+    showDialog(`Delete this ${what}?`, 'It will be removed for everyone and can’t be undone.', [
       { text: 'Cancel' },
       {
-        text: 'Report', primary: true,
+        text: 'Delete', primary: true,
         onPress: async () => {
           try {
-            await api(`/api/posts/${post.id}/report`, { method: 'POST' });
-            showDialog('Report submitted', 'Thank you. A moderator will review this post.');
+            await api(url, { method: 'POST' });
+            afterDelete();
           } catch (e) {
-            showDialog('Could not report', e.message);
+            showDialog('Could not delete', e.message);
           }
         }
       }
     ]);
   };
 
+  const clearChat = (other, afterClear) => {
+    showDialog('Delete this chat?', 'It will be removed from your messages. The other person keeps their copy.', [
+      { text: 'Cancel' },
+      {
+        text: 'Delete', primary: true,
+        onPress: async () => {
+          try {
+            await api(`/api/dm/${other.id}/clear`, { method: 'POST' });
+            setInbox(old => old.filter(c => c.user_id !== other.id && c.to_id !== other.id));
+            if (afterClear) afterClear();
+            loadInbox();
+          } catch (e) {
+            showDialog('Could not delete chat', e.message);
+          }
+        }
+      }
+    ]);
+  };
+
+  const resolveUserReport = async (id, action) => {
+    try {
+      await api(`/api/user-reports/${id}/resolve`, { method: 'POST', body: { action }, admin: adminKey });
+      await refreshReports();
+      loadPosts();
+    } catch (e) {
+      showDialog('Could not update report', e.message);
+    }
+  };
+
   const unlockModeration = async () => {
     try {
       const r = await api('/api/reports', { admin: adminKey });
       setAdminReports(r.reports);
+      setAdminUserReports(r.user_reports || []);
     } catch (e) {
       setAdminReports(null);
       showDialog('Could not open moderation', e.message);
@@ -736,6 +1021,7 @@ export default function App() {
       await api(`/api/reports/${id}/resolve`, { method: 'POST', body: { action }, admin: adminKey });
       const r = await api('/api/reports', { admin: adminKey });
       setAdminReports(r.reports);
+      setAdminUserReports(r.user_reports || []);
       loadPosts();
     } catch (e) {
       showDialog('Could not update report', e.message);
@@ -770,10 +1056,14 @@ export default function App() {
   };
 
   /* ── Moderator tools ── */
-  const lockModeration = () => { setAdminReports(null); setAdminKey(''); };
+  const lockModeration = () => { setAdminReports(null); setAdminUserReports([]); setAdminKey(''); };
 
   const refreshReports = async () => {
-    try { setAdminReports((await api('/api/reports', { admin: adminKey })).reports); } catch (e) { /* ignore */ }
+    try {
+      const r = await api('/api/reports', { admin: adminKey });
+      setAdminReports(r.reports);
+      setAdminUserReports(r.user_reports || []);
+    } catch (e) { /* ignore */ }
   };
 
   const adminRemove = (type, id, afterRemove) => {
@@ -862,6 +1152,55 @@ export default function App() {
   const renderHome = () => (
     <ScrollView contentContainerStyle={styles.content}>
       <Header title="Welcome home" sub="Learn. Connect. Share." />
+
+      <Card style={styles.todayCard}>
+        <View style={styles.row}>
+          <View>
+            <View style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
+              <Text style={styles.flame}>🔥</Text>
+              <Pop value={streak} style={styles.streakNum} />
+            </View>
+            <Text style={styles.tiny}>day streak</Text>
+          </View>
+          <View style={{ alignItems: 'flex-end' }}>
+            <Text style={styles.levelText}>Level {level}</Text>
+            <Text style={styles.tiny}>{habit.xp} XP · ❄ {habit.freezes} freeze{habit.freezes === 1 ? '' : 's'}</Text>
+          </View>
+        </View>
+        <Text style={[styles.label, { marginTop: 14 }]}>TODAY’S GOAL</Text>
+        <GoalBar value={Math.min(1, todayXp / habit.goal)} />
+        <Text style={styles.body}>
+          {goalReached
+            ? `🎯 Goal reached · ${todayXp} XP today`
+            : `${todayXp} / ${habit.goal} XP today`}
+        </Text>
+        <Text style={styles.tiny}>
+          {goalReached
+            ? 'Come back tomorrow to keep your streak growing.'
+            : streak > 0 && todayXp === 0
+              ? `Do a lesson today to keep your ${streak}-day streak.`
+              : streak === 0 && habit.xp === 0
+                ? 'Finish a lesson to start your streak.'
+                : 'A lesson is worth 10 XP and a test 15–25 XP.'}
+        </Text>
+        <WeekStrip habit={habit} today={today} />
+        <Button active={!goalReached} onPress={continueLearning}>{goalReached ? 'Keep going →' : 'Do today’s lesson →'}</Button>
+      </Card>
+
+      <Card>
+        <Text style={styles.eyebrow}>PHRASE OF THE DAY · {potd.course.flag} {potd.course.name.toUpperCase()}</Text>
+        <Text style={styles.arabic}>{potd.lesson.phrase}</Text>
+        <Text style={styles.translit}>{potd.lesson.latin}</Text>
+        <Text style={styles.meaning}>{potd.lesson.meaning}</Text>
+        <View style={[styles.rowWrap, { marginTop: 10, justifyContent: 'center' }]}>
+          <Button small onPress={() => say(potd.lesson.phrase, potd.course.name)}>🔊 Listen</Button>
+          <Button small onPress={() => say(potd.lesson.phrase, potd.course.name, true)}>🐢 Slow</Button>
+        </View>
+        {habit.potd === today
+          ? <Text style={[styles.tiny, { textAlign: 'center' }]}>✓ Learned today · new phrase tomorrow</Text>
+          : <Button active onPress={gotPhrase}>✓ Got it · +5 XP</Button>}
+      </Card>
+
       <View style={styles.hero}>
         <Text style={styles.heroEyebrow}>YOUR ARABIC JOURNEY STARTS HERE</Text>
         <Text style={styles.heroTitle}>More than a language. A connection.</Text>
@@ -1017,6 +1356,11 @@ export default function App() {
             <Text style={styles.heroEyebrow}>END-OF-UNIT ASSESSMENT</Text>
             <Text style={styles.heroTitle}>{testScore} / {n}</Text>
             <Text style={styles.heroText}>{pct}% correct</Text>
+            {!!testReward && (
+              <Text style={[styles.body, { color: BG, fontWeight: '900', marginBottom: 8 }]}>
+                {rewardText(testReward)}{pct >= 80 ? ' (includes +10 bonus for 80%+)' : ''}
+              </Text>
+            )}
             <Text style={[styles.body, { color: BG }]}>
               {pct >= 80 ? 'Excellent work. You have demonstrated a strong understanding of this unit.'
                 : pct >= 55 ? 'Good effort. Review the questions below to strengthen your understanding.'
@@ -1135,6 +1479,25 @@ export default function App() {
         ))}
       </Card>
       <Card>
+        <Text style={styles.sectionTitleFirst}>Daily habit</Text>
+        <Text style={styles.muted}>Pick a goal you can hit most days. A steady habit beats a perfect week.</Text>
+        <View style={[styles.rowWrap, { marginTop: 8 }]}>
+          {GOALS.map(([label, xp]) => (
+            <Button key={label} small active={habit.goal === xp} onPress={() => setGoal(xp)}>{label} · {xp} XP</Button>
+          ))}
+        </View>
+        <Text style={styles.body}>🔥 Current streak: {streak} · Best: {habit.best}</Text>
+        <Text style={styles.body}>⭐ Level {level} · {habit.xp} XP total</Text>
+        <Text style={styles.label}>Achievements</Text>
+        <View style={styles.rowWrap}>
+          {STREAK_BADGES.map(n => (
+            <View key={n} style={[styles.badge, habit.best >= n && styles.badgeOn]}>
+              <Text style={[styles.badgeText, habit.best >= n && { color: BG }]}>{habit.best >= n ? '🏅' : '🔒'} {n}-day streak</Text>
+            </View>
+          ))}
+        </View>
+      </Card>
+      <Card>
         <Text style={styles.sectionTitleFirst}>Moderator access</Text>
         {isAdmin ? (
           <>
@@ -1182,9 +1545,12 @@ export default function App() {
           <Text style={styles.muted}>{dialectLabel}</Text>
           <Text style={styles.body}>{about}</Text>
           <Text style={styles.tiny}>Profiles are open to community members.</Text>
-          {viewing.id
-            ? <Button active onPress={() => openDm({ id: viewing.id, name: viewing.name })}>✉ Send a private message</Button>
-            : <Text style={styles.tiny}>This is an example profile, so private messages aren’t available.</Text>}
+          {viewing.id ? (
+            <>
+              <Button active onPress={() => openDm({ id: viewing.id, name: viewing.name })}>✉ Send a private message</Button>
+              <Button small onPress={() => reportUser({ id: viewing.id, name: viewing.name })}>⚑ Report this user</Button>
+            </>
+          ) : <Text style={styles.tiny}>This is an example profile, so private messages aren’t available.</Text>}
         </Card>
         <Text style={styles.sectionTitle}>Posts by {viewing.name}</Text>
         {theirPosts.length === 0 && <Text style={styles.muted}>No recent posts.</Text>}
@@ -1215,7 +1581,7 @@ export default function App() {
         </Card>
       ) : (
         <>
-          <Text style={styles.sectionTitle}>Reports · {adminReports.length}</Text>
+          <Text style={styles.sectionTitle}>Post reports · {adminReports.length}</Text>
           {adminReports.length === 0 && <Card><Text style={styles.body}>There are no reported posts at the moment.</Text></Card>}
           {adminReports.map(r => (
             <Card key={r.id}>
@@ -1231,7 +1597,20 @@ export default function App() {
               )}
             </Card>
           ))}
-          <Button small onPress={() => { setAdminReports(null); setAdminKey(''); }}>Lock</Button>
+          <Text style={styles.sectionTitle}>User reports · {adminUserReports.length}</Text>
+          {adminUserReports.length === 0 && <Card><Text style={styles.body}>There are no reported users at the moment.</Text></Card>}
+          {adminUserReports.map(r => (
+            <Card key={r.id}>
+              <Text style={styles.postMeta}>Reported user · {r.reported_name}</Text>
+              <Text style={styles.tiny}>Reason: {r.reason}</Text>
+              <View style={styles.rowWrap}>
+                <Button small active onPress={() => resolveUserReport(r.id, 'suspend')}>Suspend user</Button>
+                <Button small onPress={() => resolveUserReport(r.id, 'dismiss')}>Dismiss</Button>
+              </View>
+            </Card>
+          ))}
+          <Text style={styles.tiny}>Handled reports disappear from this list. Suspending hides the user’s posts and stops them posting.</Text>
+          <Button small onPress={lockModeration}>Lock</Button>
         </>
       )}
     </>
@@ -1310,7 +1689,11 @@ export default function App() {
                   <TouchableOpacity onPress={() => toggleLike(p)}>
                     <Text style={styles.like}>{p.liked ? '♥' : '♡'} {p.likes} likes</Text>
                   </TouchableOpacity>
-                  {!(p.authorId && p.authorId === myId) && (
+                  {p.authorId && p.authorId === myId ? (
+                    <TouchableOpacity onPress={() => deleteOwn('post', `/api/posts/${p.id}/delete`, () => setPosts(old => old.filter(x => x.id !== p.id)))}>
+                      <Text style={styles.reportText}>🗑 Delete my post</Text>
+                    </TouchableOpacity>
+                  ) : (
                     <TouchableOpacity onPress={() => reportPost(p)}>
                       <Text style={styles.reportText}>Report</Text>
                     </TouchableOpacity>
@@ -1326,6 +1709,11 @@ export default function App() {
                       <Text style={styles.commentUser}>{c.user}</Text>
                     </TouchableOpacity>
                     <Text style={styles.body}>{c.text}</Text>
+                    {c.authorId && c.authorId === myId && (
+                      <TouchableOpacity onPress={() => deleteOwn('comment', `/api/comments/${c.id}/delete`, () => setPosts(old => old.map(x => (x.id === p.id ? { ...x, comments: x.comments.filter(y => y.id !== c.id) } : x))))}>
+                        <Text style={styles.reportText}>Delete my comment</Text>
+                      </TouchableOpacity>
+                    )}
                     {isAdmin && (
                       <TouchableOpacity onPress={() => adminRemove('comment', c.id, () => setPosts(old => old.map(x => (x.id === p.id ? { ...x, comments: x.comments.filter(y => y.id !== c.id) } : x))))}>
                         <Text style={styles.reportText}>Remove comment</Text>
@@ -1390,6 +1778,11 @@ export default function App() {
                 <Text style={styles.commentUser}>{m.user_name}{m.user_id === myId ? ' (you)' : ''}</Text>
               </TouchableOpacity>
               <Text style={styles.body}>{m.text}</Text>
+              {m.user_id === myId && (
+                <TouchableOpacity onPress={() => deleteOwn('message', `/api/messages/${m.id}/delete`, () => setChatMessages(old => old.filter(x => x.id !== m.id)))}>
+                  <Text style={styles.reportText}>Delete my message</Text>
+                </TouchableOpacity>
+              )}
               {isAdmin && (
                 <TouchableOpacity onPress={() => adminRemove('message', m.id, () => setChatMessages(old => old.filter(x => x.id !== m.id)))}>
                   <Text style={styles.reportText}>Remove message</Text>
@@ -1480,15 +1873,20 @@ export default function App() {
         const other = { id: mine ? c.to_id : c.user_id, name: mine ? c.to_name : c.user_name };
         const isNew = !mine && c.id > (dmSeen[c.convo_id] || 0);
         return (
-          <TouchableOpacity key={c.convo_id} style={styles.courseCard} onPress={() => openDm(other)} activeOpacity={0.8}>
-            <View style={styles.courseTop}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.cardTitle}>{other.name}{isNew ? '  •' : ''}</Text>
-                <Text style={styles.muted} numberOfLines={1}>{mine ? 'You: ' : ''}{c.text}</Text>
+          <View key={c.convo_id} style={styles.courseCard}>
+            <TouchableOpacity onPress={() => openDm(other)} activeOpacity={0.8}>
+              <View style={styles.courseTop}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.cardTitle}>{other.name}{isNew ? '  •' : ''}</Text>
+                  <Text style={styles.muted} numberOfLines={1}>{mine ? 'You: ' : ''}{c.text}</Text>
+                </View>
+                <Text style={styles.arrow}>›</Text>
               </View>
-              <Text style={styles.arrow}>›</Text>
-            </View>
-          </TouchableOpacity>
+            </TouchableOpacity>
+            <TouchableOpacity onPress={() => clearChat(other)}>
+              <Text style={styles.reportText}>🗑 Delete chat</Text>
+            </TouchableOpacity>
+          </View>
         );
       })}
       <Text style={styles.tiny}>Messages are stored on the app’s server so they can be delivered. Please don’t share passwords or private details.</Text>
@@ -1504,6 +1902,10 @@ export default function App() {
             <Text style={styles.back}>‹ Back to messages</Text>
           </TouchableOpacity>
           <Header title={dmPeer.name} sub="Private conversation. Only the two of you can see it." />
+          <View style={styles.rowWrap}>
+            <Button small onPress={() => clearChat(dmPeer, () => { setDmMessages([]); setCommunityView('Messages'); setTab('Community'); })}>🗑 Delete chat</Button>
+            <Button small onPress={() => reportUser(dmPeer)}>⚑ Report user</Button>
+          </View>
           {dmMessages.length === 0 && <Card><Text style={styles.body}>Say hello to {dmPeer.name}!</Text></Card>}
           {dmMessages.map(m => (
             <View key={m.id} style={m.user_id === myId ? styles.userBubble : styles.botBubble}>
@@ -1574,6 +1976,9 @@ export default function App() {
       </View>
     </KeyboardAvoidingView>
   );
+
+  // All hooks are above this line, so it is safe to return early here.
+  if (showIntro) return <Splash />;
 
   /* ───────────── Screen routing ───────────── */
   const screens = {
@@ -1696,11 +2101,34 @@ const styles = StyleSheet.create({
   navText: { fontSize: 10, fontWeight: '700', marginTop: 3 },
   userBubble: { backgroundColor: '#3D3500', borderColor: Y, borderWidth: 1, borderRadius: 14, padding: 12, marginBottom: 10, alignSelf: 'flex-end', maxWidth: '85%' },
   botBubble: { backgroundColor: CARD, borderColor: '#292929', borderWidth: 1, borderRadius: 14, padding: 12, marginBottom: 10, alignSelf: 'flex-start', maxWidth: '92%' },
+  todayCard: { borderColor: Y, borderWidth: 1 },
+  flame: { fontSize: 34, marginRight: 4, marginBottom: 6 },
+  streakNum: { fontSize: 50, fontWeight: '900', color: Y, lineHeight: 56 },
+  levelText: { fontSize: 18, fontWeight: '900', color: WHITE },
+  weekRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 14 },
+  weekCol: { alignItems: 'center', flex: 1 },
+  weekLetter: { fontSize: 10, color: MUTED, fontWeight: '800', marginBottom: 5 },
+  dayDot: { width: 30, height: 30, borderRadius: 15, borderWidth: 1, borderColor: '#444', alignItems: 'center', justifyContent: 'center', backgroundColor: '#222' },
+  dayDotOn: { backgroundColor: Y, borderColor: Y },
+  dayDotFrozen: { borderColor: '#6EC6FF', backgroundColor: '#12222E' },
+  dayDotToday: { borderColor: Y, borderWidth: 2 },
+  dayDotText: { fontSize: 13, fontWeight: '900', color: '#9FD8FF' },
+  badge: { borderWidth: 1, borderColor: '#444', borderRadius: 20, paddingHorizontal: 11, paddingVertical: 7, marginRight: 7, marginTop: 7, backgroundColor: '#222' },
+  badgeOn: { backgroundColor: Y, borderColor: Y },
+  badgeText: { color: MUTED, fontSize: 12, fontWeight: '800' },
+  splash: { flex: 1, backgroundColor: BG, alignItems: 'center', justifyContent: 'center' },
+  splashCenter: { width: '88%', alignItems: 'center' },
+  splashLogo: { width: '100%', height: 130 },
+  splashArabic: { color: Y, fontSize: 40, fontWeight: '900', marginBottom: 10 },
+  splashBrand: { color: WHITE, fontSize: 30, fontWeight: '900', letterSpacing: 3 },
+  tagline: { color: Y, fontSize: 11, fontWeight: '800', letterSpacing: 3, marginTop: 22 },
+  loadingTrack: { position: 'absolute', bottom: 55, width: 140, height: 4, borderRadius: 4, backgroundColor: '#333', overflow: 'hidden' },
+  loadingFill: { height: 4, backgroundColor: Y },
   banner: { backgroundColor: '#2A2400', borderWidth: 1, borderColor: Y, borderRadius: 10, padding: 12, marginBottom: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   bannerText: { color: WHITE, fontSize: 12, lineHeight: 18, flex: 1 },
   bannerLink: { color: Y, fontWeight: '900', marginLeft: 12 },
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.75)', justifyContent: 'center', padding: 24 },
   modalBox: { backgroundColor: CARD, borderRadius: 16, padding: 20, borderWidth: 1, borderColor: '#333' },
   modalTitle: { fontSize: 19, fontWeight: '900', color: WHITE },
-  modalActions: { flexDirection: 'row', justifyContent: 'flex-end', marginTop: 14 }
+  modalActions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', marginTop: 14 }
 });
