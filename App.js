@@ -209,12 +209,12 @@ const API_URL = 'https://beyt-al-lahjat-api.volterred.workers.dev';
 const STORE_KEY = 'beyt-al-lahjat:v1';
 
 // ── Intro screen logo ─────────────────────────────────────────
-// To show your logo on the intro screen: upload beyt-logo-crop.png to the same
-// folder as this file (the repository root), then change the next line to
-//   const LOGO = require('./beyt-logo-crop.png');
-// Until then the intro shows the app name as text, so the build never breaks.
-const LOGO = null;
+// The logo file beyt-logo-crop.png must sit in the same folder as this file
+// (the repository root). If you ever move it, change the path on the next line.
+// To fall back to a text title instead, set it to:  const LOGO = null;
+const LOGO = require('./beyt-logo-crop.png');
 const INTRO_MS = 2200;
+const SPLASH_BG = '#050505'; // matches the logo image's own background
 
 // Random secret that identifies this device to the server. It never leaves the
 // device except as a request header, and the server only stores a hash of it.
@@ -448,7 +448,7 @@ const Splash = () => {
   }, []);
   return (
     <SafeAreaView style={styles.splash}>
-      <StatusBar barStyle="light-content" backgroundColor={BG} />
+      <StatusBar barStyle="light-content" backgroundColor={SPLASH_BG} />
       <Animated.View
         style={[styles.splashCenter, {
           opacity: fade,
@@ -2116,9 +2116,9 @@ const styles = StyleSheet.create({
   badge: { borderWidth: 1, borderColor: '#444', borderRadius: 20, paddingHorizontal: 11, paddingVertical: 7, marginRight: 7, marginTop: 7, backgroundColor: '#222' },
   badgeOn: { backgroundColor: Y, borderColor: Y },
   badgeText: { color: MUTED, fontSize: 12, fontWeight: '800' },
-  splash: { flex: 1, backgroundColor: BG, alignItems: 'center', justifyContent: 'center' },
+  splash: { flex: 1, backgroundColor: SPLASH_BG, alignItems: 'center', justifyContent: 'center' },
   splashCenter: { width: '88%', alignItems: 'center' },
-  splashLogo: { width: '100%', height: 130 },
+  splashLogo: { width: '100%', height: 130, maxWidth: 360 },
   splashArabic: { color: Y, fontSize: 40, fontWeight: '900', marginBottom: 10 },
   splashBrand: { color: WHITE, fontSize: 30, fontWeight: '900', letterSpacing: 3 },
   tagline: { color: Y, fontSize: 11, fontWeight: '800', letterSpacing: 3, marginTop: 22 },
