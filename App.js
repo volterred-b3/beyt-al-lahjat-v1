@@ -315,6 +315,22 @@ const phraseOfDay = (today, preferred) => {
   return { course, lesson: course.lessons[n % course.lessons.length] };
 };
 
+// Rules for display names (stops empty names and people pretending to be staff).
+const validateName = raw => {
+  const n = (raw || '').trim();
+  if (n.length < 2) return 'Please enter at least 2 characters.';
+  if (n.length > 30) return 'Please keep it to 30 characters or fewer.';
+  if (/admin|moderator|beyt\s*al-?\s*lahjat/i.test(n)) return 'That name is reserved. Please choose another.';
+  return '';
+};
+
+const NAME_ADJ = ['Curious', 'Brave', 'Bright', 'Swift', 'Calm', 'Happy', 'Clever', 'Sunny', 'Kind', 'Lucky'];
+const NAME_NOUN = ['Falcon', 'Jasmine', 'Lantern', 'Olive', 'Saffron', 'Compass', 'Oasis', 'Moon', 'Palm', 'Dune'];
+const suggestName = () => {
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  return `${pick(NAME_ADJ)} ${pick(NAME_NOUN)} ${10 + Math.floor(Math.random() * 90)}`;
+};
+
 const rewardText = r => `+${r.xp} XP · 🔥 ${r.streak}-day streak${r.reachedGoal ? '\n🎯 Daily goal reached!' : ''}`;
 
 /* ───────────── Small presentational components (defined outside App) ───────────── */
@@ -479,6 +495,11 @@ export default function App() {
   const [dialog, setDialog] = useState(null);
   const [hydrated, setHydrated] = useState(false);
   const [showIntro, setShowIntro] = useState(true);
+  const [onboarded, setOnboarded] = useState(false);
+  const [nameDraft, setNameDraft] = useState('');
+  const [nameTouched, setNameTouched] = useState(false);
+  const [showDetails, setShowDetails] = useState(false);
+  const [showAdminCard, setShowAdminCard] = useState(false);
   const [habit, setHabit] = useState(NEW_HABIT);
   const habitRef = useRef(NEW_HABIT);
   const [today, setToday] = useState(dayKey());
@@ -655,6 +676,7 @@ export default function App() {
       if (saved.completed) setCompleted(saved.completed);
       if (saved.bestScores) setBestScores(saved.bestScores);
       if (saved.profileName) setProfileName(saved.profileName);
+      setOnboarded(!!saved.onboarded || (!!saved.profileName && saved.profileName !== 'Guest learner'));
       if (typeof saved.bio === 'string') setBio(saved.bio);
       if (saved.profileDialect) setProfileDialect(saved.profileDialect);
       if (saved.dmSeen) setDmSeen(saved.dmSeen);
@@ -670,9 +692,9 @@ export default function App() {
   useEffect(() => {
     if (!hydrated) return;
     AsyncStorage.setItem(STORE_KEY, JSON.stringify({
-      userKey: keyRef.current, completed, bestScores, profileName, bio, profileDialect, dmSeen, autoVoice, habit
+      userKey: keyRef.current, completed, bestScores, profileName, bio, profileDialect, dmSeen, autoVoice, habit, onboarded
     })).catch(() => {});
-  }, [hydrated, completed, bestScores, profileName, bio, profileDialect, dmSeen, autoVoice, habit]);
+  }, [hydrated, completed, bestScores, profileName, bio, profileDialect, dmSeen, autoVoice, habit, onboarded]);
 
   /* ── Keep the feed fresh while it is on screen ── */
   const feedVisible = tab === 'Home' || tab === 'ProfileView' || (tab === 'Community' && communityView === 'Feed');
@@ -1043,7 +1065,8 @@ export default function App() {
   };
 
   const saveProfile = async () => {
-    if (!profileName.trim()) { showDialog('Enter a name', 'Your display name cannot be empty.'); return; }
+    const nameError = validateName(profileName);
+    if (nameError) { showDialog('Check your name', nameError); return; }
     if (!API_URL) { showDialog('Profile saved', 'Saved on this device. Connect the server to share your profile in Language exchange.'); return; }
     try {
       const r = await api('/api/me', { method: 'PUT', body: { name: profileName, bio, dialect: profileDialect === 'None' ? '' : profileDialect } });
@@ -1136,6 +1159,39 @@ export default function App() {
     setTutorBusy(false);
   };
 
+  /* ───────────── Name pop-up (shown once, over the app) ───────────── */
+  const renderNamePopup = () => {
+    const nameError = validateName(nameDraft);
+    const shownError = nameTouched && nameDraft.length > 0 ? nameError : '';
+    const finish = () => {
+      if (validateName(nameDraft)) { setNameTouched(true); return; }
+      setProfileName(nameDraft.trim());
+      setOnboarded(true);
+    };
+    return (
+      <Modal transparent visible animationType="fade" onRequestClose={() => {}}>
+        <KeyboardAvoidingView style={styles.modalBackdrop} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+          <View style={styles.modalBox}>
+            <Text style={styles.modalTitle}>What should we call you? 👋</Text>
+            <Text style={styles.muted}>Pick a name for your posts and chats. You can change it any time in Profile.</Text>
+            <TextInput
+              style={[styles.input, { marginTop: 14, marginBottom: 8 }]} value={nameDraft}
+              onChangeText={t => { setNameDraft(t); setNameTouched(true); }}
+              maxLength={30} placeholder="Your name" placeholderTextColor={MUTED}
+              autoFocus returnKeyType="go" onSubmitEditing={finish}
+            />
+            {!!shownError && <Text style={styles.errorText}>{shownError}</Text>}
+            <TouchableOpacity onPress={() => { setNameDraft(suggestName()); setNameTouched(true); }}>
+              <Text style={[styles.linkSmall, { marginTop: 2 }]}>🎲 Suggest a name</Text>
+            </TouchableOpacity>
+            <Button active disabled={!!nameError} onPress={finish}>Start learning →</Button>
+            <Text style={styles.tiny}>Posts and chats are public, so please be kind and keep private details private.</Text>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
+    );
+  };
+
   /* ───────────── Screens (called as functions so inputs keep focus) ───────────── */
   const renderBanner = () => {
     if (online !== false) return null;
@@ -1149,87 +1205,75 @@ export default function App() {
     );
   };
 
-  const renderHome = () => (
-    <ScrollView contentContainerStyle={styles.content}>
-      <Header title="Welcome home" sub="Learn. Connect. Share." />
+  const renderHome = () => {
+    const msg = goalReached
+      ? 'Goal reached. Come back tomorrow to keep your streak growing.'
+      : streak > 0 && todayXp === 0
+        ? `Do a lesson today to keep your ${streak}-day streak.`
+        : streak === 0 && habit.xp === 0
+          ? 'Finish a lesson to start your streak.'
+          : 'A lesson is worth 10 XP and a test 15–25 XP.';
+    return (
+      <ScrollView contentContainerStyle={styles.content}>
+        <Text style={styles.greeting}>{onboarded ? `Hi, ${profileName} 👋` : 'Welcome 👋'}</Text>
+        <Text style={[styles.muted, { marginBottom: 16 }]}>{goalReached ? 'Great work today.' : 'Ready for today’s lesson?'}</Text>
 
-      <Card style={styles.todayCard}>
-        <View style={styles.row}>
-          <View>
-            <View style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
+        <Card style={styles.todayCard}>
+          <View style={styles.row}>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <Text style={styles.flame}>🔥</Text>
               <Pop value={streak} style={styles.streakNum} />
+              <Text style={styles.streakLabel}> day streak</Text>
             </View>
-            <Text style={styles.tiny}>day streak</Text>
+            <Text style={styles.xpLabel}>{todayXp} / {habit.goal} XP</Text>
           </View>
-          <View style={{ alignItems: 'flex-end' }}>
-            <Text style={styles.levelText}>Level {level}</Text>
-            <Text style={styles.tiny}>{habit.xp} XP · ❄ {habit.freezes} freeze{habit.freezes === 1 ? '' : 's'}</Text>
-          </View>
-        </View>
-        <Text style={[styles.label, { marginTop: 14 }]}>TODAY’S GOAL</Text>
-        <GoalBar value={Math.min(1, todayXp / habit.goal)} />
-        <Text style={styles.body}>
-          {goalReached
-            ? `🎯 Goal reached · ${todayXp} XP today`
-            : `${todayXp} / ${habit.goal} XP today`}
-        </Text>
-        <Text style={styles.tiny}>
-          {goalReached
-            ? 'Come back tomorrow to keep your streak growing.'
-            : streak > 0 && todayXp === 0
-              ? `Do a lesson today to keep your ${streak}-day streak.`
-              : streak === 0 && habit.xp === 0
-                ? 'Finish a lesson to start your streak.'
-                : 'A lesson is worth 10 XP and a test 15–25 XP.'}
-        </Text>
-        <WeekStrip habit={habit} today={today} />
-        <Button active={!goalReached} onPress={continueLearning}>{goalReached ? 'Keep going →' : 'Do today’s lesson →'}</Button>
-      </Card>
-
-      <Card>
-        <Text style={styles.eyebrow}>PHRASE OF THE DAY · {potd.course.flag} {potd.course.name.toUpperCase()}</Text>
-        <Text style={styles.arabic}>{potd.lesson.phrase}</Text>
-        <Text style={styles.translit}>{potd.lesson.latin}</Text>
-        <Text style={styles.meaning}>{potd.lesson.meaning}</Text>
-        <View style={[styles.rowWrap, { marginTop: 10, justifyContent: 'center' }]}>
-          <Button small onPress={() => say(potd.lesson.phrase, potd.course.name)}>🔊 Listen</Button>
-          <Button small onPress={() => say(potd.lesson.phrase, potd.course.name, true)}>🐢 Slow</Button>
-        </View>
-        {habit.potd === today
-          ? <Text style={[styles.tiny, { textAlign: 'center' }]}>✓ Learned today · new phrase tomorrow</Text>
-          : <Button active onPress={gotPhrase}>✓ Got it · +5 XP</Button>}
-      </Card>
-
-      <View style={styles.hero}>
-        <Text style={styles.heroEyebrow}>YOUR ARABIC JOURNEY STARTS HERE</Text>
-        <Text style={styles.heroTitle}>More than a language. A connection.</Text>
-        <Text style={styles.heroText}>Explore Arabic dialects, learn everyday expressions and connect with people who speak them.</Text>
-        <Button active onPress={() => goTab('Learn')}>Explore dialects →</Button>
-      </View>
-      <View style={styles.stats}>
-        <View style={styles.stat}><Text style={styles.statNumber}>{done}</Text><Text style={styles.tiny}>Lessons done</Text></View>
-        <View style={styles.stat}><Text style={styles.statNumber}>{TOTAL_LESSONS}</Text><Text style={styles.tiny}>Lessons available</Text></View>
-        <View style={styles.stat}><Text style={styles.statNumber}>{COURSES.length}</Text><Text style={styles.tiny}>Dialects</Text></View>
-      </View>
-      <Text style={styles.sectionTitle}>Explore dialects</Text>
-      {COURSES.map(c => (
-        <CourseCard key={c.name} item={c} completed={completed} best={bestScores[c.name]} onOpen={() => startCourse(c.name)} onTest={() => startTest(c.name)} />
-      ))}
-      <Text style={styles.sectionTitle}>From the community</Text>
-      {renderBanner()}
-      {feedPosts.slice(0, 2).map(p => (
-        <Card key={p.id}>
-          <TouchableOpacity onPress={() => openProfile({ id: p.authorId, name: p.user }, 'Home')}>
-            <Text style={styles.postMeta}>{p.flag} {p.user} · {p.dialect}</Text>
+          <GoalBar value={Math.min(1, todayXp / habit.goal)} />
+          <Text style={styles.tiny}>{msg}</Text>
+          <Button active={!goalReached} onPress={continueLearning}>{goalReached ? 'Keep going →' : 'Do today’s lesson →'}</Button>
+          <TouchableOpacity onPress={() => setShowDetails(v => !v)}>
+            <Text style={styles.linkSmall}>{showDetails ? 'Hide details ▴' : 'This week ▾'}</Text>
           </TouchableOpacity>
-          <Text style={styles.body}>{p.text}</Text>
-          <Text style={styles.tiny}>♥ {p.likes} likes · {p.comments.length} comments</Text>
+          {showDetails && (
+            <>
+              <WeekStrip habit={habit} today={today} />
+              <Text style={[styles.tiny, { textAlign: 'center' }]}>
+                Level {level} · {habit.xp} XP · ❄ {habit.freezes} streak freeze{habit.freezes === 1 ? '' : 's'}
+              </Text>
+            </>
+          )}
         </Card>
-      ))}
-      {online && feedPosts.length === 0 && <Card><Text style={styles.body}>No posts yet. Be the first to share something in Community.</Text></Card>}
-    </ScrollView>
-  );
+
+        <Card>
+          <Text style={styles.eyebrow}>PHRASE OF THE DAY · {potd.course.flag} {potd.course.name.toUpperCase()}</Text>
+          <Text style={styles.arabic}>{potd.lesson.phrase}</Text>
+          <Text style={styles.translit}>{potd.lesson.latin}</Text>
+          <Text style={styles.meaning}>{potd.lesson.meaning}</Text>
+          <View style={[styles.rowWrap, { marginTop: 10, justifyContent: 'center' }]}>
+            <Button small onPress={() => say(potd.lesson.phrase, potd.course.name)}>🔊 Listen</Button>
+            {habit.potd === today
+              ? <Text style={[styles.tiny, { alignSelf: 'center' }]}>✓ Learned today</Text>
+              : <Button small active onPress={gotPhrase}>✓ Got it · +5 XP</Button>}
+          </View>
+        </Card>
+
+        <View style={[styles.row, { marginTop: 8, marginBottom: 8 }]}>
+          <Text style={styles.sectionTitleFirst}>From the community</Text>
+          <TouchableOpacity onPress={() => goTab('Community')}><Text style={styles.linkSmall}>See all ›</Text></TouchableOpacity>
+        </View>
+        {renderBanner()}
+        {feedPosts.slice(0, 2).map(p => (
+          <Card key={p.id}>
+            <TouchableOpacity onPress={() => openProfile({ id: p.authorId, name: p.user }, 'Home')}>
+              <Text style={styles.postMeta}>{p.flag} {p.user} · {p.dialect}</Text>
+            </TouchableOpacity>
+            <Text style={styles.body}>{p.text}</Text>
+            <Text style={styles.tiny}>♥ {p.likes} likes · {p.comments.length} comments</Text>
+          </Card>
+        ))}
+        {online && feedPosts.length === 0 && <Card><Text style={styles.body}>No posts yet. Be the first to share something in Community.</Text></Card>}
+      </ScrollView>
+    );
+  };
 
   const renderLearn = () => (
     <ScrollView contentContainerStyle={styles.content}>
@@ -1451,7 +1495,6 @@ export default function App() {
       <Header title="Your profile" sub="Saved on this device. Press Save to share it in Language exchange." />
       <Card>
         <Text style={styles.profileIcon}>🌍</Text>
-        <Text style={styles.sectionTitleFirst}>Your details</Text>
         <Text style={styles.label}>Display name</Text>
         <TextInput style={styles.input} value={profileName} onChangeText={setProfileName} maxLength={30} placeholder="Your name" placeholderTextColor={MUTED} />
         <Text style={styles.label}>About you</Text>
@@ -1466,10 +1509,14 @@ export default function App() {
         </View>
         <Button active onPress={saveProfile}>Save profile</Button>
       </Card>
+
       <Card>
-        <Text style={styles.sectionTitleFirst}>Learning progress</Text>
-        <Text style={styles.statNumber}>{done}/{TOTAL_LESSONS}</Text>
-        <Text style={styles.muted}>Lessons completed</Text>
+        <Text style={styles.sectionTitleFirst}>Your progress</Text>
+        <View style={styles.stats}>
+          <View style={styles.stat}><Text style={styles.statNumber}>{streak}</Text><Text style={styles.tiny}>🔥 Streak</Text></View>
+          <View style={styles.stat}><Text style={styles.statNumber}>{level}</Text><Text style={styles.tiny}>⭐ Level</Text></View>
+          <View style={styles.stat}><Text style={styles.statNumber}>{done}</Text><Text style={styles.tiny}>of {TOTAL_LESSONS} lessons</Text></View>
+        </View>
         <ProgressBar value={done / TOTAL_LESSONS} />
         {COURSES.map(c => (
           <Text key={c.name} style={styles.body}>
@@ -1477,17 +1524,13 @@ export default function App() {
             {bestScores[c.name] !== undefined ? ` · best test ${bestScores[c.name]}%` : ''}
           </Text>
         ))}
-      </Card>
-      <Card>
-        <Text style={styles.sectionTitleFirst}>Daily habit</Text>
-        <Text style={styles.muted}>Pick a goal you can hit most days. A steady habit beats a perfect week.</Text>
-        <View style={[styles.rowWrap, { marginTop: 8 }]}>
+        <Text style={styles.label}>Daily goal</Text>
+        <View style={styles.rowWrap}>
           {GOALS.map(([label, xp]) => (
             <Button key={label} small active={habit.goal === xp} onPress={() => setGoal(xp)}>{label} · {xp} XP</Button>
           ))}
         </View>
-        <Text style={styles.body}>🔥 Current streak: {streak} · Best: {habit.best}</Text>
-        <Text style={styles.body}>⭐ Level {level} · {habit.xp} XP total</Text>
+        <Text style={styles.tiny}>Best streak: {habit.best} days · {habit.xp} XP total</Text>
         <Text style={styles.label}>Achievements</Text>
         <View style={styles.rowWrap}>
           {STREAK_BADGES.map(n => (
@@ -1497,30 +1540,32 @@ export default function App() {
           ))}
         </View>
       </Card>
-      <Card>
-        <Text style={styles.sectionTitleFirst}>Moderator access</Text>
-        {isAdmin ? (
-          <>
-            <Text style={styles.body}>Moderator tools are on. You will see a Remove button on posts, comments and chat messages.</Text>
-            <Button small onPress={lockModeration}>Turn off</Button>
-          </>
-        ) : (
-          <>
-            <Text style={styles.muted}>Moderators can enter the admin key to remove posts, comments and messages.</Text>
-            <TextInput
-              style={[styles.input, { marginTop: 10 }]} value={adminKey} onChangeText={setAdminKey}
-              secureTextEntry autoCapitalize="none" autoCorrect={false}
-              placeholder="Admin key" placeholderTextColor={MUTED}
-            />
-            <Button small active onPress={unlockModeration}>Unlock moderator tools</Button>
-          </>
-        )}
-      </Card>
-      <Card>
-        <Text style={styles.sectionTitleFirst}>About Beyt Al-Lahjat</Text>
-        <Text style={styles.body}>A place to learn Arabic dialects, connect with native speakers and share the language and culture that bring people together.</Text>
-        <Text style={styles.yellowText}>Learn. Connect. Share.</Text>
-      </Card>
+
+      <TouchableOpacity onPress={() => setShowAdminCard(v => !v)} style={{ alignItems: 'center', padding: 10 }}>
+        <Text style={styles.linkSmall}>{isAdmin ? 'Moderator tools are on' : 'Moderator sign-in'}</Text>
+      </TouchableOpacity>
+      {(showAdminCard || isAdmin) && (
+        <Card>
+          <Text style={styles.sectionTitleFirst}>Moderator access</Text>
+          {isAdmin ? (
+            <>
+              <Text style={styles.body}>Moderator tools are on. You will see a Remove button on posts, comments and chat messages, and a Moderation tab in Community.</Text>
+              <Button small onPress={lockModeration}>Turn off</Button>
+            </>
+          ) : (
+            <>
+              <Text style={styles.muted}>Moderators can enter the admin key to remove posts, comments and messages.</Text>
+              <TextInput
+                style={[styles.input, { marginTop: 10 }]} value={adminKey} onChangeText={setAdminKey}
+                secureTextEntry autoCapitalize="none" autoCorrect={false}
+                placeholder="Admin key" placeholderTextColor={MUTED}
+              />
+              <Button small active onPress={unlockModeration}>Unlock moderator tools</Button>
+            </>
+          )}
+        </Card>
+      )}
+      <Text style={[styles.tiny, { textAlign: 'center' }]}>Beyt Al-Lahjat · Learn. Connect. Share.</Text>
     </ScrollView>
   );
 
@@ -1618,6 +1663,7 @@ export default function App() {
 
   const renderCommunity = () => {
     const q = feedSearch.toLowerCase();
+    const cv = communityView === 'Moderation' && !isAdmin ? 'Feed' : communityView;
     const filtered = feedPosts.filter(p =>
       (feedFilter === 'All' || p.dialect === feedFilter) &&
       (p.text.toLowerCase().includes(q) || p.user.toLowerCase().includes(q))
@@ -1626,15 +1672,15 @@ export default function App() {
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <Header title="Community" sub="A place to share, discuss and connect." />
         <View style={styles.rowWrap}>
-          {['Feed', 'Chat rooms', 'Messages', 'Moderation'].map(v => (
-            <Button key={v} small active={communityView === v} onPress={() => setCommunityView(v)}>
+          {['Feed', 'Chat rooms', 'Messages', ...(isAdmin ? ['Moderation'] : [])].map(v => (
+            <Button key={v} small active={cv === v} onPress={() => setCommunityView(v)}>
               {v === 'Messages' && unread > 0 ? `Messages (${unread})` : v}
             </Button>
           ))}
         </View>
-        {communityView !== 'Moderation' && renderBanner()}
+        {cv !== 'Moderation' && renderBanner()}
 
-        {communityView === 'Feed' && (
+        {cv === 'Feed' && (
           <>
             <TextInput style={styles.input} placeholder="Search conversations..." placeholderTextColor={MUTED} value={feedSearch} onChangeText={setFeedSearch} />
             <View style={styles.row}>
@@ -1735,7 +1781,7 @@ export default function App() {
           </>
         )}
 
-        {communityView === 'Chat rooms' && (
+        {cv === 'Chat rooms' && (
           <>
             <Text style={styles.sectionTitleFirst}>Community chat rooms</Text>
             <Text style={[styles.muted, { marginBottom: 12 }]}>Join a room to discuss a dialect, ask questions and chat with other learners in real time.</Text>
@@ -1755,8 +1801,8 @@ export default function App() {
           </>
         )}
 
-        {communityView === 'Messages' && renderInbox()}
-        {communityView === 'Moderation' && renderModeration()}
+        {cv === 'Messages' && renderInbox()}
+        {cv === 'Moderation' && renderModeration()}
       </ScrollView>
     );
   };
@@ -1978,7 +2024,7 @@ export default function App() {
   );
 
   // All hooks are above this line, so it is safe to return early here.
-  if (showIntro) return <Splash />;
+  if (showIntro || !hydrated) return <Splash />;
 
   /* ───────────── Screen routing ───────────── */
   const screens = {
@@ -2007,6 +2053,7 @@ export default function App() {
           </TouchableOpacity>
         ))}
       </View>
+      {!onboarded && renderNamePopup()}
       <Dialog dialog={dialog} onClose={closeDialog} />
     </SafeAreaView>
   );
@@ -2102,8 +2149,13 @@ const styles = StyleSheet.create({
   userBubble: { backgroundColor: '#3D3500', borderColor: Y, borderWidth: 1, borderRadius: 14, padding: 12, marginBottom: 10, alignSelf: 'flex-end', maxWidth: '85%' },
   botBubble: { backgroundColor: CARD, borderColor: '#292929', borderWidth: 1, borderRadius: 14, padding: 12, marginBottom: 10, alignSelf: 'flex-start', maxWidth: '92%' },
   todayCard: { borderColor: Y, borderWidth: 1 },
-  flame: { fontSize: 34, marginRight: 4, marginBottom: 6 },
-  streakNum: { fontSize: 50, fontWeight: '900', color: Y, lineHeight: 56 },
+  flame: { fontSize: 26, marginRight: 6 },
+  streakNum: { fontSize: 36, fontWeight: '900', color: Y, lineHeight: 42 },
+  streakLabel: { fontSize: 13, color: MUTED, fontWeight: '700' },
+  xpLabel: { fontSize: 14, fontWeight: '900', color: WHITE },
+  greeting: { fontSize: 26, fontWeight: '900', color: WHITE, marginTop: 4 },
+  linkSmall: { fontSize: 13, color: Y, fontWeight: '800', marginTop: 12 },
+  errorText: { color: BAD, fontSize: 12, marginTop: -6, marginBottom: 8 },
   levelText: { fontSize: 18, fontWeight: '900', color: WHITE },
   weekRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 14 },
   weekCol: { alignItems: 'center', flex: 1 },
