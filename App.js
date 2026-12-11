@@ -84,6 +84,33 @@ const RAW = {
   ]
 };
 
+
+/* English for Arabic speakers. Same 8 fields, but:
+   phrase = English · latin = how it sounds, written in Arabic letters (approximate guide)
+   meaning/reply meaning = Arabic · question is in English, answer is Arabic */
+const ENGLISH_RAW = {
+  'American English': ['🇺🇸', 'American',
+    'What’s up?|وات ساب؟|ما الأخبار؟ / كيف الحال؟|Not much, you?|نوت ماتش، يو؟|لا شيء كثير، وأنت؟|What does “What’s up?” mean in casual American English?|ما الأخبار؟',
+    'I’m Sam. Nice to meet you.|آيم سام. نايس تو ميت يو|أنا سام. تشرفت بمعرفتك.|Nice to meet you too.|نايس تو ميت يو تو|وأنا أيضًا تشرفت بمعرفتك.|What does “Nice to meet you” mean?|تشرفت بمعرفتك',
+    'I’m from Chicago.|آيم فروم شيكاغو|أنا من شيكاغو.|Oh, nice! What’s it like?|أوه، نايس! وتس إت لايك؟|رائع! كيف هي؟|How do you say where you are from?|أنا من شيكاغو',
+    'Can I get a coffee, please?|كان آي غيت إيه كوفي، بليز؟|هل يمكنني الحصول على قهوة من فضلك؟|Sure. Anything else?|شور. إني ثينغ إلس؟|طبعًا. أي شيء آخر؟|What does “Can I get…?” do when ordering?|يطلب شيئًا بأدب',
+    'Where’s the nearest subway station?|وير’ز ذا نيرست سبواي ستيشن؟|أين أقرب محطة مترو؟|It’s two blocks down.|إتس تو بلوكس داون|هي على بعد شارعين.|What does “subway station” mean?|محطة مترو',
+    'How much is this?|هاو ماتش إز ذيس؟|بكم هذا؟|That’s ten dollars.|ذاتس تن دولارز|هذا بعشرة دولارات.|How do you ask the price?|بكم هذا؟',
+    'Sorry, could you say that again?|سوري، كود يو سي ذات أغين؟|آسف، هل يمكنك إعادة ذلك؟|Sure, no problem.|شور، نو بروبلم|طبعًا، لا مشكلة.|What does “say that again” mean?|أعد ما قلته',
+    'Wanna grab lunch tomorrow?|وانا غراب لانش تومورو؟|هل تريد أن نتناول الغداء غدًا؟|Sounds good!|ساوندز غود!|يبدو جيدًا!|What does “Wanna” stand for?|تريد أن'
+  ],
+  'British English': ['🇬🇧', 'British',
+    'You alright?|يو أولرايت؟|كيف حالك؟ (تحية وليست سؤالًا عن مشكلة)|Yeah, not bad, you?|يا، نوت باد، يو؟|نعم، لا بأس، وأنت؟|What does “You alright?” usually mean in Britain?|كيف حالك؟',
+    'I’m Alex. Pleasure to meet you.|آيم أليكس. بليجر تو ميت يو|أنا أليكس. سعدت بلقائك.|Likewise.|لايكوايز|وأنا كذلك.|What does “Likewise” mean?|وأنا كذلك',
+    'I’m from Manchester.|آيم فروم مانتشستر|أنا من مانشستر.|Brilliant! Whereabouts?|بريليانت! وير أباوتس؟|رائع! في أي منطقة؟|What does “Whereabouts?” ask?|في أي مكان؟',
+    'Could I have a cuppa, please?|كود آي هاف إيه كابا، بليز؟|هل يمكنني الحصول على كوب شاي من فضلك؟|Milk and sugar?|ميلك أند شوغر؟|حليب وسكر؟|What is a “cuppa”?|كوب شاي',
+    'Excuse me, where’s the nearest tube station?|إكسكيوز مي، وير’ز ذا نيرست تيوب ستيشن؟|عفوًا، أين أقرب محطة مترو؟|Just round the corner.|جست راوند ذا كورنر|هي عند الزاوية مباشرة.|What is the “tube” in London?|المترو',
+    'How much is that, please?|هاو ماتش إز ذات، بليز؟|بكم ذلك من فضلك؟|That’s five pounds, please.|ذاتس فايف باوندز، بليز|هذا بخمسة جنيهات من فضلك.|How do you politely ask the price?|بكم ذلك من فضلك؟',
+    'Sorry, I didn’t catch that.|سوري، آي ديدنت كاتش ذات|آسف، لم أفهم ما قلته.|No worries, I’ll say it again.|نو وريز، آيل سي إت أغين|لا بأس، سأعيدها.|What does “I didn’t catch that” mean?|لم أفهم ما قلته',
+    'Fancy grabbing a bite later?|فانسي غرابينغ إيه بايت ليتر؟|ما رأيك أن نأكل شيئًا لاحقًا؟|Go on then, cheers!|غو أون ذن، تشيرز!|حسنًا هيا بنا، شكرًا!|What does “Fancy…?” mean here?|هل ترغب في…؟'
+  ]
+};
+
 const TITLES = [
   'First conversations', 'Introducing yourself', 'Where are you from?',
   'Ordering something', 'Finding your way', 'Shopping and prices',
@@ -93,7 +120,9 @@ const TITLES = [
 const NOTES = {
   'Iraqi Arabic': 'An introduction to everyday Iraqi Arabic, with a Baghdadi-oriented starting point. Vocabulary and pronunciation vary across Iraq.',
   'Gulf Arabic': 'An introduction to broadly familiar Khaleeji expressions. Gulf dialects differ across countries, cities and families.',
-  'Algerian Darija': 'Everyday Algerian Darija. Regional variation is common, and French loanwords are often heard in conversation.'
+  'Algerian Darija': 'Everyday Algerian Darija. Regional variation is common, and French loanwords are often heard in conversation.',
+  'American English': 'Everyday American English as people really say it, including casual forms like “wanna”. Pronunciation guides are written in Arabic letters and are approximate.',
+  'British English': 'Everyday British English, with the friendly, informal expressions you hear in the UK. Pronunciation guides are written in Arabic letters and are approximate.'
 };
 const DEFAULT_NOTE = 'A practical introduction to everyday expressions. Pronunciation and vocabulary can vary by region and speaker.';
 
@@ -123,37 +152,43 @@ const parseLesson = (row, i, course) => {
   return lesson;
 };
 
-const COURSES = Object.entries(RAW).map(([name, data]) => {
+const buildCourses = (raw, lang) => Object.entries(raw).map(([name, data]) => {
   const parsed = data.slice(2).map((row, i) => parseLesson(row, i, name));
   const answers = parsed.map(l => l.answer);
   return {
     name,
+    lang,
     flag: data[0],
     region: data[1],
     note: NOTES[name] || DEFAULT_NOTE,
     lessons: parsed.map(l => ({ ...l, options: pickOptions(l.answer, answers) }))
   };
 });
+const COURSES = buildCourses(RAW, 'ar');
+const ENGLISH_COURSES = buildCourses(ENGLISH_RAW, 'en');
+const ALL_COURSES = [...COURSES, ...ENGLISH_COURSES];
 
 const LESSONS_PER_COURSE = 8;
-const TOTAL_LESSONS = COURSES.length * LESSONS_PER_COURSE;
-const DIALECT_NAMES = COURSES.map(c => c.name);
+
+const DIALECT_NAMES = ALL_COURSES.map(c => c.name); // used by Community (shared by everyone)
 
 const buildExam = name => {
-  const course = COURSES.find(c => c.name === name);
+  const course = ALL_COURSES.find(c => c.name === name);
   if (!course) return [];
+  const en = course.lang === 'en';
+  const target = en ? 'English' : 'Arabic';
   const ls = course.lessons;
   const recall = ls.map((l, i) => ({
-    type: 'English → Arabic',
-    prompt: `How would you say “${l.meaning}” in ${name}?`,
+    type: en ? 'Arabic → English' : 'English → Arabic',
+    prompt: `How would you say “${l.meaning}” in ${en ? 'English' : name}?`,
     correct: l.phrase,
     options: pickOptions(l.phrase, ls.map(x => x.phrase)),
     explanation: `${l.phrase} (${l.latin}) means “${l.meaning}”.`,
     lesson: i
   }));
   const comprehension = ls.map((l, i) => ({
-    type: 'Arabic → English',
-    prompt: 'What does this Arabic expression mean?',
+    type: en ? 'English → Arabic' : 'Arabic → English',
+    prompt: `What does this ${target} expression mean?`,
     arabic: l.phrase,
     transliteration: l.latin,
     correct: l.meaning,
@@ -163,7 +198,7 @@ const buildExam = name => {
   }));
   const replies = ls.map((l, i) => ({
     type: 'Conversation replies',
-    prompt: 'Which Arabic reply was taught in this lesson?',
+    prompt: `Which ${target} reply was taught in this lesson?`,
     context: l.meaning,
     correct: l.reply,
     options: pickOptions(l.reply, ls.map(x => x.reply)),
@@ -172,6 +207,24 @@ const buildExam = name => {
   }));
   return [...recall, ...comprehension, ...replies];
 };
+
+// Level test (placement): one question from each of these lessons, easiest first.
+const PLACEMENT_LESSONS = [0, 1, 2, 3, 5, 7];
+const buildPlacement = name => {
+  const course = ALL_COURSES.find(c => c.name === name);
+  if (!course) return [];
+  const en = course.lang === 'en';
+  const ls = course.lessons;
+  return PLACEMENT_LESSONS.map((li, k) => {
+    const l = ls[li];
+    const toTarget = k % 2 === 1; // alternate: "what does it mean?" and "how do you say it?"
+    return toTarget
+      ? { lesson: li, prompt: `How would you say “${l.meaning}”?`, correct: l.phrase, options: pickOptions(l.phrase, ls.map(x => x.phrase)) }
+      : { lesson: li, prompt: `What does this mean?`, phrase: l.phrase, latin: l.latin, correct: l.meaning, options: pickOptions(l.meaning, ls.map(x => x.meaning)) };
+  }).map(q => ({ ...q, rtlPhrase: !en }));
+};
+const NOT_SURE = 'I’m not sure';
+const levelLabel = passed => passed <= 0 ? 'Beginner' : passed <= 2 ? 'Elementary' : passed <= 4 ? 'Intermediate' : 'Advanced';
 
 const START_POSTS = [
   { id: 1, user: 'Mariam', flag: '🇪🇬', dialect: 'Egyptian Arabic', tag: 'Question', text: 'What are some everyday Egyptian expressions that you would use with friends rather than in a textbook?', likes: 12, comments: [], liked: false, authorId: null },
@@ -198,7 +251,8 @@ const ROOMS = [
   { id: 'morocco', name: 'Moroccan Darija', dialect: 'Moroccan Darija', flag: '🇲🇦', description: 'Connect through Moroccan Darija.' },
   { id: 'iraq', name: 'Iraqi Arabic', dialect: 'Iraqi Arabic', flag: '🇮🇶', description: 'Talk about Iraqi vocabulary and culture.' },
   { id: 'gulf', name: 'Gulf Arabic', dialect: 'Gulf Arabic', flag: '🇸🇦', description: 'Explore Khaleeji expressions and differences.' },
-  { id: 'algeria', name: 'Algerian Darija', dialect: 'Algerian Darija', flag: '🇩🇿', description: 'Share Algerian Darija and regional expressions.' }
+  { id: 'algeria', name: 'Algerian Darija', dialect: 'Algerian Darija', flag: '🇩🇿', description: 'Share Algerian Darija and regional expressions.' },
+  { id: 'english', name: 'English for Arabic speakers', dialect: 'English', flag: '🇬🇧', description: 'Practise English with learners and native speakers.' }
 ];
 
 // ── Your server ──────────────────────────────────────────────
@@ -239,7 +293,9 @@ const VOICE_LOCALES = {
   'Moroccan Darija': ['ar-MA', 'ar-DZ', 'ar-SA', 'ar'],
   'Iraqi Arabic': ['ar-IQ', 'ar-SA', 'ar'],
   'Gulf Arabic': ['ar-SA', 'ar-AE', 'ar-KW', 'ar-QA', 'ar'],
-  'Algerian Darija': ['ar-DZ', 'ar-MA', 'ar-SA', 'ar']
+  'Algerian Darija': ['ar-DZ', 'ar-MA', 'ar-SA', 'ar'],
+  'American English': ['en-US', 'en'],
+  'British English': ['en-GB', 'en']
 };
 const normLang = l => (l || '').replace('_', '-').toLowerCase();
 let voiceCache = null;
@@ -254,7 +310,7 @@ const speakText = async (text, dialect, slow, queue) => {
   let choice = null;
   for (const loc of wanted) {
     const v = voices.find(x => normLang(x.language) === normLang(loc)) ||
-      (loc === 'ar' ? voices.find(x => normLang(x.language).startsWith('ar')) : null);
+      (loc.length === 2 ? voices.find(x => normLang(x.language).startsWith(loc)) : null);
     if (v) { choice = { language: v.language, voice: v.identifier }; break; }
   }
   if (!choice && voices.length) return 'no-voice';
@@ -308,10 +364,11 @@ const settleHabit = (h, today) => {
 };
 
 // Same phrase for everyone on a given day. Uses your dialect if you set one.
-const phraseOfDay = (today, preferred) => {
+const phraseOfDay = (today, preferred, list) => {
+  const pool = list || COURSES;
   const [y, m, d] = today.split('-').map(Number);
   const n = Math.floor(Date.UTC(y, m - 1, d) / 86400000);
-  const course = COURSES.find(c => c.name === preferred) || COURSES[n % COURSES.length];
+  const course = pool.find(c => c.name === preferred) || pool[n % pool.length];
   return { course, lesson: course.lessons[n % course.lessons.length] };
 };
 
@@ -360,7 +417,7 @@ const ProgressBar = ({ value }) => (
   </View>
 );
 
-const CourseCard = ({ item, completed, best, onOpen, onTest }) => {
+const CourseCard = ({ item, completed, best, level, onOpen, onTest }) => {
   const count = item.lessons.filter((_, i) => completed[`${item.name}-${i}`]).length;
   return (
     <View style={styles.courseCard}>
@@ -369,7 +426,7 @@ const CourseCard = ({ item, completed, best, onOpen, onTest }) => {
           <Text style={styles.flag}>{item.flag}</Text>
           <View style={{ flex: 1 }}>
             <Text style={styles.cardTitle}>{item.name}</Text>
-            <Text style={styles.muted}>{item.region} Arabic · {LESSONS_PER_COURSE} lessons</Text>
+            <Text style={styles.muted}>{item.lang === 'en' ? `${item.region} English` : `${item.region} Arabic`} · {LESSONS_PER_COURSE} lessons{level ? ` · ${level}` : ''}</Text>
           </View>
           <Text style={styles.arrow}>›</Text>
         </View>
@@ -496,6 +553,12 @@ export default function App() {
   const [hydrated, setHydrated] = useState(false);
   const [showIntro, setShowIntro] = useState(true);
   const [onboarded, setOnboarded] = useState(false);
+  const [mode, setMode] = useState('arabic'); // 'arabic' = learn Arabic · 'english' = learn English
+  const [modeDraft, setModeDraft] = useState(
+    typeof navigator !== 'undefined' && /^ar/i.test(navigator.language || '') ? 'english' : 'arabic'
+  );
+  const [levels, setLevels] = useState({}); // per course: { start, label, score }
+  const [placement, setPlacement] = useState(null); // { course, step: 'intro'|'quiz'|'result', qs, i, choice, answers }
   const [nameDraft, setNameDraft] = useState('');
   const [nameTouched, setNameTouched] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
@@ -574,8 +637,11 @@ export default function App() {
   const [profileDialect, setProfileDialect] = useState('None');
   const [viewing, setViewing] = useState(null); // { id, name }
 
-  const done = Object.keys(completed).filter(k => completed[k]).length;
-  const current = useMemo(() => COURSES.find(c => c.name === course) || null, [course]);
+  const courseList = mode === 'english' ? ENGLISH_COURSES : COURSES;
+  const totalLessons = courseList.length * LESSONS_PER_COURSE;
+  const modeNames = courseList.map(c => c.name);
+  const done = courseList.reduce((n, c) => n + c.lessons.filter((_, i) => completed[`${c.name}-${i}`]).length, 0);
+  const current = useMemo(() => ALL_COURSES.find(c => c.name === course) || null, [course]);
   const lesson = current ? current.lessons[lessonIndex] : null;
   const testScore = testQuestions.reduce((s, q, i) => s + (testAnswers[i] === q.correct ? 1 : 0), 0);
   const feedPosts = online ? posts : START_POSTS; // example posts until the server answers
@@ -584,7 +650,7 @@ export default function App() {
   const todayXp = habit.activity[today] || 0;
   const goalReached = todayXp >= habit.goal;
   const level = Math.floor(habit.xp / XP_PER_LEVEL) + 1;
-  const potd = phraseOfDay(today, profileDialect === 'None' ? null : profileDialect);
+  const potd = phraseOfDay(today, profileDialect === 'None' ? null : profileDialect, courseList);
   const unread = myId ? inbox.filter(c => c.user_id !== myId && c.id > (dmSeen[c.convo_id] || 0)).length : 0;
 
   const showDialog = (title, message, buttons) => setDialog({ title, message, buttons });
@@ -593,8 +659,8 @@ export default function App() {
   const say = async (text, dialect, slow) => {
     const r = await speakText(text, dialect, slow);
     if (r === 'no-voice') {
-      showDialog('No Arabic voice found',
-        'This device doesn’t have an Arabic voice installed. On Android, install “Speech Services by Google” and download Arabic. On iPhone, open Settings › Accessibility › Spoken Content › Voices and add Arabic.');
+      showDialog('No voice found',
+        'This device doesn’t have a voice for this language installed. On Android, install “Speech Services by Google” and download the language. On iPhone, open Settings › Accessibility › Spoken Content › Voices and add it.');
     } else if (r === 'error') {
       showDialog('Could not play audio', 'Please try again.');
     }
@@ -627,7 +693,7 @@ export default function App() {
   const mapPost = (p, comments = []) => ({
     id: p.id, authorId: p.user_id, user: p.user_name, dialect: p.dialect, tag: p.tag, text: p.text,
     likes: p.likes || 0, liked: !!p.liked,
-    flag: (COURSES.find(c => c.name === p.dialect) || {}).flag || '🌍',
+    flag: (ALL_COURSES.find(c => c.name === p.dialect) || {}).flag || '🌍',
     comments: comments.map(c => ({ id: c.id, authorId: c.user_id, user: c.user_name, text: c.text }))
   });
 
@@ -677,6 +743,8 @@ export default function App() {
       if (saved.bestScores) setBestScores(saved.bestScores);
       if (saved.profileName) setProfileName(saved.profileName);
       setOnboarded(!!saved.onboarded || (!!saved.profileName && saved.profileName !== 'Guest learner'));
+      if (saved.mode === 'english' || saved.mode === 'arabic') setMode(saved.mode);
+      if (saved.levels) setLevels(saved.levels);
       if (typeof saved.bio === 'string') setBio(saved.bio);
       if (saved.profileDialect) setProfileDialect(saved.profileDialect);
       if (saved.dmSeen) setDmSeen(saved.dmSeen);
@@ -692,9 +760,9 @@ export default function App() {
   useEffect(() => {
     if (!hydrated) return;
     AsyncStorage.setItem(STORE_KEY, JSON.stringify({
-      userKey: keyRef.current, completed, bestScores, profileName, bio, profileDialect, dmSeen, autoVoice, habit, onboarded
+      userKey: keyRef.current, completed, bestScores, profileName, bio, profileDialect, dmSeen, autoVoice, habit, onboarded, mode, levels
     })).catch(() => {});
-  }, [hydrated, completed, bestScores, profileName, bio, profileDialect, dmSeen, autoVoice, habit, onboarded]);
+  }, [hydrated, completed, bestScores, profileName, bio, profileDialect, dmSeen, autoVoice, habit, onboarded, mode, levels]);
 
   /* ── Keep the feed fresh while it is on screen ── */
   const feedVisible = tab === 'Home' || tab === 'ProfileView' || (tab === 'Community' && communityView === 'Feed');
@@ -815,9 +883,12 @@ export default function App() {
 
   // Jump straight to the next lesson you haven't finished.
   const continueLearning = () => {
-    const name = course || (profileDialect !== 'None' ? profileDialect : COURSES[0].name);
-    const c = COURSES.find(x => x.name === name) || COURSES[0];
-    let idx = c.lessons.findIndex((_, i) => !completed[`${c.name}-${i}`]);
+    const inMode = n => courseList.some(c => c.name === n);
+    const name = (course && inMode(course)) ? course : (inMode(profileDialect) ? profileDialect : courseList[0].name);
+    const c = courseList.find(x => x.name === name) || courseList[0];
+    const from = (levels[c.name] && levels[c.name].start) || 0;
+    let idx = c.lessons.findIndex((_, i) => i >= from && !completed[`${c.name}-${i}`]);
+    if (idx < 0) idx = c.lessons.findIndex((_, i) => !completed[`${c.name}-${i}`]);
     if (idx < 0) idx = 0;
     setCourse(c.name);
     setLessonIndex(idx);
@@ -844,10 +915,55 @@ export default function App() {
 
   /* ── Learning ── */
   const startCourse = name => {
+    const c = ALL_COURSES.find(x => x.name === name);
+    const started = levels[name] || (c && c.lessons.some((_, i) => completed[`${name}-${i}`]));
+    if (!started) { // first time in this course: offer the level test
+      setCourse(name);
+      setPlacement({ course: name, step: 'intro', qs: [], i: 0, choice: null, answers: [] });
+      setTab('Placement');
+      return;
+    }
+    const from = (levels[name] && levels[name].start) || 0;
+    const idx = c ? c.lessons.findIndex((_, i) => i >= from && !completed[`${name}-${i}`]) : -1;
     setCourse(name);
-    setLessonIndex(0);
+    setLessonIndex(idx >= 0 ? idx : 0);
     setSelected(null);
     setTab('Lesson');
+  };
+
+  const openLesson = (name, idx) => {
+    setCourse(name);
+    setLessonIndex(idx);
+    setSelected(null);
+    setPlacement(null);
+    setTab('Lesson');
+  };
+
+  const skipPlacement = name => {
+    setLevels(l => ({ ...l, [name]: { start: 0, label: 'Beginner', skipped: true } }));
+    openLesson(name, 0);
+  };
+
+  const beginPlacement = name => {
+    setPlacement({ course: name, step: 'quiz', qs: buildPlacement(name), i: 0, choice: null, answers: [] });
+  };
+
+  const nextPlacement = () => {
+    const pl = placement;
+    if (!pl || pl.choice === null) return;
+    const answers = [...pl.answers, pl.choice];
+    if (pl.i < pl.qs.length - 1) {
+      setPlacement({ ...pl, i: pl.i + 1, choice: null, answers });
+      return;
+    }
+    const right = pl.qs.map((q, k) => answers[k] === q.correct);
+    const score = right.filter(Boolean).length;
+    let passed = 0;
+    while (passed < right.length && right[passed]) passed++; // lessons answered right from the start
+    const start = passed === 0 ? 0 : Math.min(LESSONS_PER_COURSE - 1, pl.qs[passed - 1].lesson + 1);
+    const label = levelLabel(passed);
+    setLevels(l => ({ ...l, [pl.course]: { start, label, score } }));
+    setPlacement({ ...pl, step: 'result', answers, score, start, label });
   };
 
   const changeLesson = index => {
@@ -1166,6 +1282,7 @@ export default function App() {
     const finish = () => {
       if (validateName(nameDraft)) { setNameTouched(true); return; }
       setProfileName(nameDraft.trim());
+      setMode(modeDraft);
       setOnboarded(true);
     };
     return (
@@ -1173,6 +1290,10 @@ export default function App() {
         <KeyboardAvoidingView style={styles.modalBackdrop} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <View style={styles.modalBox}>
             <Text style={styles.modalTitle}>What should we call you? 👋</Text>
+            <View style={[styles.rowWrap, { marginBottom: 6 }]}>
+              <Button small active={modeDraft === 'arabic'} onPress={() => setModeDraft('arabic')}>I’m learning Arabic</Button>
+              <Button small active={modeDraft === 'english'} onPress={() => setModeDraft('english')}>أتعلّم الإنجليزية · English</Button>
+            </View>
             <Text style={styles.muted}>Pick a name for your posts and chats. You can change it any time in Profile.</Text>
             <TextInput
               style={[styles.input, { marginTop: 14, marginBottom: 8 }]} value={nameDraft}
@@ -1245,7 +1366,7 @@ export default function App() {
 
         <Card>
           <Text style={styles.eyebrow}>PHRASE OF THE DAY · {potd.course.flag} {potd.course.name.toUpperCase()}</Text>
-          <Text style={styles.arabic}>{potd.lesson.phrase}</Text>
+          <Text style={potd.course.lang === 'en' ? styles.phraseEn : styles.arabic}>{potd.lesson.phrase}</Text>
           <Text style={styles.translit}>{potd.lesson.latin}</Text>
           <Text style={styles.meaning}>{potd.lesson.meaning}</Text>
           <View style={[styles.rowWrap, { marginTop: 10, justifyContent: 'center' }]}>
@@ -1277,15 +1398,15 @@ export default function App() {
 
   const renderLearn = () => (
     <ScrollView contentContainerStyle={styles.content}>
-      <Header title="Learn" sub="Choose a dialect and start learning." />
+      <Header title="Learn" sub={mode === 'english' ? 'Choose a course to learn English.' : 'Choose a dialect and start learning.'} />
       <Card>
         <Text style={styles.sectionTitleFirst}>Your progress</Text>
-        <Text style={styles.progressText}>{done} of {TOTAL_LESSONS} lessons completed</Text>
-        <ProgressBar value={done / TOTAL_LESSONS} />
+        <Text style={styles.progressText}>{done} of {totalLessons} lessons completed</Text>
+        <ProgressBar value={done / totalLessons} />
       </Card>
-      <Text style={styles.sectionTitle}>Available dialects</Text>
-      {COURSES.map(c => (
-        <CourseCard key={c.name} item={c} completed={completed} best={bestScores[c.name]} onOpen={() => startCourse(c.name)} onTest={() => startTest(c.name)} />
+      <Text style={styles.sectionTitle}>{mode === 'english' ? 'English courses' : 'Available dialects'}</Text>
+      {courseList.map(c => (
+        <CourseCard key={c.name} item={c} completed={completed} best={bestScores[c.name]} level={levels[c.name] && levels[c.name].label} onOpen={() => startCourse(c.name)} onTest={() => startTest(c.name)} />
       ))}
     </ScrollView>
   );
@@ -1304,7 +1425,7 @@ export default function App() {
           <Button small active={autoVoice} onPress={() => setAutoVoice(v => !v)}>{autoVoice ? '🔊 Auto-play voice: on' : '🔇 Auto-play voice: off'}</Button>
         </View>
         <Card>
-          <Text style={styles.eyebrow}>ABOUT THIS DIALECT</Text>
+          <Text style={styles.eyebrow}>{current.lang === 'en' ? 'ABOUT THIS COURSE' : 'ABOUT THIS DIALECT'}</Text>
           <Text style={styles.body}>{current.note}</Text>
         </Card>
         <Card>
@@ -1314,7 +1435,7 @@ export default function App() {
         </Card>
         <View style={styles.phraseBox}>
           <Text style={styles.eyebrow}>YOUR PHRASE</Text>
-          <Text style={styles.arabic}>{lesson.phrase}</Text>
+          <Text style={current.lang === 'en' ? styles.phraseEn : styles.arabic}>{lesson.phrase}</Text>
           <Text style={styles.translit}>{lesson.latin}</Text>
           <Text style={styles.meaning}>{lesson.meaning}</Text>
           <View style={[styles.rowWrap, { marginTop: 12 }]}>
@@ -1324,7 +1445,7 @@ export default function App() {
         </View>
         <Card>
           <Text style={styles.eyebrow}>A POSSIBLE REPLY</Text>
-          <Text style={styles.arabicSmall}>{lesson.reply}</Text>
+          <Text style={current.lang === 'en' ? styles.phraseEnSmall : styles.arabicSmall}>{lesson.reply}</Text>
           <Text style={styles.translit}>{lesson.replyLatin}</Text>
           <Text style={[styles.body, { textAlign: 'center' }]}>{lesson.replyMeaning}</Text>
           <Button small onPress={() => say(lesson.reply, current.name)}>🔊 Listen to the reply</Button>
@@ -1379,6 +1500,79 @@ export default function App() {
     );
   };
 
+  const renderPlacement = () => {
+    const pl = placement;
+    const c = ALL_COURSES.find(x => x.name === (pl && pl.course));
+    if (!pl || !c) return renderLearn();
+    const en = c.lang === 'en';
+    const back = (
+      <TouchableOpacity onPress={() => { setPlacement(null); setTab('Learn'); }}>
+        <Text style={styles.back}>‹ Back to {en ? 'courses' : 'dialects'}</Text>
+      </TouchableOpacity>
+    );
+    if (pl.step === 'intro') {
+      return (
+        <ScrollView contentContainerStyle={styles.content}>
+          {back}
+          <Header title="Test your level" sub={c.name} />
+          <Card>
+            <Text style={styles.body}>Answer 6 quick questions and we’ll start you at the right lesson. It takes about a minute and nothing is lost if you get them wrong.</Text>
+            <Button active onPress={() => beginPlacement(c.name)}>Test my level →</Button>
+            <Button onPress={() => skipPlacement(c.name)}>I’m a beginner — start from lesson 1</Button>
+          </Card>
+        </ScrollView>
+      );
+    }
+    if (pl.step === 'result') {
+      const first = c.lessons[pl.start];
+      return (
+        <ScrollView contentContainerStyle={styles.content}>
+          <Header title="Your level" sub={c.name} />
+          <View style={styles.hero}>
+            <Text style={styles.heroEyebrow}>YOUR LEVEL</Text>
+            <Text style={styles.heroTitle}>{pl.label}</Text>
+            <Text style={styles.heroText}>{pl.score} / {pl.qs.length} correct</Text>
+            <Text style={[styles.body, { color: BG }]}>
+              {pl.start === 0 ? 'We’ll start from the very first lesson.' : `We’ll start you at lesson ${pl.start + 1}: ${first.title}. You can go back to earlier lessons any time.`}
+            </Text>
+          </View>
+          <Button active onPress={() => openLesson(c.name, pl.start)}>Start lesson {pl.start + 1} →</Button>
+          {pl.start > 0 && <Button onPress={() => openLesson(c.name, 0)}>Start from lesson 1 instead</Button>}
+        </ScrollView>
+      );
+    }
+    const q = pl.qs[pl.i];
+    const options = [...q.options, NOT_SURE];
+    return (
+      <ScrollView contentContainerStyle={styles.content}>
+        <TouchableOpacity onPress={() => skipPlacement(c.name)}>
+          <Text style={styles.back}>Skip — I’m a beginner ›</Text>
+        </TouchableOpacity>
+        <Header title="Test your level" sub={c.name} />
+        <Card>
+          <Text style={styles.tiny}>QUESTION {pl.i + 1} OF {pl.qs.length}</Text>
+          <ProgressBar value={(pl.i + 1) / pl.qs.length} />
+          <Text style={[styles.body, { marginTop: 14 }]}>{q.prompt}</Text>
+          {!!q.phrase && <Text style={en ? styles.phraseEn : styles.arabic}>{q.phrase}</Text>}
+          {!!q.latin && <Text style={styles.translit}>{q.latin}</Text>}
+          {options.map(option => (
+            <TouchableOpacity
+              key={option} activeOpacity={0.8}
+              onPress={() => setPlacement({ ...pl, choice: option })}
+              style={[styles.option, pl.choice === option && styles.optionSelected]}
+            >
+              <Text style={styles.optionText}>{option}</Text>
+            </TouchableOpacity>
+          ))}
+          <Button active={pl.choice !== null} disabled={pl.choice === null} onPress={nextPlacement}>
+            {pl.i === pl.qs.length - 1 ? 'See my level' : 'Next →'}
+          </Button>
+          <Text style={styles.tiny}>Not sure? Choose “{NOT_SURE}” — that’s perfectly fine.</Text>
+        </Card>
+      </ScrollView>
+    );
+  };
+
   const renderTest = () => {
     if (!testQuestions.length) {
       return (
@@ -1418,7 +1612,7 @@ export default function App() {
               <Card key={i}>
                 <Text style={styles.tiny}>QUESTION {i + 1} · {q.type}</Text>
                 <Text style={styles.body}>{q.prompt}</Text>
-                {!!q.arabic && <Text style={styles.arabicSmall}>{q.arabic}</Text>}
+                {!!q.arabic && <Text style={(current && current.lang === 'en') ? styles.phraseEnSmall : styles.arabicSmall}>{q.arabic}</Text>}
                 <Text style={[styles.body, { color: right ? GOOD : BAD }]}>Your answer: {testAnswers[i] || 'No answer'}</Text>
                 {!right && <Text style={styles.body}>Correct answer: {q.correct}</Text>}
                 <Text style={styles.muted}>{q.explanation}</Text>
@@ -1447,7 +1641,7 @@ export default function App() {
           <ProgressBar value={(testIndex + 1) / n} />
           <Text style={[styles.eyebrow, { marginTop: 14 }]}>{q.type}</Text>
           <Text style={styles.body}>{q.prompt}</Text>
-          {!!q.arabic && <Text style={styles.arabic}>{q.arabic}</Text>}
+          {!!q.arabic && <Text style={(current && current.lang === 'en') ? styles.phraseEn : styles.arabic}>{q.arabic}</Text>}
           {!!q.arabic && <Button small onPress={() => say(q.arabic, course)}>🔊 Listen</Button>}
           {!!q.transliteration && <Text style={styles.translit}>{q.transliteration}</Text>}
           {!!q.context && <Text style={styles.meaning}>{q.context}</Text>}
@@ -1505,9 +1699,18 @@ export default function App() {
         />
         <Text style={styles.label}>Dialect you speak or are learning</Text>
         <View style={styles.rowWrap}>
-          {['None', ...DIALECT_NAMES].map(t => <Button key={t} small active={profileDialect === t} onPress={() => setProfileDialect(t)}>{t}</Button>)}
+          {['None', ...modeNames].map(t => <Button key={t} small active={profileDialect === t} onPress={() => setProfileDialect(t)}>{t}</Button>)}
         </View>
         <Button active onPress={saveProfile}>Save profile</Button>
+      </Card>
+
+      <Card>
+        <Text style={styles.sectionTitleFirst}>I’m learning</Text>
+        <View style={styles.rowWrap}>
+          <Button small active={mode === 'arabic'} onPress={() => { setMode('arabic'); setCourse(null); setProfileDialect('None'); }}>Arabic</Button>
+          <Button small active={mode === 'english'} onPress={() => { setMode('english'); setCourse(null); setProfileDialect('None'); }}>English · الإنجليزية</Button>
+        </View>
+        <Text style={styles.tiny}>Switching only changes the courses you see. Community stays the same for everyone.</Text>
       </Card>
 
       <Card>
@@ -1515,10 +1718,10 @@ export default function App() {
         <View style={styles.stats}>
           <View style={styles.stat}><Text style={styles.statNumber}>{streak}</Text><Text style={styles.tiny}>🔥 Streak</Text></View>
           <View style={styles.stat}><Text style={styles.statNumber}>{level}</Text><Text style={styles.tiny}>⭐ Level</Text></View>
-          <View style={styles.stat}><Text style={styles.statNumber}>{done}</Text><Text style={styles.tiny}>of {TOTAL_LESSONS} lessons</Text></View>
+          <View style={styles.stat}><Text style={styles.statNumber}>{done}</Text><Text style={styles.tiny}>of {totalLessons} lessons</Text></View>
         </View>
-        <ProgressBar value={done / TOTAL_LESSONS} />
-        {COURSES.map(c => (
+        <ProgressBar value={done / totalLessons} />
+        {courseList.map(c => (
           <Text key={c.name} style={styles.body}>
             {c.flag} {c.name}: {c.lessons.filter((_, i) => completed[`${c.name}-${i}`]).length}/{LESSONS_PER_COURSE}
             {bestScores[c.name] !== undefined ? ` · best test ${bestScores[c.name]}%` : ''}
@@ -1574,7 +1777,7 @@ export default function App() {
     if (viewing.id && viewing.id === myId) return renderProfile();
     const sample = PEOPLE.find(p => !viewing.id && p.name === viewing.name);
     const member = members.find(m => viewing.id && m.user_id === viewing.id);
-    const flag = sample ? sample.flag : ((COURSES.find(c => member && c.name === member.dialect) || {}).flag || '🌍');
+    const flag = sample ? sample.flag : ((ALL_COURSES.find(c => member && c.name === member.dialect) || {}).flag || '🌍');
     const about = sample ? sample.about : (member && member.bio) || 'Community member sharing language and culture.';
     const dialectLabel = sample ? sample.dialect : (member && member.dialect) || 'Beyt Al-Lahjat member';
     const theirPosts = feedPosts.filter(p => (viewing.id ? p.authorId === viewing.id : p.user === viewing.name));
@@ -1873,7 +2076,7 @@ export default function App() {
         <Text style={styles.sectionTitle}>Community members</Text>
         {real.length === 0 && <Text style={styles.muted}>No members match yet. Save your own profile to appear here.</Text>}
         {real.map(m => {
-          const flag = (COURSES.find(c => c.name === m.dialect) || {}).flag || '🌍';
+          const flag = (ALL_COURSES.find(c => c.name === m.dialect) || {}).flag || '🌍';
           return (
             <Card key={m.user_id}>
               <TouchableOpacity style={styles.personRow} onPress={() => openProfile({ id: m.user_id, name: m.name }, 'Exchange')}>
@@ -1979,7 +2182,7 @@ export default function App() {
         <Header title="AI tutor" sub="Practise conversation and get gentle corrections." />
         <Text style={styles.label}>Dialect</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 12 }}>
-          {DIALECT_NAMES.map(t => (
+          {COURSES.map(c => c.name).map(t => (
             <TouchableOpacity
               key={t} style={[styles.filter, tutorDialect === t && styles.filterActive]}
               onPress={() => { if (t !== tutorDialect) { setTutorDialect(t); setTutorMessages([]); } }}
@@ -2028,14 +2231,14 @@ export default function App() {
 
   /* ───────────── Screen routing ───────────── */
   const screens = {
-    Home: renderHome, Learn: renderLearn, Lesson: renderLesson, Test: renderTest,
+    Home: renderHome, Learn: renderLearn, Placement: renderPlacement, Lesson: renderLesson, Test: renderTest,
     Community: renderCommunity, Chat: renderChat, DM: renderDM, Tutor: renderTutor, Exchange: renderExchange,
     ProfileView: renderProfileView, Profile: renderProfile
   };
   const screen = hydrated ? (screens[tab] || renderHome)() : null;
 
   // Highlight the parent tab when inside a sub-screen
-  const activeTab = { Lesson: 'Learn', Test: 'Learn', Chat: 'Community', DM: 'Community', ProfileView: profileBack }[tab] || tab;
+  const activeTab = { Lesson: 'Learn', Test: 'Learn', Placement: 'Learn', Chat: 'Community', DM: 'Community', ProfileView: profileBack }[tab] || tab;
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -2097,6 +2300,8 @@ const styles = StyleSheet.create({
   eyebrow: { fontSize: 10, color: Y, fontWeight: '900', letterSpacing: 1.5, marginBottom: 10 },
   phraseBox: { backgroundColor: '#242000', borderWidth: 1, borderColor: Y, borderRadius: 16, padding: 20, marginBottom: 12, alignItems: 'center' },
   arabic: { fontSize: 34, color: WHITE, textAlign: 'center', marginVertical: 10, writingDirection: 'rtl' },
+  phraseEn: { fontSize: 30, fontWeight: '800', color: WHITE, textAlign: 'center', marginVertical: 10 },
+  phraseEnSmall: { fontSize: 22, fontWeight: '700', color: WHITE, textAlign: 'left', marginBottom: 8 },
   arabicSmall: { fontSize: 27, color: WHITE, textAlign: 'right', marginBottom: 8, writingDirection: 'rtl' },
   arabicOption: { fontSize: 18, writingDirection: 'rtl', textAlign: 'right' },
   translit: { fontSize: 15, color: Y, textAlign: 'center', marginBottom: 7 },
