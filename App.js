@@ -494,12 +494,13 @@ const settleHabit = (h, today) => {
   return h;
 };
 
-// Same phrase for everyone on a given day. Uses your dialect if you set one.
-const phraseOfDay = (today, preferred, list) => {
-  const pool = list || COURSES;
+// Phrase of the day, taken only from the dialects you are learning (null if you haven't chosen one yet).
+// Same pick for everyone learning the same set on a given day.
+const phraseOfDay = (today, learning) => {
+  if (!learning || !learning.length) return null;
   const [y, m, d] = today.split('-').map(Number);
   const n = Math.floor(Date.UTC(y, m - 1, d) / 86400000);
-  const course = pool.find(c => c.name === preferred) || pool[n % pool.length];
+  const course = learning[n % learning.length];
   return { course, lesson: course.lessons[n % course.lessons.length] };
 };
 
@@ -808,7 +809,9 @@ export default function App() {
   const todayXp = habit.activity[today] || 0;
   const goalReached = todayXp >= habit.goal;
   const level = Math.floor(habit.xp / XP_PER_LEVEL) + 1;
-  const potd = phraseOfDay(today, profileDialect === 'None' ? null : profileDialect, courseList);
+  // Dialects you are learning: the one on your profile, plus any you have started (level test or a finished lesson)
+  const learning = courseList.filter(c => c.name === profileDialect || !!levels[c.name] || c.lessons.some((_, i) => completed[`${c.name}-${i}`]));
+  const potd = phraseOfDay(today, learning);
   const unread = myId ? inbox.filter(c => c.user_id !== myId && c.id > (dmSeen[c.convo_id] || 0)).length : 0;
 
   const showDialog = (title, message, buttons) => setDialog({ title, message, buttons });
@@ -1734,6 +1737,16 @@ export default function App() {
           )}
         </Card>
 
+        {!potd ? (
+          <Card>
+            <Text style={styles.eyebrow}>PHRASE OF THE DAY</Text>
+            <Text style={styles.cardTitle}>Choose a dialect to start this feature!</Text>
+            <Text style={styles.muted}>Every day you’ll get a real idiom or native expression from the dialects you’re learning.</Text>
+            <View style={[styles.rowWrap, { marginTop: 10 }]}>
+              <Button small active onPress={() => goTab('Learn')}>Choose a dialect →</Button>
+            </View>
+          </Card>
+        ) : (
         <Card>
           <Text style={styles.eyebrow}>PHRASE OF THE DAY · {potd.course.flag} {potd.course.name.toUpperCase()}</Text>
           <Text style={potd.course.lang === 'en' ? styles.phraseEn : styles.arabic}>{potd.lesson.phrase}</Text>
@@ -1746,6 +1759,7 @@ export default function App() {
               : <Button small active onPress={gotPhrase}>✓ Got it · +5 XP</Button>}
           </View>
         </Card>
+        )}
 
         {!survey.done && Date.now() > (survey.later || 0) && (done >= 2 || habit.xp >= 30) && (
           <Card style={styles.todayCard}>
