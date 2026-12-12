@@ -306,8 +306,91 @@ const VOICE_LOCALES = {
 const normLang = l => (l || '').replace('_', '-').toLowerCase();
 let voiceCache = null;
 
+// ── Web voices (used on phones and computers when the app runs as a website) ──
+// Phone browsers load their voice list late, sometimes never announce it, and the list can include
+// languages whose voice isn't installed. So: wait for voices with a time limit, choose the voice
+// object ourselves, and wait a moment between stop and speak (Android Chrome drops speech otherwise).
+const hasWebSpeech = () => Platform.OS === 'web' && typeof window !== 'undefined' && !!window.speechSynthesis && typeof SpeechSynthesisUtterance !== 'undefined';
+const isAndroidWeb = () => Platform.OS === 'web' && typeof navigator !== 'undefined' && /android/i.test(navigator.userAgent || '');
+
+const webVoices = () => new Promise(resolve => {
+  const synth = window.speechSynthesis;
+  const get = () => (synth.getVoices && synth.getVoices()) || [];
+  const first = get();
+  if (first.length) { resolve(first); return; }
+  let finished = false;
+  const finish = list => {
+    if (finished) return;
+    finished = true;
+    clearInterval(timer);
+    if (synth.removeEventListener) synth.removeEventListener('voiceschanged', onChange);
+    resolve(list);
+  };
+  const onChange = () => { const v = get(); if (v.length) finish(v); };
+  if (synth.addEventListener) synth.addEventListener('voiceschanged', onChange);
+  let tries = 0;
+  const timer = setInterval(() => { const v = get(); if (v.length || ++tries >= 10) finish(v); }, 200); // gives up after about 2 seconds
+});
+
+const pickVoice = (voices, wanted) => {
+  for (const loc of wanted) {
+    const v = voices.find(x => normLang(x.lang || x.language) === normLang(loc)) ||
+      (loc.length === 2 ? voices.find(x => normLang(x.lang || x.language).startsWith(loc)) : null);
+    if (v) return v;
+  }
+  return null;
+};
+
+const speakWeb = async (text, dialect, slow, queue) => {
+  const synth = window.speechSynthesis;
+  const wanted = VOICE_LOCALES[dialect] || ['ar'];
+  const voices = await webVoices();
+  const voice = pickVoice(voices, wanted);
+  if (!voice && voices.length) return 'no-voice';
+  try {
+    if (!queue) {
+      synth.cancel();
+      await new Promise(r => setTimeout(r, 90));
+    }
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = voice ? (voice.lang || voice.language) : wanted[0];
+    if (voice) u.voice = voice;
+    u.rate = slow ? 0.6 : 0.85;
+    u.pitch = 1;
+    u.volume = 1;
+    return await new Promise(resolve => {
+      let settled = false;
+      const done = r => { if (!settled) { settled = true; resolve(r); } };
+      u.onstart = () => done('ok');
+      u.onerror = e => done(e && (e.error === 'interrupted' || e.error === 'canceled') ? 'ok' : 'error');
+      synth.speak(u);
+      if (queue) done('ok');
+      else setTimeout(() => done('ok'), 4000); // some phones are slow to start the first time
+    });
+  } catch (e) {
+    return 'error';
+  }
+};
+
+// For the "Check voices" button: what does this device actually have?
+const voiceReport = async () => {
+  if (!hasWebSpeech()) return { supported: Platform.OS !== 'web', total: 0, arabic: [], english: [] };
+  const voices = await webVoices();
+  const lang = v => normLang(v.lang || v.language);
+  return {
+    supported: true,
+    total: voices.length,
+    arabic: voices.filter(v => lang(v).startsWith('ar')).map(v => `${v.name} (${v.lang})`),
+    english: voices.filter(v => lang(v).startsWith('en')).slice(0, 3).map(v => `${v.name} (${v.lang})`)
+  };
+};
+
 const speakText = async (text, dialect, slow, queue) => {
   if (!text) return 'ok';
+  if (Platform.OS === 'web') {
+    if (!hasWebSpeech()) return 'unsupported';
+    return speakWeb(text, dialect, slow, queue);
+  }
   const wanted = VOICE_LOCALES[dialect] || ['ar'];
   let voices = voiceCache || [];
   if (!voices.length) {
@@ -677,8 +760,11 @@ export default function App() {
   const say = async (text, dialect, slow) => {
     const r = await speakText(text, dialect, slow);
     if (r === 'no-voice') {
-      showDialog('No voice found',
-        'This device doesn’t have a voice for this language installed. On Android, install “Speech Services by Google” and download the language. On iPhone, open Settings › Accessibility › Spoken Content › Voices and add it.');
+      showDialog('No voice found', isAndroidWeb()
+        ? 'This phone doesn’t have an Arabic voice installed yet. Open Settings › System › Languages & input › Text-to-speech output › Google (⚙) › Install voice data, download Arabic, then reload this page. Tip: use Chrome.'
+        : 'This device doesn’t have a voice for this language installed. On iPhone, open Settings › Accessibility › Spoken Content › Voices and add it. On a computer, add the language in your system’s text-to-speech settings.');
+    } else if (r === 'unsupported') {
+      showDialog('Voices not supported here', 'This browser can’t read text aloud. Try Chrome or Safari.');
     } else if (r === 'error') {
       showDialog('Could not play audio', 'Please try again.');
     }
@@ -1303,6 +1389,17 @@ export default function App() {
         }
       }
     ]);
+  };
+
+  const checkVoices = async () => {
+    const r = await voiceReport();
+    if (!r.supported) { showDialog('Voices not supported here', 'This browser can’t read text aloud. Try Chrome or Safari.'); return; }
+    showDialog('Voice check',
+      `Voices found: ${r.total}\nArabic voices: ${r.arabic.length ? r.arabic.join(', ') : 'none'}` +
+      (r.arabic.length ? '' : isAndroidWeb()
+        ? '\n\nOn Android: Settings › System › Languages & input › Text-to-speech output › Google (⚙) › Install voice data › Arabic. Then reload this page.'
+        : '\n\nAdd an Arabic voice in your device’s text-to-speech settings, then reload this page.'),
+      [{ text: 'Play a test', onPress: () => say(ALL_COURSES[0].lessons[0].phrase, ALL_COURSES[0].name) }, { text: 'Close', primary: true }]);
   };
 
   const loadSurveyResults = async () => {
@@ -1975,6 +2072,12 @@ export default function App() {
           {['None', ...modeNames].map(t => <Button key={t} small active={profileDialect === t} onPress={() => setProfileDialect(t)}>{t}</Button>)}
         </View>
         <Button active onPress={saveProfile}>Save profile</Button>
+      </Card>
+
+      <Card>
+        <Text style={styles.sectionTitleFirst}>Voices</Text>
+        <Text style={styles.muted}>Not hearing the Arabic voice? See what your device has installed.</Text>
+        <Button small onPress={checkVoices}>🔊 Check voices</Button>
       </Card>
 
       <Card>
