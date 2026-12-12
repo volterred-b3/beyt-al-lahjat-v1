@@ -273,6 +273,7 @@ const STORE_KEY = 'beyt-al-lahjat:v1';
 // (the repository root). If you ever move it, change the path on the next line.
 // To fall back to a text title instead, set it to:  const LOGO = null;
 const LOGO = require('./beyt-logo-crop.png');
+const USE_IMAGE_LOGO = false; // false = the text logo (BEYT AL-LAHJAT + tagline) everywhere; true = the picture logo
 const INTRO_MS = 2200;
 const SPLASH_BG = '#050505'; // matches the logo image's own background
 
@@ -671,7 +672,7 @@ const Splash = () => {
           transform: [{ translateY: fade.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }]
         }]}
       >
-        {LOGO ? (
+        {LOGO && USE_IMAGE_LOGO ? (
           <Image source={LOGO} style={styles.splashLogo} resizeMode="contain" />
         ) : (
           <>
@@ -679,7 +680,7 @@ const Splash = () => {
             <Text style={styles.splashBrand}>BEYT <Text style={{ color: Y }}>AL-LAHJAT</Text></Text>
           </>
         )}
-        <Text style={styles.tagline}>LEARN  •  PRACTISE  •  CONNECT</Text>
+        <Text style={styles.tagline}>{USE_IMAGE_LOGO ? 'LEARN  •  PRACTISE  •  CONNECT' : 'LEARN  ·  CONNECT  ·  SHARE'}</Text>
       </Animated.View>
       <View style={styles.loadingTrack}>
         <Animated.View style={[styles.loadingFill, { width: bar.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }]} />
@@ -2896,7 +2897,7 @@ export default function App() {
     <SafeAreaView style={styles.safe}>
       <StatusBar barStyle="light-content" backgroundColor={BG} />
       <View style={styles.topbar}>
-        {LOGO ? (
+        {LOGO && USE_IMAGE_LOGO ? (
           <Image source={LOGO} style={styles.topLogo} resizeMode="contain" accessibilityLabel="Beyt Al-Lahjat" />
         ) : (
           <>
@@ -2924,7 +2925,7 @@ export default function App() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: BG },
   topLogo: { width: 150, height: 54, marginLeft: -6 },
-  topbar: { backgroundColor: SPLASH_BG, paddingHorizontal: 20, paddingTop: 6, paddingBottom: 6, borderBottomWidth: 1, borderBottomColor: '#292929' },
+  topbar: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: '#292929' },
   brand: { fontSize: 20, fontWeight: '900', letterSpacing: 1.5, color: WHITE },
   topSub: { fontSize: 9, color: MUTED, letterSpacing: 2, marginTop: 4 },
   content: { padding: 18, paddingBottom: 35 },
