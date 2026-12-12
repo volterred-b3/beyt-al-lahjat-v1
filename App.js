@@ -562,7 +562,192 @@ const Avatar = ({ id, ring, size = 64, fallback = '🌍' }) => {
   );
 };
 
-const CourseCard = ({ item, completed, best, level, onOpen, onTest }) => {
+
+/* ───────────── Practice games (each lesson mixes them) ─────────────
+   A lesson = learn it → Match → Listen → Build the sentence → Quick check.
+   Works for Arabic dialects and for the English courses (Arabic speakers learning English). */
+const AR_RE = /[؀-ۿ]/;
+const wordsOf = s => (s || '').split(/\s+/).filter(t => t && !/^[.…·]+$/.test(t));
+
+const buildLessonFlow = (name, idx) => {
+  const course = ALL_COURSES.find(c => c.name === name);
+  if (!course) return [];
+  const ls = course.lessons;
+  const l = ls[idx];
+  if (!l) return [];
+  const steps = [];
+
+  // 1. Match: this lesson's phrase and reply, topped up to 4 pairs with earlier lessons
+  const pairs = [];
+  const addPair = (left, right) => {
+    if (!left || !right || pairs.length >= 4) return;
+    if (pairs.some(p => p.left === left || p.right === right)) return;
+    pairs.push({ id: `p${pairs.length}`, left, right });
+  };
+  addPair(l.phrase, l.meaning);
+  addPair(l.reply, l.replyMeaning);
+  [...ls.slice(0, idx).reverse(), ...ls.slice(idx + 1)].forEach(o => addPair(o.phrase, o.meaning));
+  if (pairs.length >= 2) steps.push({ type: 'match', pairs });
+
+  // 2. Listen: hear the phrase, pick what it means
+  steps.push({ type: 'listen', text: l.phrase, correct: l.meaning, options: pickOptions(l.meaning, ls.map(x => x.meaning)) });
+
+  // 3. Build the sentence from word tiles (phrase or reply, whichever has a good number of words)
+  const cands = [{ target: l.phrase, meaning: l.meaning }, { target: l.reply, meaning: l.replyMeaning }]
+    .map(c => ({ ...c, words: wordsOf(c.target) }))
+    .filter(c => c.words.length >= 2 && c.words.length <= 8 && !/\.\.\./.test(c.target))
+    .sort((a, b) => Math.abs(a.words.length - 4) - Math.abs(b.words.length - 4));
+  if (cands.length) {
+    const c = cands[0];
+    const pool = [];
+    ls.forEach((o, i) => { if (i !== idx) [o.phrase, o.reply].forEach(t => wordsOf(t).forEach(w => { if (!c.words.includes(w) && !/\.\.\./.test(w) && !pool.includes(w)) pool.push(w); })); });
+    const extra = shuffle(pool).slice(0, 1);
+    let tiles = [...c.words, ...extra].map((text, i) => ({ id: `t${i}`, text }));
+    for (let k = 0; k < 6; k++) { const s = shuffle(tiles); tiles = s; if (s.map(t => t.text).join(' ') !== c.words.join(' ')) break; }
+    steps.push({ type: 'build', meaning: c.meaning, target: c.target, words: c.words, tiles });
+  }
+
+  // 4. Quick check (the lesson's own question)
+  steps.push({ type: 'check', question: l.question, options: l.options, correct: l.answer });
+  return steps;
+};
+
+const STEP_INFO = {
+  match: ['🧩', 'Match the pairs'],
+  listen: ['🎧', 'Listen and choose'],
+  build: ['🧱', 'Build the sentence'],
+  check: ['✅', 'Quick check']
+};
+
+const TileButton = ({ children, onPress, style, textStyle, disabled }) => (
+  <TouchableOpacity activeOpacity={0.8} disabled={disabled} onPress={onPress} style={[styles.gameTile, style]}>
+    <Text style={[styles.gameTileText, textStyle]}>{children}</Text>
+  </TouchableOpacity>
+);
+
+const MatchStep = ({ step, onSay, onDone }) => {
+  const [left] = useState(() => shuffle(step.pairs));
+  const [right] = useState(() => shuffle(step.pairs));
+  const [selL, setSelL] = useState(null);
+  const [done, setDone] = useState({});
+  const [bad, setBad] = useState(null);
+  const [mistakes, setMistakes] = useState(0);
+  const [sent, setSent] = useState(false);
+  const all = Object.keys(done).length === step.pairs.length;
+  const tapLeft = p => { if (done[p.id]) return; setSelL(p.id); onSay(p.left, false, true); };
+  const tapRight = p => {
+    if (done[p.id] || !selL) return;
+    if (selL === p.id) { setDone(d => ({ ...d, [p.id]: true })); setSelL(null); }
+    else { setMistakes(m => m + 1); setBad(p.id); setSelL(null); setTimeout(() => setBad(null), 600); }
+  };
+  return (
+    <View>
+      <Text style={styles.body}>Tap a phrase, then tap its meaning.</Text>
+      <View style={{ flexDirection: 'row', marginTop: 10 }}>
+        <View style={{ flex: 1, marginRight: 6 }}>
+          {left.map(p => (
+            <TileButton key={p.id} onPress={() => tapLeft(p)} disabled={!!done[p.id]}
+              style={[done[p.id] && styles.gameTileDone, selL === p.id && styles.gameTileSel]}
+              textStyle={AR_RE.test(p.left) ? styles.gameTileAr : null}>{done[p.id] ? '✓ ' : ''}{p.left}</TileButton>
+          ))}
+        </View>
+        <View style={{ flex: 1, marginLeft: 6 }}>
+          {right.map(p => (
+            <TileButton key={p.id} onPress={() => tapRight(p)} disabled={!!done[p.id]}
+              style={[done[p.id] && styles.gameTileDone, bad === p.id && styles.gameTileBad]}
+              textStyle={AR_RE.test(p.right) ? styles.gameTileAr : null}>{done[p.id] ? '✓ ' : ''}{p.right}</TileButton>
+          ))}
+        </View>
+      </View>
+      {all && !sent && <Button active onPress={() => { setSent(true); onDone(mistakes); }}>{mistakes === 0 ? 'Perfect! Continue ›' : 'Continue ›'}</Button>}
+    </View>
+  );
+};
+
+const PickStep = ({ step, kind, autoVoice, onSay, onDone }) => {
+  const [choice, setChoice] = useState(null);
+  const [sent, setSent] = useState(false);
+  useEffect(() => { if (kind === 'listen' && autoVoice) onSay(step.text, false, true); }, []);
+  const answered = choice !== null;
+  const ok = choice === step.correct;
+  return (
+    <View>
+      {kind === 'listen' ? (
+        <View style={{ alignItems: 'center' }}>
+          <Text style={styles.body}>Listen, then choose what it means.</Text>
+          <View style={[styles.rowWrap, { justifyContent: 'center', marginTop: 10 }]}>
+            <Button active onPress={() => onSay(step.text)}>🔊 Play</Button>
+            <Button onPress={() => onSay(step.text, true)}>🐢 Slow</Button>
+          </View>
+          {answered && <Text style={AR_RE.test(step.text) ? styles.arabic : styles.phraseEn}>{step.text}</Text>}
+        </View>
+      ) : (
+        <Text style={styles.body}>{step.question}</Text>
+      )}
+      {step.options.map(option => {
+        const chosen = choice === option;
+        return (
+          <TouchableOpacity key={option} activeOpacity={0.8} onPress={() => { if (!answered) setChoice(option); }}
+            style={[styles.option, answered && option === step.correct && styles.optionCorrect, chosen && !ok && styles.optionWrong]}>
+            <Text style={[styles.optionText, AR_RE.test(option) && styles.rtlText]}>{option}</Text>
+            {answered && option === step.correct && <Text style={styles.optionMark}>✓</Text>}
+            {chosen && !ok && <Text style={styles.optionMark}>✕</Text>}
+          </TouchableOpacity>
+        );
+      })}
+      {answered && (
+        <View style={[styles.feedbackBox, ok ? styles.feedbackCorrect : styles.feedbackWrong]}>
+          <Text style={[styles.feedbackTitle, { color: ok ? GOOD : BAD }]}>{ok ? '✓ Correct!' : '✕ Not quite'}</Text>
+          {!ok && <Text style={styles.feedbackText}>The answer is: {step.correct}</Text>}
+        </View>
+      )}
+      {answered && !sent && <Button active onPress={() => { setSent(true); onDone(ok ? 0 : 1); }}>Continue ›</Button>}
+    </View>
+  );
+};
+
+const BuildStep = ({ step, rtl, onSay, onDone }) => {
+  const [placed, setPlaced] = useState([]); // tile ids in the order tapped
+  const [result, setResult] = useState(null); // null | 'ok' | 'bad'
+  const [sent, setSent] = useState(false);
+  const byId = id => step.tiles.find(t => t.id === id);
+  const add = id => {
+    if (result) return;
+    const next = [...placed, id];
+    setPlaced(next);
+    if (next.length === step.words.length) {
+      setResult(next.map(i => byId(i).text).join(' ') === step.words.join(' ') ? 'ok' : 'bad');
+    }
+  };
+  const remove = id => { if (!result) setPlaced(p => p.filter(x => x !== id)); };
+  const dir = rtl ? 'row-reverse' : 'row';
+  return (
+    <View>
+      <Text style={styles.body}>Build this sentence:</Text>
+      <Text style={[styles.meaning, { marginVertical: 10 }]}>{step.meaning}</Text>
+      <View style={[styles.buildLine, { flexDirection: dir }, result === 'ok' && styles.buildOk, result === 'bad' && styles.buildBad]}>
+        {placed.length === 0 && <Text style={styles.tiny}>Tap the words below in order</Text>}
+        {placed.map(id => <TileButton key={id} onPress={() => remove(id)} style={styles.gameChip} textStyle={AR_RE.test(byId(id).text) ? styles.gameTileAr : null}>{byId(id).text}</TileButton>)}
+      </View>
+      <View style={[styles.buildBank, { flexDirection: dir }]}>
+        {step.tiles.map(t => (placed.includes(t.id)
+          ? <View key={t.id} style={[styles.gameChip, styles.gameChipGhost]}><Text style={styles.gameTileText}>{t.text}</Text></View>
+          : <TileButton key={t.id} onPress={() => add(t.id)} style={styles.gameChip} textStyle={AR_RE.test(t.text) ? styles.gameTileAr : null}>{t.text}</TileButton>))}
+      </View>
+      {!result && placed.length > 0 && <Button small onPress={() => setPlaced([])}>↺ Reset</Button>}
+      {!!result && (
+        <View style={[styles.feedbackBox, result === 'ok' ? styles.feedbackCorrect : styles.feedbackWrong]}>
+          <Text style={[styles.feedbackTitle, { color: result === 'ok' ? GOOD : BAD }]}>{result === 'ok' ? '✓ Perfect!' : '✕ Not quite'}</Text>
+          {result === 'bad' && <Text style={styles.feedbackText}>It is: {step.target}</Text>}
+          <View style={{ marginTop: 8 }}><Button small onPress={() => onSay(step.target)}>🔊 Listen</Button></View>
+        </View>
+      )}
+      {!!result && !sent && <Button active onPress={() => { setSent(true); onDone(result === 'ok' ? 0 : 1); }}>Continue ›</Button>}
+    </View>
+  );
+};
+
+const CourseCard = ({ item, completed, best, speedBest, level, onOpen, onTest, onSpeed }) => {
   const count = item.lessons.filter((_, i) => completed[`${item.name}-${i}`]).length;
   return (
     <View style={styles.courseCard}>
@@ -578,9 +763,10 @@ const CourseCard = ({ item, completed, best, level, onOpen, onTest }) => {
         <ProgressBar value={count / LESSONS_PER_COURSE} />
         <Text style={styles.tiny}>{count}/{LESSONS_PER_COURSE} lessons completed{best !== undefined ? ` · best test ${best}%` : ''}</Text>
       </TouchableOpacity>
-      <TouchableOpacity onPress={onTest} style={styles.testLink}>
-        <Text style={styles.testLinkText}>Take end-of-unit test →</Text>
-      </TouchableOpacity>
+      <View style={[styles.testLink, styles.row]}>
+        <TouchableOpacity onPress={onTest}><Text style={styles.testLinkText}>End-of-unit test →</Text></TouchableOpacity>
+        <TouchableOpacity onPress={onSpeed}><Text style={styles.testLinkText}>⚡ Speed round{speedBest ? ` · best ${speedBest}` : ''}</Text></TouchableOpacity>
+      </View>
     </View>
   );
 };
@@ -770,6 +956,10 @@ export default function App() {
   const [dmInfo, setDmInfo] = useState(null); // { status, initiator } for the open private chat
   const [adminSuspended, setAdminSuspended] = useState([]);
   const [survey, setSurvey] = useState({ done: false, later: 0 }); // saved on this device
+  const [flow, setFlow] = useState(null); // lesson practice in progress: { course, idx, steps, step, mistakes, summary }
+  const [speed, setSpeed] = useState(null); // 60-second speed round
+  const [speedBest, setSpeedBest] = useState({});
+  const speedPaid = useRef(false);
   const [myStyle, setMyStyle] = useState({ avatar: '', ring: '', badge: '', synced: false }); // avatar, ring colour and badge you picked
   const [seenLevel, setSeenLevel] = useState(null); // last level we showed the unlock pop-up for
   const [sv, setSv] = useState(NEW_SURVEY); // the form being filled in
@@ -817,8 +1007,9 @@ export default function App() {
   const showDialog = (title, message, buttons) => setDialog({ title, message, buttons });
   const closeDialog = () => setDialog(null);
 
-  const say = async (text, dialect, slow) => {
+  const say = async (text, dialect, slow, quiet) => {
     const r = await speakText(text, dialect, slow);
+    if (quiet) return; // automatic sounds in games never pop up error messages
     if (r === 'no-voice') {
       showDialog('No voice found', isAndroidWeb()
         ? 'This phone doesn’t have an Arabic voice installed yet. Open Settings › System › Languages & input › Text-to-speech output › Google (⚙) › Install voice data, download Arabic, then reload this page. Tip: use Chrome.'
@@ -914,6 +1105,7 @@ export default function App() {
       if (saved.survey) setSurvey(saved.survey);
       if (saved.myStyle) setMyStyle(x => ({ ...x, ...saved.myStyle }));
       if (typeof saved.seenLevel === 'number') setSeenLevel(saved.seenLevel);
+      if (saved.speedBest) setSpeedBest(saved.speedBest);
       if (typeof saved.bio === 'string') setBio(saved.bio);
       if (saved.profileDialect) setProfileDialect(saved.profileDialect);
       if (saved.dmSeen) setDmSeen(saved.dmSeen);
@@ -929,9 +1121,9 @@ export default function App() {
   useEffect(() => {
     if (!hydrated) return;
     AsyncStorage.setItem(STORE_KEY, JSON.stringify({
-      userKey: keyRef.current, completed, bestScores, profileName, bio, profileDialect, dmSeen, autoVoice, habit, onboarded, mode, levels, blockNames, survey, myStyle, seenLevel
+      userKey: keyRef.current, completed, bestScores, profileName, bio, profileDialect, dmSeen, autoVoice, habit, onboarded, mode, levels, blockNames, survey, myStyle, seenLevel, speedBest
     })).catch(() => {});
-  }, [hydrated, completed, bestScores, profileName, bio, profileDialect, dmSeen, autoVoice, habit, onboarded, mode, levels, blockNames, survey, myStyle, seenLevel]);
+  }, [hydrated, completed, bestScores, profileName, bio, profileDialect, dmSeen, autoVoice, habit, onboarded, mode, levels, blockNames, survey, myStyle, seenLevel, speedBest]);
 
   /* ── Level-up: tell people what they just unlocked (only when no other pop-up is open) ── */
   useEffect(() => {
@@ -1167,24 +1359,112 @@ export default function App() {
     setSelected(null);
   };
 
-  const finishLesson = () => {
-    const wasNew = !completed[`${course}-${lessonIndex}`];
-    setCompleted(p => ({ ...p, [`${course}-${lessonIndex}`]: true }));
-    const reward = award(wasNew ? 10 : 3);
-    const last = lessonIndex >= LESSONS_PER_COURSE - 1;
-    showDialog(
-      last ? 'Unit completed!' : 'Lesson completed!',
-      `${rewardText(reward)}\n${last ? 'You finished every lesson in this dialect. Try the end-of-unit test next.' : 'Your progress has been saved.'}`,
-      [{
-        text: last ? 'Back to dialects' : 'Next lesson',
-        primary: true,
-        onPress: () => {
-          if (last) { setTab('Learn'); setCourse(null); }
-          else changeLesson(lessonIndex + 1);
-        }
-      }]
-    );
+  /* ── Lesson practice: Match → Listen → Build → Quick check ── */
+  const startFlow = () => {
+    const steps = buildLessonFlow(course, lessonIndex);
+    if (!steps.length) return;
+    setFlow({ course, idx: lessonIndex, steps, step: 0, mistakes: 0, summary: null });
+    setTab('Practice');
   };
+
+  const completeFlow = (f, mistakes) => {
+    const key = `${f.course}-${f.idx}`;
+    const wasNew = !completed[key];
+    setCompleted(p => ({ ...p, [key]: true }));
+    const reward = award((wasNew ? 10 : 3) + (mistakes === 0 ? 5 : 0));
+    setFlow({ ...f, mistakes, summary: { reward, perfect: mistakes === 0, last: f.idx >= LESSONS_PER_COURSE - 1, wasNew } });
+  };
+
+  const flowNext = m => {
+    const f = flow;
+    if (!f || f.summary) return;
+    const mistakes = f.mistakes + (m || 0);
+    if (f.step < f.steps.length - 1) setFlow({ ...f, step: f.step + 1, mistakes });
+    else completeFlow(f, mistakes);
+  };
+
+  const leaveFlow = () => showDialog('Leave practice?', 'You’ll lose the progress on this lesson.', [
+    { text: 'Stay' },
+    { text: 'Leave', primary: true, onPress: () => { setFlow(null); setTab('Lesson'); } }
+  ]);
+
+  // Post something to the community feed (after the person confirms the wording)
+  const postQuick = (text, tag, dialect) => {
+    if (!requireServer()) return;
+    showDialog('Post to the community?', `“${text}”\n\nYou’ll post as ${profileName}.`, [
+      { text: 'Cancel' },
+      {
+        text: 'Post', primary: true,
+        onPress: async () => {
+          try {
+            const r = await api('/api/posts', { method: 'POST', body: { text, tag, dialect, name: profileName } });
+            setPosts(p => [mapPost(r.post), ...p]);
+            showDialog('Posted! 🎉', 'Your post is now in the Community feed.', [
+              { text: 'Stay here' },
+              { text: 'See it', primary: true, onPress: () => { setCommunityView('Feed'); setTab('Community'); } }
+            ]);
+          } catch (e) {
+            showDialog('Could not post', e.message);
+          }
+        }
+      }
+    ]);
+  };
+
+  const shareResult = (courseName, line) => {
+    const c = ALL_COURSES.find(x => x.name === courseName);
+    postQuick(`${line} · ${c ? c.flag : ''} ${courseName} on Beyt Al-Lahjat${streak > 1 ? ` · 🔥 ${streak}-day streak` : ''}`, 'Discussion', courseName);
+  };
+
+  const askNative = (courseName, l) => {
+    const c = ALL_COURSES.find(x => x.name === courseName);
+    const text = c && c.lang === 'en'
+      ? `Is “${l.phrase}” natural ${courseName} for “${l.meaning}”? Native speakers, how would you say it? 🙏`
+      : `Is “${l.phrase}” (${l.latin}) how you’d say “${l.meaning}” in ${courseName}? Native speakers, please correct me or share what you’d say! 🙏`;
+    postQuick(text, 'Question', courseName);
+  };
+
+  /* ── Speed round: 60 seconds, as many questions as you can, combos give bonus points ── */
+  const startSpeed = name => {
+    const qs = shuffle(buildExam(name));
+    if (!qs.length) return;
+    speedPaid.current = false;
+    setCourse(name);
+    setSpeed({ course: name, qs, i: 0, score: 0, combo: 0, bestCombo: 0, left: 60, over: false, picked: null, right: 0, wrong: 0, reward: null, isBest: false });
+    setTab('Speed');
+  };
+
+  const speedAnswer = option => {
+    if (!speed || speed.over || speed.picked !== null) return;
+    const q = speed.qs[speed.i % speed.qs.length];
+    const ok = option === q.correct;
+    setSpeed(sp => ({
+      ...sp, picked: option,
+      score: sp.score + (ok ? 1 + Math.min(2, Math.floor(sp.combo / 3)) : 0),
+      combo: ok ? sp.combo + 1 : 0,
+      bestCombo: ok ? Math.max(sp.bestCombo, sp.combo + 1) : sp.bestCombo,
+      right: sp.right + (ok ? 1 : 0), wrong: sp.wrong + (ok ? 0 : 1)
+    }));
+    setTimeout(() => setSpeed(sp => (sp && !sp.over ? { ...sp, picked: null, i: sp.i + 1 } : sp)), ok ? 350 : 900);
+  };
+
+  const finishSpeed = () => {
+    if (speedPaid.current || !speed) return;
+    speedPaid.current = true;
+    const xp = Math.min(20, 3 + Math.floor(speed.score / 3));
+    const reward = award(xp);
+    const prev = speedBest[speed.course] || 0;
+    if (speed.score > prev) setSpeedBest(b => ({ ...b, [speed.course]: speed.score }));
+    setSpeed(sp => ({ ...sp, over: true, picked: null, reward, isBest: sp.score > prev }));
+  };
+
+  useEffect(() => {
+    if (tab !== 'Speed' || !speed || speed.over) return undefined;
+    const t = setInterval(() => setSpeed(sp => (sp && !sp.over ? { ...sp, left: sp.left - 1 } : sp)), 1000);
+    return () => clearInterval(t);
+  }, [tab, speed && speed.over, speed && speed.course]);
+
+  useEffect(() => { if (speed && !speed.over && speed.left <= 0) finishSpeed(); }, [speed && speed.left]);
 
   /* ── Test ── */
   const startTest = name => {
@@ -1801,15 +2081,13 @@ export default function App() {
       </Card>
       <Text style={styles.sectionTitle}>{mode === 'english' ? 'English courses' : 'Available dialects'}</Text>
       {courseList.map(c => (
-        <CourseCard key={c.name} item={c} completed={completed} best={bestScores[c.name]} level={levels[c.name] && levels[c.name].label} onOpen={() => startCourse(c.name)} onTest={() => startTest(c.name)} />
+        <CourseCard key={c.name} item={c} completed={completed} best={bestScores[c.name]} speedBest={speedBest[c.name]} level={levels[c.name] && levels[c.name].label} onOpen={() => startCourse(c.name)} onTest={() => startTest(c.name)} onSpeed={() => startSpeed(c.name)} />
       ))}
     </ScrollView>
   );
 
   const renderLesson = () => {
     if (!lesson || !current) return renderLearn();
-    const answered = selected !== null;
-    const correct = selected === lesson.answer;
     return (
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <TouchableOpacity onPress={() => setTab('Learn')}>
@@ -1846,51 +2124,120 @@ export default function App() {
           <Button small onPress={() => say(lesson.reply, current.name)}>🔊 Listen to the reply</Button>
         </Card>
 
-        <Text style={styles.sectionTitle}>Quick check</Text>
-        <View style={[styles.quizCard, answered && (correct ? styles.correctGlow : styles.wrongGlow)]}>
-          <Text style={styles.body}>{lesson.question}</Text>
-          {lesson.options.map(option => {
-            const chosen = selected === option;
-            return (
-              <TouchableOpacity
-                key={option}
-                onPress={() => setSelected(option)}
-                activeOpacity={0.8}
-                style={[styles.option, chosen && (correct ? styles.optionCorrect : styles.optionWrong)]}
-              >
-                <Text style={[styles.optionText, chosen && styles.optionChosenText]}>{option}</Text>
-                {chosen && <Text style={styles.optionMark}>{correct ? '✓' : '✕'}</Text>}
-              </TouchableOpacity>
-            );
-          })}
-          {answered && (
-            <View style={[styles.feedbackBox, correct ? styles.feedbackCorrect : styles.feedbackWrong]}>
-              <Text style={[styles.feedbackTitle, { color: correct ? GOOD : BAD }]}>
-                {correct ? '✓ CORRECT!' : '✕ INCORRECT'}
-              </Text>
-              <Text style={styles.feedbackText}>
-                {correct ? 'Excellent work! You selected the right answer.' : 'That is not the right answer. Try another option.'}
-              </Text>
-            </View>
-          )}
-          <TouchableOpacity
-            activeOpacity={0.8}
-            onPress={() => {
-              if (!answered) showDialog('Choose an answer', 'Select an option first.');
-              else if (!correct) showDialog('Try again', 'Choose the correct answer to complete this lesson.');
-              else finishLesson();
-            }}
-            style={[styles.completeButton, correct && styles.completeButtonActive]}
-          >
-            <Text style={[styles.completeButtonText, correct && { color: BG }]}>Complete lesson</Text>
-          </TouchableOpacity>
-        </View>
+        <Card>
+          <Text style={styles.eyebrow}>READY TO PRACTISE?</Text>
+          <Text style={styles.body}>🧩 Match · 🎧 Listen · 🧱 Build the sentence · ✅ Quick check</Text>
+          <Text style={styles.muted}>About 2 minutes. Finish with no mistakes for a +5 XP bonus.</Text>
+          <Button active onPress={startFlow}>Start practice ▶</Button>
+        </Card>
 
-        <Button active onPress={() => startTest(course)}>Take the end-of-unit test →</Button>
+        <Button onPress={() => startSpeed(course)}>⚡ Speed round</Button>
+        <Button onPress={() => startTest(course)}>Take the end-of-unit test →</Button>
         <View style={styles.row}>
           <Button small disabled={lessonIndex === 0} onPress={() => changeLesson(lessonIndex - 1)}>‹ Previous</Button>
           <Button small disabled={lessonIndex === LESSONS_PER_COURSE - 1} onPress={() => changeLesson(lessonIndex + 1)}>Next lesson ›</Button>
         </View>
+      </ScrollView>
+    );
+  };
+
+  const renderPractice = () => {
+    if (!flow) return renderLesson();
+    const c = ALL_COURSES.find(x => x.name === flow.course);
+    const l = c.lessons[flow.idx];
+    if (flow.summary) {
+      const sm = flow.summary;
+      return (
+        <ScrollView contentContainerStyle={styles.content}>
+          <View style={styles.hero}>
+            <Text style={styles.heroEyebrow}>{sm.last ? 'UNIT COMPLETED' : 'LESSON COMPLETED'}</Text>
+            <Text style={styles.heroTitle}>{sm.perfect ? '🌟 Perfect!' : '👏 Well done!'}</Text>
+            <Text style={styles.heroText}>
+              {sm.perfect ? 'No mistakes. ' : `${flow.mistakes} mistake${flow.mistakes === 1 ? '' : 's'}. `}
+              {sm.last ? 'You finished every lesson here. Try the end-of-unit test next.' : 'Your progress is saved.'}
+            </Text>
+            <Text style={[styles.body, { color: BG, fontWeight: '900' }]}>{rewardText(sm.reward)}{sm.perfect ? ' (includes +5 for no mistakes)' : ''}</Text>
+          </View>
+          {sm.last
+            ? <Button active onPress={() => { setFlow(null); setCourse(null); setTab('Learn'); }}>Back to courses</Button>
+            : <Button active onPress={() => { const n = flow.idx + 1; setFlow(null); setCourse(flow.course); setLessonIndex(n); setSelected(null); setTab('Lesson'); }}>Next lesson ›</Button>}
+          <Text style={styles.sectionTitle}>Connect</Text>
+          <Card>
+            <Text style={styles.body}>Share how it went, or ask native speakers if you’re saying it right.</Text>
+            <Button small onPress={() => shareResult(flow.course, `${sm.perfect ? 'Finished' : 'Completed'} “${l.title}”${sm.perfect ? ' with no mistakes 🌟' : ''}`)}>📣 Share my result</Button>
+            <Button small onPress={() => askNative(flow.course, l)}>🙋 Ask a native about this phrase</Button>
+          </Card>
+          <Button onPress={() => startSpeed(flow.course)}>⚡ Try the speed round</Button>
+          <Button onPress={() => { setFlow(null); setTab('Lesson'); }}>Review the lesson</Button>
+        </ScrollView>
+      );
+    }
+    const st = flow.steps[flow.step];
+    const [icon, label] = STEP_INFO[st.type];
+    return (
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <TouchableOpacity onPress={leaveFlow}><Text style={styles.back}>‹ Leave practice</Text></TouchableOpacity>
+        <Header title={c.name} sub={`${l.title} · Step ${flow.step + 1} of ${flow.steps.length}`} />
+        <ProgressBar value={(flow.step + 1) / flow.steps.length} />
+        <Card style={{ marginTop: 14 }}>
+          <Text style={styles.eyebrow}>{icon} {label.toUpperCase()}</Text>
+          {st.type === 'match' && <MatchStep key={flow.step} step={st} onSay={(t, slow, quiet) => say(t, c.name, slow, quiet)} onDone={flowNext} />}
+          {(st.type === 'listen' || st.type === 'check') && (
+            <PickStep key={flow.step} step={st} kind={st.type} autoVoice={autoVoice} onSay={(t, slow, quiet) => say(t, c.name, slow, quiet)} onDone={flowNext} />
+          )}
+          {st.type === 'build' && <BuildStep key={flow.step} step={st} rtl={c.lang === 'ar'} onSay={t => say(t, c.name)} onDone={flowNext} />}
+        </Card>
+      </ScrollView>
+    );
+  };
+
+  const renderSpeed = () => {
+    if (!speed) return renderLearn();
+    const c = ALL_COURSES.find(x => x.name === speed.course);
+    if (speed.over) {
+      return (
+        <ScrollView contentContainerStyle={styles.content}>
+          <TouchableOpacity onPress={() => setTab('Learn')}><Text style={styles.back}>‹ Back to courses</Text></TouchableOpacity>
+          <View style={styles.hero}>
+            <Text style={styles.heroEyebrow}>⚡ SPEED ROUND · {c.name.toUpperCase()}</Text>
+            <Text style={styles.heroTitle}>{speed.score} points</Text>
+            <Text style={styles.heroText}>{speed.right} right · {speed.wrong} wrong · best combo {speed.bestCombo}{speed.isBest ? ' · 🏆 New personal best!' : ''}</Text>
+            {!!speed.reward && <Text style={[styles.body, { color: BG, fontWeight: '900' }]}>{rewardText(speed.reward)}</Text>}
+          </View>
+          <Button active onPress={() => startSpeed(speed.course)}>Play again</Button>
+          <Button onPress={() => shareResult(speed.course, `⚡ Scored ${speed.score} in the 60-second speed round`)}>📣 Share my score</Button>
+          <Button onPress={() => setTab('Learn')}>Back to courses</Button>
+        </ScrollView>
+      );
+    }
+    const q = speed.qs[speed.i % speed.qs.length];
+    return (
+      <ScrollView contentContainerStyle={styles.content}>
+        <TouchableOpacity onPress={() => showDialog('Leave the speed round?', 'Your score for this round will be lost.', [{ text: 'Stay' }, { text: 'Leave', primary: true, onPress: () => { setSpeed(null); setTab('Learn'); } }])}>
+          <Text style={styles.back}>‹ Leave</Text>
+        </TouchableOpacity>
+        <View style={styles.row}>
+          <Text style={styles.cardTitle}>⏱ {Math.max(0, speed.left)}s</Text>
+          <Text style={styles.cardTitle}>⭐ {speed.score}</Text>
+          <Text style={[styles.cardTitle, { color: speed.combo >= 3 ? Y : MUTED }]}>🔥 x{speed.combo}</Text>
+        </View>
+        <ProgressBar value={Math.max(0, speed.left) / 60} />
+        <Card style={{ marginTop: 14 }}>
+          <Text style={styles.body}>{q.prompt}</Text>
+          {!!q.arabic && <Text style={c.lang === 'en' ? styles.phraseEn : styles.arabic}>{q.arabic}</Text>}
+          {!!q.transliteration && <Text style={styles.translit}>{q.transliteration}</Text>}
+          {!!q.context && <Text style={styles.meaning}>{q.context}</Text>}
+          {q.options.map(option => {
+            const locked = speed.picked !== null;
+            return (
+              <TouchableOpacity key={option} activeOpacity={0.8} onPress={() => speedAnswer(option)}
+                style={[styles.option, locked && option === q.correct && styles.optionCorrect, speed.picked === option && option !== q.correct && styles.optionWrong]}>
+                <Text style={[styles.optionText, AR_RE.test(option) && styles.rtlText]}>{option}</Text>
+              </TouchableOpacity>
+            );
+          })}
+        </Card>
+        <Text style={[styles.tiny, { textAlign: 'center' }]}>3 right in a row = bonus points. Wrong answers reset your combo.</Text>
       </ScrollView>
     );
   };
@@ -2898,14 +3245,14 @@ export default function App() {
 
   /* ───────────── Screen routing ───────────── */
   const screens = {
-    Home: renderHome, Survey: renderSurvey, Learn: renderLearn, Placement: renderPlacement, Lesson: renderLesson, Test: renderTest,
+    Home: renderHome, Survey: renderSurvey, Learn: renderLearn, Placement: renderPlacement, Lesson: renderLesson, Practice: renderPractice, Speed: renderSpeed, Test: renderTest,
     Community: renderCommunity, Chat: renderChat, DM: renderDM, Tutor: renderTutor, Exchange: renderExchange,
     ProfileView: renderProfileView, Profile: renderProfile
   };
   const screen = hydrated ? (screens[tab] || renderHome)() : null;
 
   // Highlight the parent tab when inside a sub-screen
-  const activeTab = { Survey: 'Home', Lesson: 'Learn', Test: 'Learn', Placement: 'Learn', Chat: 'Community', DM: 'Community', ProfileView: profileBack }[tab] || tab;
+  const activeTab = { Survey: 'Home', Lesson: 'Learn', Practice: 'Learn', Speed: 'Learn', Test: 'Learn', Placement: 'Learn', Chat: 'Community', DM: 'Community', ProfileView: profileBack }[tab] || tab;
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -2996,6 +3343,19 @@ const styles = StyleSheet.create({
   feedbackWrong: { backgroundColor: '#651313', borderWidth: 2, borderColor: '#FF3030' },
   feedbackTitle: { fontSize: 19, fontWeight: '900', color: WHITE },
   feedbackText: { fontSize: 14, color: WHITE, lineHeight: 21, marginTop: 6 },
+  gameTile: { padding: 12, borderWidth: 1, borderColor: '#555555', borderRadius: 10, marginTop: 8, backgroundColor: '#242424', minHeight: 50, justifyContent: 'center' },
+  gameTileText: { color: WHITE, fontSize: 14, fontWeight: '700', textAlign: 'center' },
+  gameTileAr: { fontSize: 18, writingDirection: 'rtl' },
+  gameTileSel: { borderColor: Y, borderWidth: 2, backgroundColor: '#2B2800' },
+  gameTileDone: { borderColor: '#00FF66', backgroundColor: '#06391C', opacity: 0.7 },
+  gameTileBad: { borderColor: '#FF3030', backgroundColor: '#651313' },
+  gameChip: { paddingVertical: 10, paddingHorizontal: 14, margin: 4, marginTop: 4, minHeight: 0 },
+  gameChipGhost: { borderWidth: 1, borderColor: '#333', borderRadius: 10, backgroundColor: '#161616', opacity: 0.35, padding: 10, paddingHorizontal: 14 },
+  buildLine: { minHeight: 64, flexWrap: 'wrap', alignItems: 'center', borderWidth: 2, borderColor: '#444', borderStyle: 'dashed', borderRadius: 12, padding: 6, marginBottom: 12 },
+  buildOk: { borderColor: '#00FF66', backgroundColor: '#06391C' },
+  buildBad: { borderColor: '#FF3030', backgroundColor: '#3D1010' },
+  buildBank: { flexWrap: 'wrap', justifyContent: 'center', marginBottom: 8 },
+  rtlText: { writingDirection: 'rtl', textAlign: 'right', fontSize: 17 },
   completeButton: { backgroundColor: '#353535', padding: 15, borderRadius: 10, alignItems: 'center', marginTop: 16 },
   completeButtonActive: { backgroundColor: Y },
   completeButtonText: { color: WHITE, fontWeight: '900', fontSize: 14 },
