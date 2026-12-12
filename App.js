@@ -1344,7 +1344,7 @@ export default function App() {
 
   const unlockModeration = async () => {
     try {
-      const r = await api('/api/reports', { admin: adminKey });
+      const r = await api('/api/reports', { admin: adminKey.trim() });
       setAdminReports(r.reports);
       setAdminUserReports(r.user_reports || []);
       setAdminSuspended(r.suspended || []);
@@ -1358,7 +1358,7 @@ export default function App() {
   const resolveReport = async (id, action, days) => {
     try {
       await api(`/api/reports/${id}/resolve`, { method: 'POST', body: { action, days }, admin: adminKey });
-      const r = await api('/api/reports', { admin: adminKey });
+      const r = await api('/api/reports', { admin: adminKey.trim() });
       setAdminReports(r.reports);
       setAdminUserReports(r.user_reports || []);
       setAdminSuspended(r.suspended || []);
@@ -1408,7 +1408,7 @@ export default function App() {
 
   const refreshReports = async () => {
     try {
-      const r = await api('/api/reports', { admin: adminKey });
+      const r = await api('/api/reports', { admin: adminKey.trim() });
       setAdminReports(r.reports);
       setAdminUserReports(r.user_reports || []);
       setAdminSuspended(r.suspended || []);
