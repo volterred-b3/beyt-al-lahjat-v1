@@ -431,6 +431,47 @@ const NEW_HABIT = { activity: {}, frozen: [], xp: 0, freezes: 1, awarded: 0, bes
 const GOALS = [['Casual', 20], ['Regular', 40], ['Serious', 60]];
 const STREAK_BADGES = [3, 7, 14, 30];
 const XP_PER_LEVEL = 100;
+const PROFILE_FROM = 5; // profile customizing starts at this level
+
+/* Profile unlocks: earned by level (every 100 XP) or a milestone */
+const RINGS = [
+  { id: 'gold', name: 'Gold', color: '#FFE500', level: 5, icon: '🟡' },
+  { id: 'teal', name: 'Teal', color: '#3DDBD9', level: 7, icon: '🟢' },
+  { id: 'coral', name: 'Coral', color: '#FF7A6B', level: 9, icon: '🟠' },
+  { id: 'violet', name: 'Violet', color: '#B58CFF', level: 11, icon: '🟣' },
+  { id: 'green', name: 'Emerald', color: '#75FF9C', level: 13, icon: '🟢' }
+];
+const AVATARS = [
+  { id: 'tent', icon: '🏕️', name: 'Tent', level: 5 },
+  { id: 'house', icon: '🏠', name: 'Beyt', level: 6 },
+  { id: 'dallah', icon: '☕', name: 'Dallah', level: 7 },
+  { id: 'palm', icon: '🌴', name: 'Palm', level: 8 },
+  { id: 'camel', icon: '🐪', name: 'Camel', level: 9 },
+  { id: 'moon', icon: '🌙', name: 'Moon', level: 10 },
+  { id: 'palace', icon: '🏰', name: 'Palace', level: 12 },
+  { id: 'star', icon: '⭐', name: 'Star', level: 14 },
+  { id: 'crown', icon: '👑', name: 'Crown', level: 16 }
+];
+const BADGES = [
+  { id: 'reader', icon: '📖', name: 'Reader', level: 5 },
+  { id: 'speaker', icon: '🗣️', name: 'Speaker', level: 7 },
+  { id: 'scholar', icon: '🎓', name: 'Scholar', level: 10 },
+  { id: 'master', icon: '🏆', name: 'Master', level: 15 },
+  { id: 'streak7', icon: '🔥', name: '7-day streak', streak: 7 },
+  { id: 'streak30', icon: '🏅', name: '30-day streak', streak: 30 },
+  { id: 'tester', icon: '💛', name: 'Founding tester', tester: true }
+];
+const AVATAR_MAP = Object.fromEntries(AVATARS.map(a => [a.id, a]));
+const BADGE_MAP = Object.fromEntries(BADGES.map(b => [b.id, b]));
+const RING_MAP = Object.fromEntries(RINGS.map(r => [r.id, r]));
+const unlockedBy = (item, st) => (item.tester ? !!st.tester : item.streak ? st.best >= item.streak : st.level >= item.level);
+const unlockHint = item => (item.tester ? 'Take the survey' : item.streak ? `${item.streak}-day streak` : `Level ${item.level}`);
+// "🐪 Sam 🗣️": avatar before the name, badge after it (anything that isn't a known id is ignored)
+const deco = (name, s) => {
+  const a = s && AVATAR_MAP[s.avatar];
+  const b = s && BADGE_MAP[s.badge];
+  return `${a ? a.icon + ' ' : ''}${name}${b ? ' ' + b.icon : ''}`;
+};
 
 const dayDone = (h, k) => (h.activity[k] || 0) > 0 || h.frozen.includes(k);
 
@@ -505,6 +546,19 @@ const ProgressBar = ({ value }) => (
     <View style={[styles.progressFill, { width: `${Math.max(0, Math.min(100, value * 100))}%` }]} />
   </View>
 );
+
+const Avatar = ({ id, ring, size = 64, fallback = '🌍' }) => {
+  const a = AVATAR_MAP[id];
+  const c = (RING_MAP[ring] || RING_MAP.gold).color;
+  return (
+    <View style={{
+      width: size, height: size, borderRadius: size / 2, borderWidth: Math.max(3, Math.round(size / 16)),
+      borderColor: a ? c : '#444', backgroundColor: '#222', alignItems: 'center', justifyContent: 'center', alignSelf: 'center', marginBottom: 8
+    }}>
+      <Text style={{ fontSize: Math.round(size * 0.48) }}>{a ? a.icon : fallback}</Text>
+    </View>
+  );
+};
 
 const CourseCard = ({ item, completed, best, level, onOpen, onTest }) => {
   const count = item.lessons.filter((_, i) => completed[`${item.name}-${i}`]).length;
@@ -714,6 +768,8 @@ export default function App() {
   const [dmInfo, setDmInfo] = useState(null); // { status, initiator } for the open private chat
   const [adminSuspended, setAdminSuspended] = useState([]);
   const [survey, setSurvey] = useState({ done: false, later: 0 }); // saved on this device
+  const [myStyle, setMyStyle] = useState({ avatar: '', ring: '', badge: '', synced: false }); // avatar, ring colour and badge you picked
+  const [seenLevel, setSeenLevel] = useState(null); // last level we showed the unlock pop-up for
   const [sv, setSv] = useState(NEW_SURVEY); // the form being filled in
   const [svBusy, setSvBusy] = useState(false);
   const [svThanks, setSvThanks] = useState(false);
@@ -797,8 +853,9 @@ export default function App() {
   const mapPost = (p, comments = []) => ({
     id: p.id, authorId: p.user_id, user: p.user_name, dialect: p.dialect, tag: p.tag, text: p.text,
     likes: p.likes || 0, liked: !!p.liked,
+    avatar: p.avatar || '', ring: p.ring || '', badge: p.badge || '',
     flag: (ALL_COURSES.find(c => c.name === p.dialect) || {}).flag || '🌍',
-    comments: comments.map(c => ({ id: c.id, authorId: c.user_id, user: c.user_name, text: c.text }))
+    comments: comments.map(c => ({ id: c.id, authorId: c.user_id, user: c.user_name, text: c.text, avatar: c.avatar || '', ring: c.ring || '', badge: c.badge || '' }))
   });
 
   const loadPosts = async () => {
@@ -851,6 +908,8 @@ export default function App() {
       if (saved.levels) setLevels(saved.levels);
       if (saved.blockNames) setBlockNames(saved.blockNames);
       if (saved.survey) setSurvey(saved.survey);
+      if (saved.myStyle) setMyStyle(x => ({ ...x, ...saved.myStyle }));
+      if (typeof saved.seenLevel === 'number') setSeenLevel(saved.seenLevel);
       if (typeof saved.bio === 'string') setBio(saved.bio);
       if (saved.profileDialect) setProfileDialect(saved.profileDialect);
       if (saved.dmSeen) setDmSeen(saved.dmSeen);
@@ -866,9 +925,31 @@ export default function App() {
   useEffect(() => {
     if (!hydrated) return;
     AsyncStorage.setItem(STORE_KEY, JSON.stringify({
-      userKey: keyRef.current, completed, bestScores, profileName, bio, profileDialect, dmSeen, autoVoice, habit, onboarded, mode, levels, blockNames, survey
+      userKey: keyRef.current, completed, bestScores, profileName, bio, profileDialect, dmSeen, autoVoice, habit, onboarded, mode, levels, blockNames, survey, myStyle, seenLevel
     })).catch(() => {});
-  }, [hydrated, completed, bestScores, profileName, bio, profileDialect, dmSeen, autoVoice, habit, onboarded, mode, levels, blockNames, survey]);
+  }, [hydrated, completed, bestScores, profileName, bio, profileDialect, dmSeen, autoVoice, habit, onboarded, mode, levels, blockNames, survey, myStyle, seenLevel]);
+
+  /* ── Level-up: tell people what they just unlocked (only when no other pop-up is open) ── */
+  useEffect(() => {
+    if (!hydrated) return;
+    if (seenLevel === null) { setSeenLevel(level); return; } // first run of this feature: no pop-up for past levels
+    if (level <= seenLevel || dialog) return;
+    const fresh = [...AVATARS, ...RINGS, ...BADGES.filter(b => b.level)].filter(x => x.level > seenLevel && x.level <= level);
+    setSeenLevel(level);
+    showDialog(`⭐ Level ${level}!`, fresh.length ? `You unlocked:\n${fresh.map(x => `${x.icon} ${x.name}`).join('\n')}` : (level < PROFILE_FROM ? `Customizing your profile unlocks at level ${PROFILE_FROM}. Keep going!` : 'Keep going — your next unlock is not far away.'), [
+      { text: 'Later' },
+      { text: 'Customize', primary: true, onPress: () => setTab('Profile') }
+    ]);
+  }, [hydrated, level, seenLevel, dialog]);
+
+  /* ── Share your look with others once the server knows you ── */
+  useEffect(() => {
+    if (!hydrated || !myId || myStyle.synced || !API_URL) return;
+    const sent = { avatar: myStyle.avatar, ring: myStyle.ring, badge: myStyle.badge };
+    api('/api/me/style', { method: 'PUT', body: sent })
+      .then(() => setMyStyle(x => (x.avatar === sent.avatar && x.ring === sent.ring && x.badge === sent.badge ? { ...x, synced: true } : x)))
+      .catch(() => {});
+  }, [hydrated, myId, myStyle.synced, myStyle.avatar, myStyle.ring, myStyle.badge]);
 
   /* ── Keep the feed fresh while it is on screen ── */
   const feedVisible = tab === 'Home' || tab === 'ProfileView' || (tab === 'Community' && communityView === 'Feed');
@@ -1297,6 +1378,13 @@ export default function App() {
     }
   };
 
+  const styleState = { level, best: habit.best, tester: survey.done };
+  const chooseStyle = async patch => {
+    const next = { ...myStyle, ...patch };
+    setMyStyle({ ...next, synced: false }); // the effect above sends it to the server
+  };
+  const lockedItem = item => showDialog(`${item.icon || '🔒'} ${item.name}`, `Locked · ${unlockHint(item)}. You have ${habit.xp} XP (level ${level}); each level takes ${XP_PER_LEVEL} XP.`);
+
   const saveProfile = async () => {
     const nameError = validateName(profileName);
     if (nameError) { showDialog('Check your name', nameError); return; }
@@ -1677,7 +1765,7 @@ export default function App() {
         {feedPosts.slice(0, 2).map(p => (
           <Card key={p.id}>
             <TouchableOpacity onPress={() => openProfile({ id: p.authorId, name: p.user }, 'Home')}>
-              <Text style={styles.postMeta}>{p.flag} {p.user} · {p.dialect}</Text>
+              <Text style={styles.postMeta}>{p.flag} {deco(p.user, p)} · {p.dialect}</Text>
             </TouchableOpacity>
             <Text style={styles.body}>{p.text}</Text>
             <Text style={styles.tiny}>♥ {p.likes} likes · {p.comments.length} comments</Text>
@@ -2058,7 +2146,8 @@ export default function App() {
     <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <Header title="Your profile" sub="Saved on this device. Press Save to share it in Language exchange." />
       <Card>
-        <Text style={styles.profileIcon}>🌍</Text>
+        <Avatar id={myStyle.avatar} ring={myStyle.ring} size={84} />
+        <Text style={[styles.cardTitle, { textAlign: 'center' }]}>{deco(profileName, myStyle)}</Text>
         <Text style={styles.label}>Display name</Text>
         <TextInput style={styles.input} value={profileName} onChangeText={setProfileName} maxLength={30} placeholder="Your name" placeholderTextColor={MUTED} />
         <Text style={styles.label}>About you</Text>
@@ -2072,6 +2161,54 @@ export default function App() {
           {['None', ...modeNames].map(t => <Button key={t} small active={profileDialect === t} onPress={() => setProfileDialect(t)}>{t}</Button>)}
         </View>
         <Button active onPress={saveProfile}>Save profile</Button>
+      </Card>
+
+      <Card>
+        <Text style={styles.sectionTitleFirst}>Customize your look</Text>
+        <Text style={styles.muted}>Customizing starts at level 5. Level up to unlock avatars, ring colours and badges that other members see next to your name.</Text>
+        <Text style={styles.label}>Avatar</Text>
+        <View style={styles.rowWrap}>
+          {AVATARS.map(a => {
+            const ok = unlockedBy(a, styleState); const on = myStyle.avatar === a.id;
+            return (
+              <TouchableOpacity key={a.id} onPress={() => (ok ? chooseStyle({ avatar: a.id }) : lockedItem(a))} style={[styles.badge, on && styles.badgeOn, !ok && { opacity: 0.55 }]}>
+                <Text style={[styles.badgeText, on && { color: BG }]}>{ok ? a.icon : '🔒'} {a.name}{ok ? '' : ` · L${a.level}`}</Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+        <Text style={styles.label}>Ring colour</Text>
+        <View style={styles.rowWrap}>
+          {RINGS.map(r => {
+            const ok = unlockedBy(r, styleState); const on = myStyle.ring === r.id;
+            return (
+              <TouchableOpacity key={r.id} onPress={() => (ok ? chooseStyle({ ring: r.id }) : lockedItem(r))} style={[styles.badge, on && styles.badgeOn, !ok && { opacity: 0.55 }]}>
+                <Text style={[styles.badgeText, on && { color: BG }]}>
+                  <Text style={{ color: ok ? r.color : MUTED }}>●</Text> {r.name}{ok ? '' : ` · L${r.level}`}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+        <Text style={styles.label}>Badge next to your name</Text>
+        <View style={styles.rowWrap}>
+          <TouchableOpacity onPress={() => chooseStyle({ badge: '' })} style={[styles.badge, !myStyle.badge && styles.badgeOn]}>
+            <Text style={[styles.badgeText, !myStyle.badge && { color: BG }]}>None</Text>
+          </TouchableOpacity>
+          {BADGES.map(b => {
+            const ok = unlockedBy(b, styleState); const on = myStyle.badge === b.id;
+            return (
+              <TouchableOpacity key={b.id} onPress={() => (ok ? chooseStyle({ badge: b.id }) : lockedItem(b))} style={[styles.badge, on && styles.badgeOn, !ok && { opacity: 0.55 }]}>
+                <Text style={[styles.badgeText, on && { color: BG }]}>{ok ? b.icon : '🔒'} {b.name}{ok ? '' : ` · ${b.level ? 'L' + b.level : b.streak ? b.streak + 'd' : 'survey'}`}</Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+        {(() => {
+          const next = [...AVATARS, ...RINGS, ...BADGES.filter(b => b.level)].filter(x => x.level > level).sort((a, b) => a.level - b.level)[0];
+          if (!next) return <Text style={styles.tiny}>You’ve unlocked every level reward. 🎉</Text>;
+          return <Text style={styles.tiny}>Next unlock: {next.icon} {next.name} at level {next.level} · {Math.max(0, (next.level - 1) * XP_PER_LEVEL - habit.xp)} XP to go</Text>;
+        })()}
       </Card>
 
       <Card>
@@ -2193,8 +2330,9 @@ export default function App() {
         </TouchableOpacity>
         <Header title="Member profile" sub="Open community profile" />
         <Card>
-          <Text style={styles.profileIcon}>{flag}</Text>
-          <Text style={styles.sectionTitleFirst}>{viewing.name}</Text>
+          {(() => { const st = member && member.avatar ? member : theirPosts.find(x => x.avatar) || {}; return st.avatar
+            ? <><Avatar id={st.avatar} ring={st.ring} size={84} /><Text style={styles.sectionTitleFirst}>{deco(viewing.name, { badge: st.badge })}</Text></>
+            : <><Text style={styles.profileIcon}>{flag}</Text><Text style={styles.sectionTitleFirst}>{viewing.name}</Text></>; })()}
           <Text style={styles.muted}>{dialectLabel}</Text>
           <Text style={styles.body}>{about}</Text>
           <Text style={styles.tiny}>Profiles are open to community members.</Text>
@@ -2361,7 +2499,7 @@ export default function App() {
               <Card key={p.id}>
                 <View style={styles.postHeader}>
                   <TouchableOpacity onPress={() => openProfile({ id: p.authorId, name: p.user }, 'Community')}>
-                    <Text style={styles.postMeta}>{p.flag} {p.user}{p.authorId && p.authorId === myId ? ' (you)' : ''}</Text>
+                    <Text style={styles.postMeta}>{p.flag} {deco(p.user, p)}{p.authorId && p.authorId === myId ? ' (you)' : ''}</Text>
                   </TouchableOpacity>
                   <Text style={styles.tag}>{p.tag}</Text>
                 </View>
@@ -2395,7 +2533,7 @@ export default function App() {
                 {p.comments.map(c => (
                   <View key={c.id} style={styles.comment}>
                     <TouchableOpacity onPress={() => openProfile({ id: c.authorId, name: c.user }, 'Community')}>
-                      <Text style={styles.commentUser}>{c.user}</Text>
+                      <Text style={styles.commentUser}>{deco(c.user, c)}</Text>
                     </TouchableOpacity>
                     <Text style={styles.body}>{c.text}</Text>
                     {c.authorId && c.authorId === myId && (
@@ -2469,7 +2607,7 @@ export default function App() {
           {chatMessages.filter(m => !blockedIds.includes(m.user_id)).map(m => (
             <Card key={m.id}>
               <TouchableOpacity onPress={() => openProfile({ id: m.user_id, name: m.user_name }, 'Community')}>
-                <Text style={styles.commentUser}>{m.user_name}{m.user_id === myId ? ' (you)' : ''}</Text>
+                <Text style={styles.commentUser}>{deco(m.user_name, m)}{m.user_id === myId ? ' (you)' : ''}</Text>
               </TouchableOpacity>
               <Text style={styles.body}>{m.text}</Text>
               {m.user_id === myId && (
@@ -2544,7 +2682,7 @@ export default function App() {
               <TouchableOpacity style={styles.personRow} onPress={() => openProfile({ id: m.user_id, name: m.name }, 'Exchange')}>
                 <Text style={styles.personFlag}>{flag}</Text>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.cardTitle}>{m.name}</Text>
+                  <Text style={styles.cardTitle}>{deco(m.name, m)}</Text>
                   <Text style={styles.muted}>{m.dialect || 'Dialect not set'}</Text>
                 </View>
                 <Text style={styles.arrow}>›</Text>
