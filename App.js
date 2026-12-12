@@ -2896,8 +2896,14 @@ export default function App() {
     <SafeAreaView style={styles.safe}>
       <StatusBar barStyle="light-content" backgroundColor={BG} />
       <View style={styles.topbar}>
-        <Text style={styles.brand}>BEYT <Text style={{ color: Y }}>AL-LAHJAT</Text></Text>
-        <Text style={styles.topSub}>LEARN · CONNECT · SHARE</Text>
+        {LOGO ? (
+          <Image source={LOGO} style={styles.topLogo} resizeMode="contain" accessibilityLabel="Beyt Al-Lahjat" />
+        ) : (
+          <>
+            <Text style={styles.brand}>BEYT <Text style={{ color: Y }}>AL-LAHJAT</Text></Text>
+            <Text style={styles.topSub}>LEARN · CONNECT · SHARE</Text>
+          </>
+        )}
       </View>
       <View style={{ flex: 1 }}>{screen}</View>
       <View style={styles.nav}>
@@ -2917,7 +2923,8 @@ export default function App() {
 /* ───────────── Styles ───────────── */
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: BG },
-  topbar: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: '#292929' },
+  topLogo: { width: 150, height: 54, marginLeft: -6 },
+  topbar: { backgroundColor: SPLASH_BG, paddingHorizontal: 20, paddingTop: 6, paddingBottom: 6, borderBottomWidth: 1, borderBottomColor: '#292929' },
   brand: { fontSize: 20, fontWeight: '900', letterSpacing: 1.5, color: WHITE },
   topSub: { fontSize: 9, color: MUTED, letterSpacing: 2, marginTop: 4 },
   content: { padding: 18, paddingBottom: 35 },
