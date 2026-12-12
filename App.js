@@ -620,6 +620,10 @@ export default function App() {
   const [dmMessages, setDmMessages] = useState([]);
   const [dmDraft, setDmDraft] = useState('');
   const lastDmId = useRef(0);
+  const [safety, setSafety] = useState({ restricted: false, newMember: false, paused: false, unlocksAt: 0, blocked: [], requests: 0 });
+  const [blockNames, setBlockNames] = useState({}); // id -> name, so you can unblock people later
+  const [dmInfo, setDmInfo] = useState(null); // { status, initiator } for the open private chat
+  const [adminSuspended, setAdminSuspended] = useState([]);
 
   // AI tutor
   const [tutorDialect, setTutorDialect] = useState('Egyptian Arabic');
@@ -644,7 +648,10 @@ export default function App() {
   const current = useMemo(() => ALL_COURSES.find(c => c.name === course) || null, [course]);
   const lesson = current ? current.lessons[lessonIndex] : null;
   const testScore = testQuestions.reduce((s, q, i) => s + (testAnswers[i] === q.correct ? 1 : 0), 0);
-  const feedPosts = online ? posts : START_POSTS; // example posts until the server answers
+  const blockedIds = safety.blocked;
+  const feedPosts = (online ? posts : START_POSTS)
+    .filter(p => !blockedIds.includes(p.authorId))
+    .map(p => (blockedIds.length ? { ...p, comments: p.comments.filter(c => !blockedIds.includes(c.authorId)) } : p)); // example posts until the server answers
   const isAdmin = adminReports !== null; // moderator tools unlocked
   const streak = streakOf(habit, today);
   const todayXp = habit.activity[today] || 0;
@@ -745,6 +752,7 @@ export default function App() {
       setOnboarded(!!saved.onboarded || (!!saved.profileName && saved.profileName !== 'Guest learner'));
       if (saved.mode === 'english' || saved.mode === 'arabic') setMode(saved.mode);
       if (saved.levels) setLevels(saved.levels);
+      if (saved.blockNames) setBlockNames(saved.blockNames);
       if (typeof saved.bio === 'string') setBio(saved.bio);
       if (saved.profileDialect) setProfileDialect(saved.profileDialect);
       if (saved.dmSeen) setDmSeen(saved.dmSeen);
@@ -760,9 +768,9 @@ export default function App() {
   useEffect(() => {
     if (!hydrated) return;
     AsyncStorage.setItem(STORE_KEY, JSON.stringify({
-      userKey: keyRef.current, completed, bestScores, profileName, bio, profileDialect, dmSeen, autoVoice, habit, onboarded, mode, levels
+      userKey: keyRef.current, completed, bestScores, profileName, bio, profileDialect, dmSeen, autoVoice, habit, onboarded, mode, levels, blockNames
     })).catch(() => {});
-  }, [hydrated, completed, bestScores, profileName, bio, profileDialect, dmSeen, autoVoice, habit, onboarded, mode, levels]);
+  }, [hydrated, completed, bestScores, profileName, bio, profileDialect, dmSeen, autoVoice, habit, onboarded, mode, levels, blockNames]);
 
   /* ── Keep the feed fresh while it is on screen ── */
   const feedVisible = tab === 'Home' || tab === 'ProfileView' || (tab === 'Community' && communityView === 'Feed');
@@ -809,6 +817,10 @@ export default function App() {
     return () => clearInterval(t);
   }, [hydrated, tab, communityView]);
 
+  useEffect(() => {
+    if (hydrated && API_URL) loadStatus();
+  }, [hydrated]);
+
   const dmPeerId = dmPeer ? dmPeer.id : null;
   useEffect(() => {
     if (!hydrated || tab !== 'DM' || !dmPeerId) return undefined;
@@ -817,6 +829,7 @@ export default function App() {
       try {
         const r = await api(`/api/dm/${dmPeerId}/messages?after=${lastDmId.current}`);
         if (cancelled) return;
+        if (r.status) setDmInfo({ status: r.status, initiator: r.initiator_id });
         if (r.messages.length) {
           lastDmId.current = r.messages[r.messages.length - 1].id;
           setDmMessages(old => {
@@ -1089,7 +1102,10 @@ export default function App() {
     askReason(`Report ${person.name}`, async reason => {
       try {
         await api(`/api/users/${person.id}/report`, { method: 'POST', body: { reason, name: person.name } });
-        showDialog('Report sent', 'Thank you. A moderator will review it.');
+        showDialog('Report sent', 'Thank you. A moderator will review it. Would you also like to block them so you don’t see their posts or messages?', [
+          { text: 'Not now' },
+          { text: 'Block them', primary: true, onPress: () => blockPerson(person) }
+        ]);
       } catch (e) {
         showDialog('Could not report', e.message);
       }
@@ -1133,9 +1149,9 @@ export default function App() {
     ]);
   };
 
-  const resolveUserReport = async (id, action) => {
+  const resolveUserReport = async (id, action, days) => {
     try {
-      await api(`/api/user-reports/${id}/resolve`, { method: 'POST', body: { action }, admin: adminKey });
+      await api(`/api/user-reports/${id}/resolve`, { method: 'POST', body: { action, days }, admin: adminKey });
       await refreshReports();
       loadPosts();
     } catch (e) {
@@ -1148,18 +1164,20 @@ export default function App() {
       const r = await api('/api/reports', { admin: adminKey });
       setAdminReports(r.reports);
       setAdminUserReports(r.user_reports || []);
+      setAdminSuspended(r.suspended || []);
     } catch (e) {
       setAdminReports(null);
       showDialog('Could not open moderation', e.message);
     }
   };
 
-  const resolveReport = async (id, action) => {
+  const resolveReport = async (id, action, days) => {
     try {
-      await api(`/api/reports/${id}/resolve`, { method: 'POST', body: { action }, admin: adminKey });
+      await api(`/api/reports/${id}/resolve`, { method: 'POST', body: { action, days }, admin: adminKey });
       const r = await api('/api/reports', { admin: adminKey });
       setAdminReports(r.reports);
       setAdminUserReports(r.user_reports || []);
+      setAdminSuspended(r.suspended || []);
       loadPosts();
     } catch (e) {
       showDialog('Could not update report', e.message);
@@ -1195,13 +1213,14 @@ export default function App() {
   };
 
   /* ── Moderator tools ── */
-  const lockModeration = () => { setAdminReports(null); setAdminUserReports([]); setAdminKey(''); };
+  const lockModeration = () => { setAdminReports(null); setAdminUserReports([]); setAdminSuspended([]); setAdminKey(''); };
 
   const refreshReports = async () => {
     try {
       const r = await api('/api/reports', { admin: adminKey });
       setAdminReports(r.reports);
       setAdminUserReports(r.user_reports || []);
+      setAdminSuspended(r.suspended || []);
     } catch (e) { /* ignore */ }
   };
 
@@ -1223,6 +1242,100 @@ export default function App() {
     ]);
   };
 
+  /* ── Safety: status, blocking, message requests ── */
+  const loadStatus = async () => {
+    try {
+      const r = await api('/api/me/status');
+      if (r.id) setMyId(r.id);
+      setSafety({
+        restricted: !!r.restricted, newMember: !!r.new_member, paused: !!r.paused_by_reports,
+        unlocksAt: r.unlocks_at || 0, blocked: r.blocked || [], requests: r.requests || 0
+      });
+    } catch (e) { /* offline */ }
+  };
+
+  const blockPerson = (person, after) => {
+    if (!person || !person.id || person.id === myId) return;
+    if (!requireServer()) return;
+    showDialog(`Block ${person.name}?`, 'You won’t see their posts, comments or messages, and they won’t be able to message you. You can unblock them any time in Profile.', [
+      { text: 'Cancel' },
+      {
+        text: 'Block', primary: true,
+        onPress: async () => {
+          try {
+            const r = await api(`/api/users/${person.id}/block`, { method: 'POST', body: { block: true } });
+            setSafety(x => ({ ...x, blocked: r.blocked }));
+            setBlockNames(n => ({ ...n, [person.id]: person.name }));
+            loadPosts(); loadInbox(); loadMembers();
+            if (after) after();
+          } catch (e) {
+            showDialog('Could not block', e.message);
+          }
+        }
+      }
+    ]);
+  };
+
+  const unblockPerson = async id => {
+    try {
+      const r = await api(`/api/users/${id}/block`, { method: 'POST', body: { block: false } });
+      setSafety(x => ({ ...x, blocked: r.blocked }));
+      loadPosts(); loadInbox(); loadMembers();
+    } catch (e) {
+      showDialog('Could not unblock', e.message);
+    }
+  };
+
+  const answerRequest = async (person, action, after) => {
+    try {
+      await api(`/api/dm/${person.id}/respond`, { method: 'POST', body: { action } });
+      setDmInfo(i => (i ? { ...i, status: action === 'accept' ? 'accepted' : 'ignored' } : i));
+      await loadInbox(); loadStatus();
+      if (after) after();
+    } catch (e) {
+      showDialog('Could not update request', e.message);
+    }
+  };
+
+  const hoursUntil = ts => Math.max(1, Math.ceil((ts - Date.now() / 1000) / 3600));
+  const explainRestriction = () => {
+    if (safety.paused) return 'Private messages are paused on your account while the moderators review reports.';
+    const h = hoursUntil(safety.unlocksAt);
+    return `Private messages unlock for new members after a short wait, about ${h > 48 ? Math.ceil(h / 24) + ' days' : h + ' hour' + (h === 1 ? '' : 's')}. Meanwhile you can join the chat rooms and post in the community.`;
+  };
+
+  // Moderator: pick how long to suspend someone
+  const askDuration = (name, onPick) => {
+    showDialog(`Suspend ${name}?`, 'Their posts, comments and messages will be removed and they won’t be able to post or message. New accounts from the same network will also face a longer wait.', [
+      { text: '24 hours', onPress: () => onPick(1) },
+      { text: '7 days', onPress: () => onPick(7) },
+      { text: '30 days', onPress: () => onPick(30) },
+      { text: 'Permanent', primary: true, onPress: () => onPick(0) },
+      { text: 'Cancel' }
+    ]);
+  };
+
+  const adminSuspendUser = (person, after) => {
+    askDuration(person.name, async days => {
+      try {
+        await api('/api/admin/suspend', { method: 'POST', admin: adminKey, body: { user_id: person.id, days, name: person.name } });
+        if (after) after();
+        refreshReports(); loadPosts();
+      } catch (e) {
+        showDialog('Could not suspend', e.message);
+      }
+    });
+  };
+
+  const unsuspendUser = async id => {
+    try {
+      await api('/api/admin/unsuspend', { method: 'POST', admin: adminKey, body: { user_id: id } });
+      refreshReports();
+    } catch (e) {
+      showDialog('Could not unsuspend', e.message);
+    }
+  };
+
   /* ── Private messages ── */
   const loadInbox = async () => {
     if (!API_URL) return;
@@ -1236,6 +1349,9 @@ export default function App() {
     }
     if (person.id === myId) { showDialog('That’s you', 'You can’t send a private message to yourself.'); return; }
     if (!requireServer()) return;
+    const existing = inbox.some(c => c.user_id === person.id || c.to_id === person.id);
+    if (safety.restricted && !existing) { showDialog('Private messages are locked for now', explainRestriction()); return; }
+    setDmInfo(null);
     setDmPeer({ id: person.id, name: person.name });
     setDmMessages([]);
     lastDmId.current = 0;
@@ -1251,6 +1367,7 @@ export default function App() {
       const r = await api(`/api/dm/${dmPeer.id}/messages`, { method: 'POST', body: { text, name: profileName, toName: dmPeer.name } });
       lastDmId.current = Math.max(lastDmId.current, r.message.id);
       setDmMessages(old => (old.some(m => m.id === r.message.id) ? old : [...old, r.message]));
+      setDmInfo(i => i || { status: 'pending', initiator: myId });
       loadInbox();
     } catch (e) {
       setDmDraft(text);
@@ -1705,6 +1822,17 @@ export default function App() {
       </Card>
 
       <Card>
+        <Text style={styles.sectionTitleFirst}>Blocked people</Text>
+        {safety.blocked.length === 0 && <Text style={styles.muted}>You haven’t blocked anyone. You can block someone from their profile, a chat or a post.</Text>}
+        {safety.blocked.map(id => (
+          <View key={id} style={[styles.row, { marginTop: 8 }]}>
+            <Text style={styles.body}>{blockNames[id] || 'Member'}</Text>
+            <Button small onPress={() => unblockPerson(id)}>Unblock</Button>
+          </View>
+        ))}
+      </Card>
+
+      <Card>
         <Text style={styles.sectionTitleFirst}>I’m learning</Text>
         <View style={styles.rowWrap}>
           <Button small active={mode === 'arabic'} onPress={() => { setMode('arabic'); setCourse(null); setProfileDialect('None'); }}>Arabic</Button>
@@ -1796,7 +1924,12 @@ export default function App() {
           {viewing.id ? (
             <>
               <Button active onPress={() => openDm({ id: viewing.id, name: viewing.name })}>✉ Send a private message</Button>
-              <Button small onPress={() => reportUser({ id: viewing.id, name: viewing.name })}>⚑ Report this user</Button>
+              <View style={styles.rowWrap}>
+                <Button small onPress={() => reportUser({ id: viewing.id, name: viewing.name })}>⚑ Report this user</Button>
+                {safety.blocked.includes(viewing.id)
+                  ? <Button small onPress={() => unblockPerson(viewing.id)}>Unblock</Button>
+                  : <Button small onPress={() => blockPerson({ id: viewing.id, name: viewing.name })}>🚫 Block</Button>}
+              </View>
             </>
           ) : <Text style={styles.tiny}>This is an example profile, so private messages aren’t available.</Text>}
         </Card>
@@ -1833,14 +1966,15 @@ export default function App() {
           {adminReports.length === 0 && <Card><Text style={styles.body}>There are no reported posts at the moment.</Text></Card>}
           {adminReports.map(r => (
             <Card key={r.id}>
-              <Text style={styles.postMeta}>Reported post · {r.user_name}</Text>
+              <Text style={styles.postMeta}>Reported post · {r.user_name}{r.auto_hidden ? ' · AUTO-HIDDEN (3+ reports)' : ''}</Text>
               <Text style={styles.body}>{r.text}</Text>
               <Text style={styles.tiny}>Reason: {r.reason}</Text>
               <Text style={styles.tiny}>Status: {r.status}</Text>
               {r.status === 'Under review' && (
                 <View style={styles.rowWrap}>
-                  <Button small active onPress={() => resolveReport(r.id, 'hide')}>Hide post</Button>
-                  <Button small onPress={() => resolveReport(r.id, 'dismiss')}>Dismiss</Button>
+                  <Button small active onPress={() => resolveReport(r.id, 'hide')}>Remove post</Button>
+                  <Button small onPress={() => resolveReport(r.id, 'dismiss')}>{r.auto_hidden ? 'Restore post' : 'Dismiss'}</Button>
+                  {!!r.user_id && <Button small onPress={() => askDuration(r.user_name, d => resolveReport(r.id, 'suspend', d))}>Suspend author</Button>}
                 </View>
               )}
             </Card>
@@ -1852,12 +1986,21 @@ export default function App() {
               <Text style={styles.postMeta}>Reported user · {r.reported_name}</Text>
               <Text style={styles.tiny}>Reason: {r.reason}</Text>
               <View style={styles.rowWrap}>
-                <Button small active onPress={() => resolveUserReport(r.id, 'suspend')}>Suspend user</Button>
+                <Button small active onPress={() => askDuration(r.reported_name, d => resolveUserReport(r.id, 'suspend', d))}>Suspend user</Button>
                 <Button small onPress={() => resolveUserReport(r.id, 'dismiss')}>Dismiss</Button>
               </View>
             </Card>
           ))}
-          <Text style={styles.tiny}>Handled reports disappear from this list. Suspending hides the user’s posts and stops them posting.</Text>
+          <Text style={styles.sectionTitle}>Suspended · {adminSuspended.length}</Text>
+          {adminSuspended.length === 0 && <Card><Text style={styles.body}>Nobody is suspended right now.</Text></Card>}
+          {adminSuspended.map(u => (
+            <Card key={u.user_id}>
+              <Text style={styles.postMeta}>{u.name || 'Member'}</Text>
+              <Text style={styles.tiny}>{u.until === 0 ? 'Permanent' : `Until ${new Date(u.until * 1000).toLocaleString()}`}</Text>
+              <Button small onPress={() => unsuspendUser(u.user_id)}>Unsuspend</Button>
+            </Card>
+          ))}
+          <Text style={styles.tiny}>Handled reports disappear from this list. Suspending removes the person’s posts, comments and messages and stops them posting. Posts reported by 3 established members are hidden automatically until you review them.</Text>
           <Button small onPress={lockModeration}>Lock</Button>
         </>
       )}
@@ -1943,9 +2086,16 @@ export default function App() {
                       <Text style={styles.reportText}>🗑 Delete my post</Text>
                     </TouchableOpacity>
                   ) : (
-                    <TouchableOpacity onPress={() => reportPost(p)}>
-                      <Text style={styles.reportText}>Report</Text>
-                    </TouchableOpacity>
+                    <View style={{ flexDirection: 'row' }}>
+                      <TouchableOpacity onPress={() => reportPost(p)}>
+                        <Text style={styles.reportText}>Report</Text>
+                      </TouchableOpacity>
+                      {!!p.authorId && (
+                        <TouchableOpacity onPress={() => blockPerson({ id: p.authorId, name: p.user })} style={{ marginLeft: 16 }}>
+                          <Text style={styles.reportText}>Block</Text>
+                        </TouchableOpacity>
+                      )}
+                    </View>
                   )}
                 </View>
                 {isAdmin && (
@@ -1961,6 +2111,11 @@ export default function App() {
                     {c.authorId && c.authorId === myId && (
                       <TouchableOpacity onPress={() => deleteOwn('comment', `/api/comments/${c.id}/delete`, () => setPosts(old => old.map(x => (x.id === p.id ? { ...x, comments: x.comments.filter(y => y.id !== c.id) } : x))))}>
                         <Text style={styles.reportText}>Delete my comment</Text>
+                      </TouchableOpacity>
+                    )}
+                    {!!c.authorId && c.authorId !== myId && (
+                      <TouchableOpacity onPress={() => blockPerson({ id: c.authorId, name: c.user })}>
+                        <Text style={styles.reportText}>Block {c.user}</Text>
                       </TouchableOpacity>
                     )}
                     {isAdmin && (
@@ -2021,7 +2176,7 @@ export default function App() {
           <Header title={room.name} sub={room.description} />
           {renderBanner()}
           {chatMessages.length === 0 && <Card><Text style={styles.body}>Welcome to the room. Start the conversation!</Text></Card>}
-          {chatMessages.map(m => (
+          {chatMessages.filter(m => !blockedIds.includes(m.user_id)).map(m => (
             <Card key={m.id}>
               <TouchableOpacity onPress={() => openProfile({ id: m.user_id, name: m.user_name }, 'Community')}>
                 <Text style={styles.commentUser}>{m.user_name}{m.user_id === myId ? ' (you)' : ''}</Text>
@@ -2032,10 +2187,27 @@ export default function App() {
                   <Text style={styles.reportText}>Delete my message</Text>
                 </TouchableOpacity>
               )}
+              {m.user_id !== myId && (
+                <View style={{ flexDirection: 'row' }}>
+                  <TouchableOpacity onPress={() => reportUser({ id: m.user_id, name: m.user_name })}>
+                    <Text style={styles.reportText}>⚑ Report</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity onPress={() => blockPerson({ id: m.user_id, name: m.user_name })} style={{ marginLeft: 16 }}>
+                    <Text style={styles.reportText}>🚫 Block</Text>
+                  </TouchableOpacity>
+                </View>
+              )}
               {isAdmin && (
-                <TouchableOpacity onPress={() => adminRemove('message', m.id, () => setChatMessages(old => old.filter(x => x.id !== m.id)))}>
-                  <Text style={styles.reportText}>Remove message</Text>
-                </TouchableOpacity>
+                <View style={{ flexDirection: 'row' }}>
+                  <TouchableOpacity onPress={() => adminRemove('message', m.id, () => setChatMessages(old => old.filter(x => x.id !== m.id)))}>
+                    <Text style={styles.reportText}>Remove message</Text>
+                  </TouchableOpacity>
+                  {m.user_id !== myId && (
+                    <TouchableOpacity onPress={() => adminSuspendUser({ id: m.user_id, name: m.user_name }, () => setChatMessages(old => old.filter(x => x.user_id !== m.user_id)))} style={{ marginLeft: 16 }}>
+                      <Text style={styles.reportText}>Suspend user</Text>
+                    </TouchableOpacity>
+                  )}
+                </View>
               )}
             </Card>
           ))}
@@ -2060,7 +2232,7 @@ export default function App() {
     const fits = (name, dialect) =>
       (exchangeFilter === 'All' || dialect === exchangeFilter) &&
       (name.toLowerCase().includes(q) || (dialect || '').toLowerCase().includes(q));
-    const real = members.filter(m => m.user_id !== myId && fits(m.name, m.dialect));
+    const real = members.filter(m => m.user_id !== myId && !blockedIds.includes(m.user_id) && fits(m.name, m.dialect));
     const samples = PEOPLE.filter(p => fits(p.name, p.dialect));
     return (
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
@@ -2112,35 +2284,70 @@ export default function App() {
     );
   };
 
-  const renderInbox = () => (
-    <>
-      <Text style={styles.sectionTitleFirst}>Private messages</Text>
-      <Text style={[styles.muted, { marginBottom: 12 }]}>One-to-one chats. To start one, open someone’s profile and tap Send a private message.</Text>
-      {inbox.length === 0 && <Card><Text style={styles.body}>No private messages yet.</Text></Card>}
-      {inbox.map(c => {
-        const mine = c.user_id === myId;
-        const other = { id: mine ? c.to_id : c.user_id, name: mine ? c.to_name : c.user_name };
-        const isNew = !mine && c.id > (dmSeen[c.convo_id] || 0);
-        return (
-          <View key={c.convo_id} style={styles.courseCard}>
-            <TouchableOpacity onPress={() => openDm(other)} activeOpacity={0.8}>
-              <View style={styles.courseTop}>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.cardTitle}>{other.name}{isNew ? '  •' : ''}</Text>
-                  <Text style={styles.muted} numberOfLines={1}>{mine ? 'You: ' : ''}{c.text}</Text>
+  const renderInbox = () => {
+    const other = c => { const mine = c.user_id === myId; return { id: mine ? c.to_id : c.user_id, name: mine ? c.to_name : c.user_name }; };
+    const requests = inbox.filter(c => c.status === 'pending' && c.initiator_id && c.initiator_id !== myId);
+    const chats = inbox.filter(c => !requests.includes(c));
+    return (
+      <>
+        <Text style={styles.sectionTitleFirst}>Private messages</Text>
+        <Text style={[styles.muted, { marginBottom: 12 }]}>One-to-one chats. To start one, open someone’s profile and tap Send a private message.</Text>
+        {safety.restricted && (
+          <Card>
+            <Text style={styles.eyebrow}>{safety.paused ? 'MESSAGES PAUSED' : 'NEW MEMBER'}</Text>
+            <Text style={styles.body}>{explainRestriction()}</Text>
+          </Card>
+        )}
+        {requests.length > 0 && (
+          <>
+            <Text style={styles.sectionTitle}>Message requests · {requests.length}</Text>
+            <Text style={[styles.tiny, { marginBottom: 8 }]}>People you haven’t chatted with yet. Nothing is shared with them until you accept.</Text>
+            {requests.map(c => {
+              const o = other(c);
+              return (
+                <Card key={c.convo_id}>
+                  <Text style={styles.cardTitle}>{o.name} wants to message you</Text>
+                  <Text style={styles.muted} numberOfLines={2}>{c.text}</Text>
+                  <View style={styles.rowWrap}>
+                    <Button small active onPress={() => answerRequest(o, 'accept', () => openDm(o))}>Accept</Button>
+                    <Button small onPress={() => answerRequest(o, 'ignore')}>Ignore</Button>
+                    <Button small onPress={() => blockPerson(o, () => loadInbox())}>🚫 Block</Button>
+                    <Button small onPress={() => reportUser(o)}>⚑ Report</Button>
+                  </View>
+                </Card>
+              );
+            })}
+          </>
+        )}
+        {requests.length > 0 && <Text style={styles.sectionTitle}>Chats</Text>}
+        {chats.length === 0 && <Card><Text style={styles.body}>No private messages yet.</Text></Card>}
+        {chats.map(c => {
+          const mine = c.user_id === myId;
+          const o = other(c);
+          const isNew = !mine && c.id > (dmSeen[c.convo_id] || 0);
+          const waiting = c.status === 'pending' && c.initiator_id === myId;
+          return (
+            <View key={c.convo_id} style={styles.courseCard}>
+              <TouchableOpacity onPress={() => openDm(o)} activeOpacity={0.8}>
+                <View style={styles.courseTop}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.cardTitle}>{o.name}{isNew ? '  •' : ''}</Text>
+                    <Text style={styles.muted} numberOfLines={1}>{mine ? 'You: ' : ''}{c.text}</Text>
+                    {waiting && <Text style={styles.tiny}>Request sent — waiting for them to accept</Text>}
+                  </View>
+                  <Text style={styles.arrow}>›</Text>
                 </View>
-                <Text style={styles.arrow}>›</Text>
-              </View>
-            </TouchableOpacity>
-            <TouchableOpacity onPress={() => clearChat(other)}>
-              <Text style={styles.reportText}>🗑 Delete chat</Text>
-            </TouchableOpacity>
-          </View>
-        );
-      })}
-      <Text style={styles.tiny}>Messages are stored on the app’s server so they can be delivered. Please don’t share passwords or private details.</Text>
-    </>
-  );
+              </TouchableOpacity>
+              <TouchableOpacity onPress={() => clearChat(o)}>
+                <Text style={styles.reportText}>🗑 Delete chat</Text>
+              </TouchableOpacity>
+            </View>
+          );
+        })}
+        <Text style={styles.tiny}>Messages are stored on the app’s server so they can be delivered. Please don’t share passwords or private details. If someone bothers you, use Block or Report on their profile or in the chat.</Text>
+      </>
+    );
+  };
 
   const renderDM = () => {
     if (!dmPeer) return renderCommunity();
@@ -2154,7 +2361,18 @@ export default function App() {
           <View style={styles.rowWrap}>
             <Button small onPress={() => clearChat(dmPeer, () => { setDmMessages([]); setCommunityView('Messages'); setTab('Community'); })}>🗑 Delete chat</Button>
             <Button small onPress={() => reportUser(dmPeer)}>⚑ Report user</Button>
+            <Button small onPress={() => blockPerson(dmPeer, () => { setDmMessages([]); setCommunityView('Messages'); setTab('Community'); })}>🚫 Block</Button>
           </View>
+          {dmInfo && dmInfo.status === 'pending' && dmInfo.initiator !== myId && (
+            <Card>
+              <Text style={styles.cardTitle}>{dmPeer.name} wants to message you</Text>
+              <Text style={styles.muted}>Accept to start chatting, or ignore if you don’t know them.</Text>
+              <View style={styles.rowWrap}>
+                <Button small active onPress={() => answerRequest(dmPeer, 'accept')}>Accept</Button>
+                <Button small onPress={() => answerRequest(dmPeer, 'ignore', () => { setCommunityView('Messages'); setTab('Community'); })}>Ignore</Button>
+              </View>
+            </Card>
+          )}
           {dmMessages.length === 0 && <Card><Text style={styles.body}>Say hello to {dmPeer.name}!</Text></Card>}
           {dmMessages.map(m => (
             <View key={m.id} style={m.user_id === myId ? styles.userBubble : styles.botBubble}>
@@ -2162,16 +2380,22 @@ export default function App() {
             </View>
           ))}
         </ScrollView>
-        <View style={styles.chatComposer}>
-          <TextInput
-            style={[styles.input, { flex: 1, marginBottom: 0 }]}
-            placeholder="Write a private message..." placeholderTextColor={MUTED} maxLength={300}
-            value={dmDraft} onChangeText={setDmDraft} onSubmitEditing={sendDm} returnKeyType="send"
-          />
-          <TouchableOpacity style={styles.sendButton} onPress={sendDm}>
-            <Text style={styles.sendButtonText}>Send</Text>
-          </TouchableOpacity>
-        </View>
+        {dmInfo && dmInfo.initiator === myId && (dmInfo.status === 'ignored' || (dmInfo.status === 'pending' && dmMessages.some(m => m.user_id === myId))) ? (
+          <View style={styles.chatComposer}>
+            <Text style={styles.tiny}>{dmInfo.status === 'ignored' ? 'This person isn’t accepting messages from you.' : 'Message request sent. You can send more once they accept.'}</Text>
+          </View>
+        ) : (
+          <View style={styles.chatComposer}>
+            <TextInput
+              style={[styles.input, { flex: 1, marginBottom: 0 }]}
+              placeholder="Write a private message..." placeholderTextColor={MUTED} maxLength={300}
+              value={dmDraft} onChangeText={setDmDraft} onSubmitEditing={sendDm} returnKeyType="send"
+            />
+            <TouchableOpacity style={styles.sendButton} onPress={sendDm}>
+              <Text style={styles.sendButtonText}>Send</Text>
+            </TouchableOpacity>
+          </View>
+        )}
       </KeyboardAvoidingView>
     );
   };
