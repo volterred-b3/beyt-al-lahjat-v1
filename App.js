@@ -224,6 +224,12 @@ const buildPlacement = name => {
   }).map(q => ({ ...q, rtlPhrase: !en }));
 };
 const NOT_SURE = 'I’m not sure';
+
+// Feedback survey
+const SURVEY_REWARD_XP = 50;
+const SURVEY_ROLES = [['learner', 'Learning Arabic or English'], ['heritage', 'Reconnecting with my heritage language'], ['native', 'Native speaker, happy to help others'], ['teacher', 'Teacher or tutor'], ['other', 'Something else']];
+const SURVEY_LIKES = [['lessons', 'Lessons'], ['voices', 'Voices & listening'], ['habit', 'Streaks & daily goal'], ['community', 'Community & chat'], ['exchange', 'Language exchange'], ['english', 'English courses']];
+const NEW_SURVEY = { rating: 0, nps: null, role: '', likes: [], missing: '', tester: false, contact: '' };
 const levelLabel = passed => passed <= 0 ? 'Beginner' : passed <= 2 ? 'Elementary' : passed <= 4 ? 'Intermediate' : 'Advanced';
 
 const START_POSTS = [
@@ -624,6 +630,11 @@ export default function App() {
   const [blockNames, setBlockNames] = useState({}); // id -> name, so you can unblock people later
   const [dmInfo, setDmInfo] = useState(null); // { status, initiator } for the open private chat
   const [adminSuspended, setAdminSuspended] = useState([]);
+  const [survey, setSurvey] = useState({ done: false, later: 0 }); // saved on this device
+  const [sv, setSv] = useState(NEW_SURVEY); // the form being filled in
+  const [svBusy, setSvBusy] = useState(false);
+  const [svThanks, setSvThanks] = useState(false);
+  const [adminSurvey, setAdminSurvey] = useState(null);
 
   // AI tutor
   const [tutorDialect, setTutorDialect] = useState('Egyptian Arabic');
@@ -753,6 +764,7 @@ export default function App() {
       if (saved.mode === 'english' || saved.mode === 'arabic') setMode(saved.mode);
       if (saved.levels) setLevels(saved.levels);
       if (saved.blockNames) setBlockNames(saved.blockNames);
+      if (saved.survey) setSurvey(saved.survey);
       if (typeof saved.bio === 'string') setBio(saved.bio);
       if (saved.profileDialect) setProfileDialect(saved.profileDialect);
       if (saved.dmSeen) setDmSeen(saved.dmSeen);
@@ -768,9 +780,9 @@ export default function App() {
   useEffect(() => {
     if (!hydrated) return;
     AsyncStorage.setItem(STORE_KEY, JSON.stringify({
-      userKey: keyRef.current, completed, bestScores, profileName, bio, profileDialect, dmSeen, autoVoice, habit, onboarded, mode, levels, blockNames
+      userKey: keyRef.current, completed, bestScores, profileName, bio, profileDialect, dmSeen, autoVoice, habit, onboarded, mode, levels, blockNames, survey
     })).catch(() => {});
-  }, [hydrated, completed, bestScores, profileName, bio, profileDialect, dmSeen, autoVoice, habit, onboarded, mode, levels, blockNames]);
+  }, [hydrated, completed, bestScores, profileName, bio, profileDialect, dmSeen, autoVoice, habit, onboarded, mode, levels, blockNames, survey]);
 
   /* ── Keep the feed fresh while it is on screen ── */
   const feedVisible = tab === 'Home' || tab === 'ProfileView' || (tab === 'Community' && communityView === 'Feed');
@@ -1165,6 +1177,7 @@ export default function App() {
       setAdminReports(r.reports);
       setAdminUserReports(r.user_reports || []);
       setAdminSuspended(r.suspended || []);
+      loadSurveyResults();
     } catch (e) {
       setAdminReports(null);
       showDialog('Could not open moderation', e.message);
@@ -1213,7 +1226,7 @@ export default function App() {
   };
 
   /* ── Moderator tools ── */
-  const lockModeration = () => { setAdminReports(null); setAdminUserReports([]); setAdminSuspended([]); setAdminKey(''); };
+  const lockModeration = () => { setAdminReports(null); setAdminUserReports([]); setAdminSuspended([]); setAdminSurvey(null); setAdminKey(''); };
 
   const refreshReports = async () => {
     try {
@@ -1240,6 +1253,60 @@ export default function App() {
         }
       }
     ]);
+  };
+
+  /* ── Survey ── */
+  const openSurvey = () => { setSvThanks(false); setTab('Survey'); };
+
+  const submitSurvey = async () => {
+    if (svBusy || !requireServer()) return;
+    if (!sv.rating || sv.nps === null || !sv.role) { showDialog('Almost there', 'Please answer the first three questions: your rating, how likely you are to recommend us, and which best describes you.'); return; }
+    if (sv.tester && !sv.contact.trim()) { showDialog('Add a contact', 'Add an email or social handle, or switch off the testers list.'); return; }
+    setSvBusy(true);
+    try {
+      const r = await api('/api/survey', {
+        method: 'POST',
+        body: {
+          rating: sv.rating, nps: sv.nps, role: sv.role, likes: sv.likes, missing: sv.missing,
+          tester: sv.tester, consent: sv.tester, contact: sv.contact.trim(), mode,
+          dialect: profileDialect === 'None' ? '' : profileDialect
+        }
+      });
+      if (!survey.done && r.first) { // reward once, whatever they answered
+        award(SURVEY_REWARD_XP);
+        const h = { ...habitRef.current, freezes: Math.min(2, habitRef.current.freezes + 1) };
+        habitRef.current = h;
+        setHabit(h);
+      }
+      setSurvey({ done: true, later: 0, tester: !!(sv.tester && sv.contact.trim()) });
+      setSvThanks(true);
+    } catch (e) {
+      showDialog('Could not send', e.message);
+    } finally {
+      setSvBusy(false);
+    }
+  };
+
+  const deleteSurveyData = () => {
+    showDialog('Remove my answers?', 'Your survey answers and any contact details will be deleted from the server. You’ll keep your reward.', [
+      { text: 'Cancel' },
+      {
+        text: 'Remove', primary: true,
+        onPress: async () => {
+          try {
+            await api('/api/survey/delete', { method: 'POST' });
+            setSurvey(x => ({ ...x, tester: false, removed: true }));
+            showDialog('Removed', 'Your answers and contact details have been deleted.');
+          } catch (e) {
+            showDialog('Could not remove', e.message);
+          }
+        }
+      }
+    ]);
+  };
+
+  const loadSurveyResults = async () => {
+    try { setAdminSurvey(await api('/api/admin/survey', { admin: adminKey })); } catch (e) { /* ignore */ }
   };
 
   /* ── Safety: status, blocking, message requests ── */
@@ -1494,6 +1561,17 @@ export default function App() {
           </View>
         </Card>
 
+        {!survey.done && Date.now() > (survey.later || 0) && (done >= 2 || habit.xp >= 30) && (
+          <Card style={styles.todayCard}>
+            <Text style={styles.eyebrow}>HELP SHAPE THE APP · 1 MINUTE</Text>
+            <Text style={styles.body}>Tell us what you think and earn <Text style={{ fontWeight: '800', color: Y }}>{SURVEY_REWARD_XP} XP</Text>, a free streak freeze and a Founding tester badge.</Text>
+            <View style={styles.rowWrap}>
+              <Button small active onPress={openSurvey}>Take the survey →</Button>
+              <Button small onPress={() => setSurvey(x => ({ ...x, later: Date.now() + 3 * 86400000 }))}>Maybe later</Button>
+            </View>
+          </Card>
+        )}
+
         <View style={[styles.row, { marginTop: 8, marginBottom: 8 }]}>
           <Text style={styles.sectionTitleFirst}>From the community</Text>
           <TouchableOpacity onPress={() => goTab('Community')}><Text style={styles.linkSmall}>See all ›</Text></TouchableOpacity>
@@ -1613,6 +1691,84 @@ export default function App() {
           <Button small disabled={lessonIndex === 0} onPress={() => changeLesson(lessonIndex - 1)}>‹ Previous</Button>
           <Button small disabled={lessonIndex === LESSONS_PER_COURSE - 1} onPress={() => changeLesson(lessonIndex + 1)}>Next lesson ›</Button>
         </View>
+      </ScrollView>
+    );
+  };
+
+  const renderSurvey = () => {
+    const back = (
+      <TouchableOpacity onPress={() => setTab('Home')}><Text style={styles.back}>‹ Back</Text></TouchableOpacity>
+    );
+    if (svThanks) {
+      return (
+        <ScrollView contentContainerStyle={styles.content}>
+          <Header title="Thank you! 🙏" sub="Your answers help decide what we build next." />
+          <View style={styles.hero}>
+            <Text style={styles.heroEyebrow}>YOUR REWARD</Text>
+            <Text style={styles.heroTitle}>+{SURVEY_REWARD_XP} XP · ❄ Streak freeze</Text>
+            <Text style={styles.heroText}>⭐ Founding tester badge added to your profile</Text>
+          </View>
+          {survey.tester && <Text style={styles.body}>We’ll be in touch about testing new features. You can remove your contact details any time in Profile.</Text>}
+          <Button active onPress={() => setTab('Home')}>Back to learning</Button>
+        </ScrollView>
+      );
+    }
+    const pick = (key, value) => setSv(x => ({ ...x, [key]: value }));
+    const toggleLike = k => setSv(x => ({ ...x, likes: x.likes.includes(k) ? x.likes.filter(y => y !== k) : [...x.likes, k] }));
+    return (
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        {back}
+        <Header title="Help shape the app" sub="One minute. Be honest, the reward is the same however you answer." />
+        <Card>
+          <Text style={styles.label}>1. Overall, how do you find Beyt Al-Lahjat? *</Text>
+          <View style={styles.rowWrap}>
+            {[1, 2, 3, 4, 5].map(n => <Button key={n} small active={sv.rating === n} onPress={() => pick('rating', n)}>{n}</Button>)}
+          </View>
+          <Text style={styles.tiny}>1 = not good · 5 = excellent</Text>
+
+          <Text style={styles.label}>2. How likely are you to recommend it to a friend? *</Text>
+          <View style={styles.rowWrap}>
+            {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => <Button key={n} small active={sv.nps === n} onPress={() => pick('nps', n)}>{n}</Button>)}
+          </View>
+          <Text style={styles.tiny}>0 = not at all · 10 = definitely</Text>
+
+          <Text style={styles.label}>3. Which best describes you? *</Text>
+          <View style={styles.rowWrap}>
+            {SURVEY_ROLES.map(([k, label]) => <Button key={k} small active={sv.role === k} onPress={() => pick('role', k)}>{label}</Button>)}
+          </View>
+
+          <Text style={styles.label}>4. What do you like most? (choose any)</Text>
+          <View style={styles.rowWrap}>
+            {SURVEY_LIKES.map(([k, label]) => <Button key={k} small active={sv.likes.includes(k)} onPress={() => toggleLike(k)}>{label}</Button>)}
+          </View>
+
+          <Text style={styles.label}>5. What’s one thing we should add or fix?</Text>
+          <TextInput
+            style={[styles.input, { height: 90, textAlignVertical: 'top' }]} multiline maxLength={500}
+            value={sv.missing} onChangeText={v => pick('missing', v)}
+            placeholder="Anything at all: features, bugs, dialects, expressions…" placeholderTextColor={MUTED}
+          />
+        </Card>
+
+        <Card>
+          <Text style={styles.sectionTitleFirst}>Join the Founding testers list? (optional)</Text>
+          <Text style={styles.body}>Get invited to try new features first and help shape the app.</Text>
+          <View style={styles.rowWrap}>
+            <Button small active={sv.tester} onPress={() => pick('tester', !sv.tester)}>{sv.tester ? '✓ Yes, contact me' : 'Yes, contact me'}</Button>
+          </View>
+          {sv.tester && (
+            <>
+              <TextInput
+                style={styles.input} value={sv.contact} onChangeText={v => pick('contact', v)}
+                autoCapitalize="none" autoCorrect={false} maxLength={100}
+                placeholder="Email or social handle" placeholderTextColor={MUTED}
+              />
+              <Text style={styles.tiny}>We’ll only use this to invite you to test features and ask for feedback. We’ll never sell or share it, and you can delete it any time in Profile.</Text>
+            </>
+          )}
+        </Card>
+        <Button active disabled={svBusy} onPress={submitSurvey}>{svBusy ? 'Sending…' : `Send and claim ${SURVEY_REWARD_XP} XP`}</Button>
+        <Text style={styles.tiny}>Your answers are stored with an anonymous app ID, not your name. Contact details, if you add them, are seen only by the app’s creator.</Text>
       </ScrollView>
     );
   };
@@ -1822,6 +1978,21 @@ export default function App() {
       </Card>
 
       <Card>
+        <Text style={styles.sectionTitleFirst}>Feedback</Text>
+        {survey.done ? (
+          <>
+            <Text style={styles.body}>⭐ Founding tester — thank you for helping shape the app.</Text>
+            {!survey.removed && <TouchableOpacity onPress={deleteSurveyData}><Text style={styles.reportText}>Remove my answers and contact details</Text></TouchableOpacity>}
+          </>
+        ) : (
+          <>
+            <Text style={styles.body}>A one-minute survey. You’ll earn {SURVEY_REWARD_XP} XP, a streak freeze and a Founding tester badge, however you answer.</Text>
+            <Button small active onPress={openSurvey}>Take the survey</Button>
+          </>
+        )}
+      </Card>
+
+      <Card>
         <Text style={styles.sectionTitleFirst}>Blocked people</Text>
         {safety.blocked.length === 0 && <Text style={styles.muted}>You haven’t blocked anyone. You can block someone from their profile, a chat or a post.</Text>}
         {safety.blocked.map(id => (
@@ -1869,6 +2040,9 @@ export default function App() {
               <Text style={[styles.badgeText, habit.best >= n && { color: BG }]}>{habit.best >= n ? '🏅' : '🔒'} {n}-day streak</Text>
             </View>
           ))}
+          <View style={[styles.badge, survey.done && styles.badgeOn]}>
+            <Text style={[styles.badgeText, survey.done && { color: BG }]}>{survey.done ? '⭐' : '🔒'} Founding tester</Text>
+          </View>
         </View>
       </Card>
 
@@ -1991,6 +2165,19 @@ export default function App() {
               </View>
             </Card>
           ))}
+          <Text style={styles.sectionTitle}>Survey results</Text>
+          {!adminSurvey ? <Card><Text style={styles.body}>Loading…</Text></Card> : (
+            <Card>
+              <Text style={styles.cardTitle}>{adminSurvey.count} responses · {adminSurvey.avg_rating}/5 · NPS {adminSurvey.nps}</Text>
+              <Text style={styles.tiny}>Who: {Object.entries(adminSurvey.roles || {}).map(([k, v]) => `${k} ${v}`).join(' · ') || '—'}</Text>
+              <Text style={styles.tiny}>Liked most: {Object.entries(adminSurvey.likes || {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(' · ') || '—'}</Text>
+              {(adminSurvey.comments || []).length > 0 && <Text style={styles.label}>What people want</Text>}
+              {(adminSurvey.comments || []).slice(0, 15).map((c, i) => <Text key={i} style={styles.body}>“{c.text}” <Text style={styles.tiny}>({c.rating}/5, {c.role})</Text></Text>)}
+              <Text style={styles.label}>Founding testers who opted in · {(adminSurvey.testers || []).length}</Text>
+              {(adminSurvey.testers || []).map((t, i) => <Text key={i} style={styles.body}>{t.name} · {t.contact}{t.dialect ? ` · ${t.dialect}` : ''}</Text>)}
+              <Button small onPress={loadSurveyResults}>Refresh</Button>
+            </Card>
+          )}
           <Text style={styles.sectionTitle}>Suspended · {adminSuspended.length}</Text>
           {adminSuspended.length === 0 && <Card><Text style={styles.body}>Nobody is suspended right now.</Text></Card>}
           {adminSuspended.map(u => (
@@ -2455,14 +2642,14 @@ export default function App() {
 
   /* ───────────── Screen routing ───────────── */
   const screens = {
-    Home: renderHome, Learn: renderLearn, Placement: renderPlacement, Lesson: renderLesson, Test: renderTest,
+    Home: renderHome, Survey: renderSurvey, Learn: renderLearn, Placement: renderPlacement, Lesson: renderLesson, Test: renderTest,
     Community: renderCommunity, Chat: renderChat, DM: renderDM, Tutor: renderTutor, Exchange: renderExchange,
     ProfileView: renderProfileView, Profile: renderProfile
   };
   const screen = hydrated ? (screens[tab] || renderHome)() : null;
 
   // Highlight the parent tab when inside a sub-screen
-  const activeTab = { Lesson: 'Learn', Test: 'Learn', Placement: 'Learn', Chat: 'Community', DM: 'Community', ProfileView: profileBack }[tab] || tab;
+  const activeTab = { Survey: 'Home', Lesson: 'Learn', Test: 'Learn', Placement: 'Learn', Chat: 'Community', DM: 'Community', ProfileView: profileBack }[tab] || tab;
 
   return (
     <SafeAreaView style={styles.safe}>
