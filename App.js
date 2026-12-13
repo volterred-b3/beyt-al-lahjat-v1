@@ -431,7 +431,18 @@ const WEEKDAY_LETTERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 const NEW_HABIT = { activity: {}, frozen: [], xp: 0, freezes: 1, awarded: 0, best: 0, goal: 20, potd: '' };
 const GOALS = [['Casual', 20], ['Regular', 40], ['Serious', 60]];
 const STREAK_BADGES = [3, 7, 14, 30];
-const XP_PER_LEVEL = 100;
+// Early levels come quickly, later ones take more: 30, 70, 120, 180, 250, 330, 420, 520 XP, then +100 per level
+const LEVEL_STEPS = [30, 40, 50, 60, 70, 80, 90, 100]; // XP each of the first levels costs
+const xpForLevel = n => {
+  let xp = 0;
+  for (let i = 1; i < n; i++) xp += LEVEL_STEPS[Math.min(i - 1, LEVEL_STEPS.length - 1)];
+  return xp;
+};
+const levelFromXp = xp => {
+  let n = 1;
+  while (xpForLevel(n + 1) <= xp) n++;
+  return n;
+};
 const PROFILE_FROM = 5; // profile customizing starts at this level
 
 /* Profile unlocks: earned by level (every 100 XP) or a milestone */
@@ -998,7 +1009,7 @@ export default function App() {
   const streak = streakOf(habit, today);
   const todayXp = habit.activity[today] || 0;
   const goalReached = todayXp >= habit.goal;
-  const level = Math.floor(habit.xp / XP_PER_LEVEL) + 1;
+  const level = levelFromXp(habit.xp);
   // Dialects you are learning: the one on your profile, plus any you have started (level test or a finished lesson)
   const learning = courseList.filter(c => c.name === profileDialect || !!levels[c.name] || c.lessons.some((_, i) => completed[`${c.name}-${i}`]));
   const potd = phraseOfDay(today, learning);
@@ -1667,7 +1678,7 @@ export default function App() {
     const next = { ...myStyle, ...patch };
     setMyStyle({ ...next, synced: false }); // the effect above sends it to the server
   };
-  const lockedItem = item => showDialog(`${item.icon || '🔒'} ${item.name}`, `Locked · ${unlockHint(item)}. You have ${habit.xp} XP (level ${level}); each level takes ${XP_PER_LEVEL} XP.`);
+  const lockedItem = item => showDialog(`${item.icon || '🔒'} ${item.name}`, `Locked · ${unlockHint(item)}. You have ${habit.xp} XP (level ${level}); ${xpForLevel(level + 1) - habit.xp} XP to the next level.`);
 
   const saveProfile = async () => {
     const nameError = validateName(profileName);
@@ -2569,7 +2580,7 @@ export default function App() {
         {(() => {
           const next = [...AVATARS, ...RINGS, ...BADGES.filter(b => b.level)].filter(x => x.level > level).sort((a, b) => a.level - b.level)[0];
           if (!next) return <Text style={styles.tiny}>You’ve unlocked every level reward. 🎉</Text>;
-          return <Text style={styles.tiny}>Next unlock: {next.icon} {next.name} at level {next.level} · {Math.max(0, (next.level - 1) * XP_PER_LEVEL - habit.xp)} XP to go</Text>;
+          return <Text style={styles.tiny}>Next unlock: {next.icon} {next.name} at level {next.level} · {Math.max(0, xpForLevel(next.level) - habit.xp)} XP to go</Text>;
         })()}
       </Card>
 
