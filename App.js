@@ -168,6 +168,195 @@ const COURSES = buildCourses(RAW, 'ar');
 const ENGLISH_COURSES = buildCourses(ENGLISH_RAW, 'en');
 const ALL_COURSES = [...COURSES, ...ENGLISH_COURSES];
 
+/* ───────────── Word bank (extra vocabulary per dialect) ─────────────
+   Each entry: [Arabic script, how to say it, meaning].  Groups follow the order the words were collected in. */
+const WORD_BANK = {
+  'Egyptian Arabic': [
+    { id: 'eg-everyday', title: 'Everyday words', words: [
+      ['هي سألتك', 'Hi sa’altak', 'She asked you'],
+      ['تعبيرات', 'Ta3birat', 'Expressions'],
+      ['تعبير', 'Ta3bir', 'Expression'],
+      ['بالفعل', 'Bilf3al', 'Already'],
+      ['طريقة تانية', 'Toria2 tania', 'Another way'],
+      ['سافرت', 'Saffrit', 'She traveled'],
+      ['خلاص', 'Khalas', 'Done / enough (also said at the end of a sentence)'],
+      ['أبداً', 'Abadan', 'Never'],
+      ['خالص', 'Khaalis', 'Never (too)'],
+      ['الجملتين', 'Il gumlideen', 'Two sentences'],
+      ['قبل كده', 'Abl keda', 'Before / ever'],
+      ['حفلة', 'Hafla', 'Party'],
+      ['السنة فاتت', 'Il sana fatit', 'Last year'],
+      ['مسؤولية', 'Musouliya', 'Responsibility'],
+      ['أنا مسؤول', 'Ana masoul', 'I’m responsible'],
+      ['ضمائر', 'Damayar', 'Pronouns'],
+      ['ضمير', 'Damir', 'Pronoun'],
+      ['لأ بس متخنقة مع عيلتي كلها', 'La bas metkhan2a ma3 3elty kolaha', 'I’m suffocating with all of my family problems'],
+      ['أسف جداً يا أخي، بظن إني هتأخر كتير، ممكن نتكلم في وقت تاني؟', 'Asif geddan ya akhi, bazan eni hatet’akhar kteer, momken netkalem fi wa’t tani?', 'I’m very sorry brother, I think I will be very late, can we talk some other time?'],
+      ['هاجي أجيب أختي من المدرسة', 'Hagī agbil okhtī men elmadrasa', 'I will pick up my sister from school']
+    ] },
+    { id: 'eg-day1', title: 'Day 1', words: [
+      ['بشجّع', 'Bashagga3', 'I support'],
+      ['وضع', 'Wad3', 'Situation'],
+      ['عموماً', '3amatan', 'Generally'],
+      ['مليان', 'Malyan', 'Full of'],
+      ['زهقان', 'Zaha2an', 'Bored'],
+      ['شبعان', 'Shab3an', 'Full (not hungry)'],
+      ['أولويات', 'Awlaweyat', 'Priorities'],
+      ['باحكيلك', 'Ba7kilak', 'I tell you'],
+      ['محل', 'Ma7al', 'Shop'],
+      ['محلات', 'Ma7allat', 'Shops'],
+      ['بتبيع', 'Betbee3', 'Sell'],
+      ['قصدك', 'Asdak', 'You mean'],
+      ['قصدي', 'Asdi', 'I mean'],
+      ['قصدها', 'Asdaha', 'She means'],
+      ['قصده', 'Asdou', 'He means']
+    ] },
+    { id: 'eg-day2', title: 'Day 2', words: [
+      ['هابعتلك', 'Hab3atlak', 'I’ll send you'],
+      ['هاعيد', 'Ha3eed', 'I will repeat'],
+      ['أنا متأكد', 'Ana mota2akid', 'I’m sure'],
+      ['غالباً', 'Ghaleban', 'Most likely'],
+      ['طبق', 'Taba2', 'Dish'],
+      ['أكلة', 'Akla', 'One food (a dish)'],
+      ['عجينة', '3ageena', 'Dough'],
+      ['مقلي', 'Ma2ly', 'Fried'],
+      ['نقليها', 'Ne2leeha', 'We fried it'],
+      ['أقلي', 'A2ly', 'I fry'],
+      ['بقلي', 'Ba2ly', 'I am frying'],
+      ['بسيط', 'Basit', 'Simple'],
+      ['نَفسك', 'Nafsak', 'Yourself'],
+      ['نِفسك', 'Nefsak', 'You wish'],
+      ['ناوي', 'Nawy', 'You have intention'],
+      ['فعل', 'Fe3l', 'Verb'],
+      ['بياع', 'Bayya3', 'Salesman'],
+      ['إعلان', 'E3lan', 'Advertisement'],
+      ['إعلانات', 'E3lanat', 'Advertisements'],
+      ['مجال', 'Magal', 'Field'],
+      ['إسكندرية', 'Eskendereyaa', 'Alexandria'],
+      ['مشهورين', 'Mashooreen', 'Famous (plural)'],
+      ['سياحة', 'Seya7a', 'Tourism'],
+      ['السنة دي', 'Sana di', 'This year'],
+      ['زيارة', 'Zayara', 'A visit'],
+      ['أعتقد', 'A3taqed', 'I think'],
+      ['يا إما', 'Ya2emma', 'Either'],
+      ['مقرفة', 'Mo2refa', 'Disgusting'],
+      ['سبانخ', 'Sabane5', 'Spinach']
+    ] },
+    { id: 'eg-day3', title: 'Day 3', words: [
+      ['هادوّر عليها', 'Hadawwar 3aleiha', 'I will find it'],
+      ['جات', 'Gat', 'Came'],
+      ['عجبك', '3agabak', 'Did you like it?'],
+      ['عجبني', '3agabny', 'I liked it'],
+      ['موزة', 'Mozza', 'Informal for a pretty girl'],
+      ['أهلك', 'Ahlak', 'Your parents'],
+      ['بالنسبة', 'Bennesba', 'Relative to…'],
+      ['نوع', 'No3', 'Type / genre'],
+      ['موضوع', 'Mawdou3', 'Topic'],
+      ['مواضيع', 'Mawadi3', 'Topics'],
+      ['زبالة', 'Zebala', 'Trash']
+    ] },
+    { id: 'eg-day4', title: 'Day 4', tip: 'To make a comparison, switch the adjective to the أَفْعَل pattern: سريع → أسرع (faster), واسع → أوسع (wider).', words: [
+      ['اختار', 'E5tar', 'To choose'],
+      ['هاشرحلك', 'Hashr7 lak', 'I will explain to you'],
+      ['مكسوف', 'Maksoof', 'Embarrassed'],
+      ['القصة', 'Il qessa', 'Story'],
+      ['ملكة', 'Maleka', 'Queen'],
+      ['بتاعة', 'Beta3et', 'Of'],
+      ['فات', 'Fat', 'Past'],
+      ['قطر', 'Atr', 'Train'],
+      ['بال', 'Bel', 'Using the'],
+      ['بالقطر', 'Bel atr', 'By train'],
+      ['قلم', 'Alam', 'Pen'],
+      ['أبويا شغله بيتغير كتير', 'Abuya shogul beyetghayar ketir', 'My dad’s job changed a lot'],
+      ['أخرج', 'A5rog', 'I go out'],
+      ['سريع', 'Sari3', 'Fast'],
+      ['أسرع', 'Asr3', 'Faster'],
+      ['تخين', 'Te5in', 'Fat'],
+      ['ألطف', 'Altaf', 'Cuter'],
+      ['لطيف', 'Latif', 'Cute'],
+      ['أجمل', 'Agmal', 'Cute'],
+      ['واسع', 'Wase3', 'Wide'],
+      ['أوسع', 'Aws3', 'Wider']
+    ] },
+    { id: 'eg-day5', title: 'Day 5', words: [
+      ['دقيقة', 'De2ee2a', 'Minute'],
+      ['حجزت', '7agast', 'Booked'],
+      ['تذكرة', 'Tezkara', 'Ticket'],
+      ['لأ لسه', 'La2 Lessah', 'Not yet'],
+      ['هو رد عليا', 'Howa radd 3alayya', 'He / it answered me'],
+      ['وريني', 'Warrini', 'Show me'],
+      ['عرض', '3ard', 'Width'],
+      ['كتفك', 'Ketafak', 'Your shoulders'],
+      ['يعتمد', 'Ya3temed', 'Depends'],
+      ['على حسب', '3ala 7asab', 'Depends'],
+      ['بطريقة رسمية', 'Bitori2a formal', 'In a formal way'],
+      ['متجوزين', 'Metgawezeen', 'Married']
+    ] },
+    { id: 'eg-day6', title: 'Day 6', words: [
+      ['صيف', 'Saif', 'Summer'],
+      ['شتا', 'Sheta', 'Winter'],
+      ['الجو', 'Il gaw', 'Weather'],
+      ['حر', '7arr', 'Hot'],
+      ['ممكن أتمشى', 'Mumkin atmasha', 'I can go for a walk'],
+      ['البحر', 'El ba7r', 'Sea'],
+      ['أركب', 'Arkab', 'Ride'],
+      ['شواطئ', 'Shawate2', 'Beaches'],
+      ['رملة', 'Ramla', 'Sand'],
+      ['حتة', '7etta', 'Piece of / place'],
+      ['تنزل', 'Tenzel', 'Go down'],
+      ['تنزل البحر', 'Tenzel el ba7r', 'Swim'],
+      ['شاطئ', 'Shate2', 'Beach'],
+      ['بيت عمتي', 'Beit 3amnety', 'My aunt’s house'],
+      ['رحنا', 'Ro7na', 'We went'],
+      ['ألفين', 'Alfein', '2000'],
+      ['فاكهة', 'Fak-ha', 'Fruit'],
+      ['بطيخ', 'Batee5', 'Watermelon'],
+      ['مانجا', 'Manga', 'Mango'],
+      ['عيّا', '3aya', 'Sickness'],
+      ['ماحدش', 'Mahadish', 'No one'],
+      ['بيعيّا', 'Beye3ya', 'To get sick'],
+      ['طويل', 'Tawil', 'Long'],
+      ['بتغرب', 'Betoghrob', 'Sunset'],
+      ['الشمس بتمشي', 'Il shams betemshy', 'The sun walks away'],
+      ['كنت نايم', 'Kont naym', 'I was asleep'],
+      ['هو مات', 'Howwa mat', 'He’s dead'],
+      ['بقالك كتير', 'Ba2alak ketir', 'You have been for a long time'],
+      ['مش بيبان', 'Mesh Beyban', 'It doesn’t show'],
+      ['عمري ما قريت', 'Omry ma areit', 'In my life, I’ve never read'],
+      ['مش محتاج', 'Mesh me7taag', 'I don’t need'],
+      ['عندك حق', '3andak 7a2', 'You’re right (you have a point)'],
+      ['مع مرور الوقت', 'Ma3 morour el wa2t', 'With the passing of time'],
+      ['شبه بعض', 'Shabah ba3d', 'Looks similar (together)'],
+      ['بيبعدوا', 'Beyeb3edo', 'Becomes further away'],
+      ['ساعات', 'Sa3t', 'Sometimes / hours']
+    ] },
+    { id: 'eg-more', title: 'More words and sentences', words: [
+      ['أنا عايز أجرب', 'Ana 3ayez agrub', 'I want to try'],
+      ['نظبط', 'Nezubat', 'We organise'],
+      ['فول سوداني', 'Ful shedany', 'Nuts (peanuts)'],
+      ['محار', 'Ma7arr', 'Oyster'],
+      ['قاعدة', 'Qada', 'Rule'],
+      ['الالتزام', 'Liltezaam', 'Discipline'],
+      ['الاستمرارية', 'Listimareya', 'Consistency'],
+      ['مشغول', 'Msh3’ol', 'Busy'],
+      ['متأخر', 'Met2a5ar', 'Late'],
+      ['لمدة', 'Li mud', 'For a period of time'],
+      ['لمدة سنة واحدة', 'Li mud sana wa7ida', 'For a year'],
+      ['أنا بموت', 'Ana bamoot', 'I’m dying'],
+      ['رفستني', 'Rafasitni', 'She kicked me'],
+      ['بخيل', 'Ba7eel', 'Stingy / difficult'],
+      ['بين الحياة والموت', 'W ba been il haya w moot', 'Between life and death'],
+      ['مش عارفة آخد قرار بسبب إني متوترة وبفكر في حاجات كتير', 'Mish 3rfa a5od karar bsebb eny nervous w bfker f 7agat kteer', 'I don’t know how to make a decision because I’m jittery and thinking about a lot of things'],
+      ['إنتي سمعتي الأغنية اللي حكيتلك عنها؟', 'Enti sme3ty el o8neya el 7aketlk 3anha?', 'Did you listen to the song I told you about?'],
+      ['لازم إنت تقوله بنفسك', 'Lazem enta betool Al nafsak', 'You should tell him yourself']
+    ] }
+  ]
+};
+const wordBankFor = name => (WORD_BANK[name] || []).map(g => ({
+  ...g,
+  words: g.words.map((w, i) => ({ id: `${g.id}-${i}`, ar: w[0], tr: w[1], en: w[2], long: w[0].length > 22 || w[2].length > 38 }))
+}));
+
 const LESSONS_PER_COURSE = 8;
 
 const DIALECT_NAMES = ALL_COURSES.map(c => c.name); // used by Community (shared by everyone)
@@ -911,7 +1100,7 @@ const LevelProgress = ({ before, after }) => {
   );
 };
 
-const CourseCard = ({ item, completed, best, speedBest, level, onOpen, onTest, onSpeed }) => {
+const CourseCard = ({ item, completed, best, speedBest, level, onOpen, onTest, onSpeed, onWords }) => {
   const count = item.lessons.filter((_, i) => completed[`${item.name}-${i}`]).length;
   return (
     <View style={styles.courseCard}>
@@ -931,6 +1120,9 @@ const CourseCard = ({ item, completed, best, speedBest, level, onOpen, onTest, o
         <TouchableOpacity onPress={onTest}><Text style={styles.testLinkText}>End-of-unit test →</Text></TouchableOpacity>
         <TouchableOpacity onPress={onSpeed}><Text style={styles.testLinkText}>⚡ Speed round{speedBest ? ` · best ${speedBest}` : ''}</Text></TouchableOpacity>
       </View>
+      {!!onWords && (
+        <TouchableOpacity onPress={onWords} style={{ marginTop: 10 }}><Text style={styles.testLinkText}>📚 Word bank · {item.wordCount} words →</Text></TouchableOpacity>
+      )}
     </View>
   );
 };
@@ -1124,6 +1316,8 @@ export default function App() {
   const [speed, setSpeed] = useState(null); // 60-second speed round
   const [speedBest, setSpeedBest] = useState({});
   const [hints, setHints] = useState({}); // one-time tips the person has dismissed
+  const [wb, setWb] = useState({ course: null, group: null, practice: null, search: '', msg: '' }); // word bank screen
+  const [wordsDone, setWordsDone] = useState({}); // word sets practised before
   const [installEvt, setInstallEvt] = useState(null); // the browser's "Install" prompt, when it offers one
   const [installed, setInstalled] = useState(false);
   const [notif, setNotif] = useState({ on: false, remind: true, dm: true, hour: 19 }); // notification choices for this device
@@ -1381,6 +1575,7 @@ export default function App() {
       if (saved.speedBest) setSpeedBest(saved.speedBest);
       if (saved.hints) setHints(saved.hints);
       if (saved.notif) setNotif(n => ({ ...n, ...saved.notif }));
+      if (saved.wordsDone) setWordsDone(saved.wordsDone);
       if (typeof saved.bio === 'string') setBio(saved.bio);
       if (saved.profileDialect) setProfileDialect(saved.profileDialect);
       if (saved.dmSeen) setDmSeen(saved.dmSeen);
@@ -1396,9 +1591,9 @@ export default function App() {
   useEffect(() => {
     if (!hydrated) return;
     AsyncStorage.setItem(STORE_KEY, JSON.stringify({
-      userKey: keyRef.current, completed, bestScores, profileName, bio, profileDialect, dmSeen, autoVoice, habit, onboarded, mode, levels, blockNames, survey, myStyle, seenLevel, speedBest, hints, notif
+      userKey: keyRef.current, completed, bestScores, profileName, bio, profileDialect, dmSeen, autoVoice, habit, onboarded, mode, levels, blockNames, survey, myStyle, seenLevel, speedBest, hints, notif, wordsDone
     })).catch(() => {});
-  }, [hydrated, completed, bestScores, profileName, bio, profileDialect, dmSeen, autoVoice, habit, onboarded, mode, levels, blockNames, survey, myStyle, seenLevel, speedBest, hints, notif]);
+  }, [hydrated, completed, bestScores, profileName, bio, profileDialect, dmSeen, autoVoice, habit, onboarded, mode, levels, blockNames, survey, myStyle, seenLevel, speedBest, hints, notif, wordsDone]);
 
   /* ── Level-up: tell people what they just unlocked (only when no other pop-up is open) ── */
   useEffect(() => {
@@ -2422,7 +2617,7 @@ export default function App() {
       </Card>
       <Text style={styles.sectionTitle}>{mode === 'english' ? 'English courses' : 'Available dialects'}</Text>
       {courseList.map(c => (
-        <CourseCard key={c.name} item={c} completed={completed} best={bestScores[c.name]} speedBest={speedBest[c.name]} level={levels[c.name] && levels[c.name].label} onOpen={() => startCourse(c.name)} onTest={() => startTest(c.name)} onSpeed={() => startSpeed(c.name)} />
+        <CourseCard key={c.name} item={{ ...c, wordCount: wordBankFor(c.name).reduce((n, g) => n + g.words.length, 0) }} completed={completed} best={bestScores[c.name]} speedBest={speedBest[c.name]} level={levels[c.name] && levels[c.name].label} onOpen={() => startCourse(c.name)} onTest={() => startTest(c.name)} onSpeed={() => startSpeed(c.name)} onWords={WORD_BANK[c.name] ? () => openWords(c.name) : null} />
       ))}
     </ScrollView>
   );
@@ -2853,6 +3048,88 @@ export default function App() {
           </Button>
         </Card>
         <Text style={styles.tiny}>The test covers the main expressions, meanings and replies from all eight lessons.</Text>
+      </ScrollView>
+    );
+  };
+
+  /* ── Word bank ── */
+  const openWords = (name) => { setWb({ course: name, group: null, practice: null, search: '', msg: '' }); setTab('Words'); };
+  const startWordPractice = (group) => {
+    const usable = group.words.filter(w => !w.long);
+    const seenAr = new Set(), seenEn = new Set();
+    const pairs = [];
+    shuffle(usable).forEach(w => {
+      if (pairs.length >= 4 || seenAr.has(w.ar) || seenEn.has(w.en)) return;
+      seenAr.add(w.ar); seenEn.add(w.en);
+      pairs.push({ id: `w${pairs.length}`, left: w.ar, right: w.en });
+    });
+    if (pairs.length < 2) return;
+    setWb(x => ({ ...x, practice: { groupId: group.id, round: Date.now(), pairs }, msg: '' }));
+  };
+  const finishWordPractice = (mistakes) => {
+    const gid = wb.practice.groupId;
+    const first = !wordsDone[gid];
+    const r = award(first ? 5 : 1);
+    if (first) setWordsDone(d => ({ ...d, [gid]: true }));
+    setWb(x => ({ ...x, practice: null, msg: `✨ +${r.xp} XP${mistakes === 0 ? ' · no mistakes!' : ''}` }));
+    setTimeout(() => setWb(x => ({ ...x, msg: '' })), 2500);
+  };
+  const renderWords = () => {
+    const groups = wordBankFor(wb.course);
+    const course = ALL_COURSES.find(x => x.name === wb.course);
+    const group = groups.find(g => g.id === wb.group);
+    const q = wb.search.trim().toLowerCase();
+    const Row = ({ w }) => (
+      <View style={styles.wordRow}>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.wordAr}>{w.ar}</Text>
+          <Text style={styles.wordTr}>{w.tr}</Text>
+          <Text style={styles.wordEn}>{w.en}</Text>
+        </View>
+        <Button small onPress={() => say(w.ar, wb.course)}>🔊</Button>
+      </View>
+    );
+    if (wb.practice && group) {
+      return (
+        <ScrollView contentContainerStyle={styles.content}>
+          <TouchableOpacity onPress={() => setWb(x => ({ ...x, practice: null }))}><Text style={styles.back}>‹ Leave practice</Text></TouchableOpacity>
+          <Header title={group.title} sub="Match the words" />
+          <Card><MatchStep key={wb.practice.round} step={{ pairs: wb.practice.pairs }} onSay={(t, slow, quiet) => say(t, wb.course, slow, quiet)} onDone={finishWordPractice} /></Card>
+        </ScrollView>
+      );
+    }
+    if (group) {
+      const canPlay = group.words.filter(w => !w.long).length >= 2;
+      return (
+        <ScrollView contentContainerStyle={styles.content}>
+          <TouchableOpacity onPress={() => setWb(x => ({ ...x, group: null, msg: '' }))}><Text style={styles.back}>‹ All word sets</Text></TouchableOpacity>
+          <Header title={group.title} sub={`${group.words.length} words`} />
+          {!!wb.msg && <View style={styles.xpToast}><Text style={styles.xpToastText}>{wb.msg}</Text></View>}
+          {!!group.tip && <Card><Text style={styles.eyebrow}>TIP</Text><Text style={styles.body}>{group.tip}</Text></Card>}
+          {canPlay && <Button active onPress={() => startWordPractice(group)}>🧩 Practise 4 words · {wordsDone[group.id] ? '+1 XP' : '+5 XP'}</Button>}
+          <Card>{group.words.map(w => <Row key={w.id} w={w} />)}</Card>
+        </ScrollView>
+      );
+    }
+    const hits = q ? groups.flatMap(g => g.words.filter(w => (w.tr + ' ' + w.en + ' ' + w.ar).toLowerCase().includes(q)).map(w => ({ ...w, g: g.title }))) : [];
+    return (
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <TouchableOpacity onPress={() => setTab('Learn')}><Text style={styles.back}>‹ Back to dialects</Text></TouchableOpacity>
+        <Header title={`${course ? course.flag + ' ' : ''}Word bank`} sub={`${wb.course} · extra vocabulary`} />
+        <TextInput style={styles.input} placeholder="Search words…" placeholderTextColor={MUTED} value={wb.search} onChangeText={v => setWb(x => ({ ...x, search: v }))} />
+        {q ? (
+          hits.length ? <Card>{hits.slice(0, 40).map(w => <Row key={w.id} w={w} />)}</Card> : <Text style={styles.muted}>No words match “{wb.search}”.</Text>
+        ) : groups.map(g => (
+          <TouchableOpacity key={g.id} activeOpacity={0.8} onPress={() => setWb(x => ({ ...x, group: g.id, msg: '' }))} style={styles.courseCard}>
+            <View style={styles.courseTop}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.cardTitle}>{g.title}{wordsDone[g.id] ? '  ✓' : ''}</Text>
+                <Text style={styles.muted}>{g.words.length} words</Text>
+              </View>
+              <Text style={styles.arrow}>›</Text>
+            </View>
+          </TouchableOpacity>
+        ))}
       </ScrollView>
     );
   };
@@ -3700,12 +3977,12 @@ export default function App() {
   const screens = {
     Home: renderHome, Survey: renderSurvey, Learn: renderLearn, Placement: renderPlacement, Lesson: renderLesson, Practice: renderPractice, Speed: renderSpeed, Test: renderTest,
     Community: renderCommunity, Chat: renderChat, DM: renderDM, Tutor: renderTutor, Exchange: renderExchange,
-    ProfileView: renderProfileView, Profile: renderProfile, Privacy: renderPrivacy
+    ProfileView: renderProfileView, Profile: renderProfile, Privacy: renderPrivacy, Words: renderWords
   };
   const screen = hydrated ? (screens[tab] || renderHome)() : null;
 
   // Highlight the parent tab when inside a sub-screen
-  const activeTab = { Survey: 'Home', Lesson: 'Learn', Practice: 'Learn', Speed: 'Learn', Test: 'Learn', Placement: 'Learn', Chat: 'Community', DM: 'Community', Privacy: 'Profile', ProfileView: profileBack }[tab] || tab;
+  const activeTab = { Survey: 'Home', Lesson: 'Learn', Practice: 'Learn', Speed: 'Learn', Test: 'Learn', Placement: 'Learn', Chat: 'Community', DM: 'Community', Privacy: 'Profile', Words: 'Learn', ProfileView: profileBack }[tab] || tab;
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -3743,6 +4020,10 @@ const styles = StyleSheet.create({
   brand: { fontSize: 20, fontWeight: '900', letterSpacing: 1.5, color: WHITE },
   topSub: { fontSize: 9, color: MUTED, letterSpacing: 2, marginTop: 4 },
   content: { padding: 18, paddingBottom: 35 },
+  wordRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: '#2a2a2a' },
+  wordAr: { fontSize: 20, color: WHITE, fontWeight: '700', textAlign: 'left' },
+  wordTr: { fontSize: 13, color: Y, marginTop: 2 },
+  wordEn: { fontSize: 13, color: MUTED, marginTop: 2 },
   xpToast: { alignSelf: 'center', marginTop: 10, backgroundColor: Y, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 6 },
   xpToastText: { color: BG, fontWeight: '900', fontSize: 15 },
   stickyBar: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 18, paddingTop: 8, paddingBottom: 8, backgroundColor: BG, borderTopWidth: 1, borderTopColor: '#2a2a2a' },
