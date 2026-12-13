@@ -759,6 +759,60 @@ const BuildStep = ({ step, rtl, onSay, onDone }) => {
   );
 };
 
+/* Animated "how close am I to the next level" bar shown after a lesson or speed round */
+const LevelProgress = ({ before, after }) => {
+  const lvBefore = levelFromXp(before);
+  const lvAfter = levelFromXp(after);
+  const frac = (xp, lv) => Math.max(0, Math.min(1, (xp - xpForLevel(lv)) / (xpForLevel(lv + 1) - xpForLevel(lv))));
+  const anim = useRef(new Animated.Value(frac(before, lvBefore))).current;
+  const [shown, setShown] = useState(lvBefore);
+  useEffect(() => {
+    const t = setTimeout(() => {
+      const fill = (to, cb) => Animated.timing(anim, { toValue: to, duration: 800, useNativeDriver: false }).start(cb);
+      if (lvAfter > lvBefore) {
+        fill(1, () => { setShown(lvAfter); anim.setValue(0); fill(frac(after, lvAfter)); });
+      } else {
+        fill(frac(after, lvAfter));
+      }
+    }, 450);
+    return () => clearTimeout(t);
+  }, []);
+  const width = anim.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] });
+  const need = xpForLevel(lvAfter + 1) - xpForLevel(lvAfter);
+  const have = after - xpForLevel(lvAfter);
+  const toGo = xpForLevel(lvAfter + 1) - after;
+  const nx = nextUnlockAfter(lvAfter);
+  const rewards = nx ? [...AVATARS, ...RINGS, ...BADGES.filter(b => b.level)].filter(x => x.level === nx.level) : [];
+  const gotNow = lvAfter > lvBefore ? [...AVATARS, ...RINGS, ...BADGES.filter(b => b.level)].filter(x => x.level > lvBefore && x.level <= lvAfter) : [];
+  const close = toGo <= Math.max(10, Math.round(need * 0.25));
+  return (
+    <Card>
+      <Text style={styles.eyebrow}>LEVEL PROGRESS</Text>
+      {lvAfter > lvBefore && (
+        <View style={styles.levelUpBanner}>
+          <Text style={styles.levelUpText}>🎉 Level up! You reached level {lvAfter}</Text>
+          {gotNow.length > 0 && <Text style={styles.levelUpSub}>Unlocked: {gotNow.map(x => `${x.icon} ${x.name}`).join(' · ')}</Text>}
+        </View>
+      )}
+      <View style={[styles.row, { marginBottom: 6 }]}>
+        <Text style={styles.cardTitle}>Level {shown}</Text>
+        <Text style={styles.muted}>Level {shown + 1}</Text>
+      </View>
+      <View style={styles.levelTrack}><Animated.View style={[styles.levelFill, { width }]} /></View>
+      <Text style={[styles.tiny, { marginTop: 6 }]}>{have} / {need} XP · {toGo} XP to level {lvAfter + 1}</Text>
+      {close && <Text style={styles.closeText}>🔥 So close! Just {toGo} XP to go.</Text>}
+      {nx ? (
+        <View style={styles.rewardBox}>
+          <Text style={styles.rewardTitle}>{nx.level === lvAfter + 1 ? 'Next level unlocks' : `Next reward · level ${nx.level} (${xpForLevel(nx.level) - after} XP away)`}</Text>
+          <Text style={styles.rewardList}>{rewards.map(x => `${x.icon} ${x.name}`).join('   ')}</Text>
+        </View>
+      ) : (
+        <Text style={styles.tiny}>You’ve unlocked every level reward. 🎉</Text>
+      )}
+    </Card>
+  );
+};
+
 const CourseCard = ({ item, completed, best, speedBest, level, onOpen, onTest, onSpeed }) => {
   const count = item.lessons.filter((_, i) => completed[`${item.name}-${i}`]).length;
   return (
@@ -1144,7 +1198,7 @@ export default function App() {
   useEffect(() => {
     if (!hydrated) return;
     if (seenLevel === null) { setSeenLevel(level); return; } // first run of this feature: no pop-up for past levels
-    if (level <= seenLevel || dialog) return;
+    if (level <= seenLevel || dialog || tab === 'Practice' || tab === 'Speed') return; // wait until the results screen is closed
     const fresh = [...AVATARS, ...RINGS, ...BADGES.filter(b => b.level)].filter(x => x.level > seenLevel && x.level <= level);
     setSeenLevel(level);
     const nx = nextUnlockAfter(level);
@@ -1156,7 +1210,7 @@ export default function App() {
       { text: 'Later' },
       { text: level < PROFILE_FROM ? 'Preview it' : 'Customize', primary: true, onPress: () => setTab('Profile') }
     ]);
-  }, [hydrated, level, seenLevel, dialog]);
+  }, [hydrated, level, seenLevel, dialog, tab]);
 
   /* ── Share your look with others once the server knows you ── */
   useEffect(() => {
@@ -1391,8 +1445,9 @@ export default function App() {
     const key = `${f.course}-${f.idx}`;
     const wasNew = !completed[key];
     setCompleted(p => ({ ...p, [key]: true }));
+    const before = habitRef.current.xp;
     const reward = award((wasNew ? 10 : 3) + (mistakes === 0 ? 5 : 0));
-    setFlow({ ...f, mistakes, summary: { reward, perfect: mistakes === 0, last: f.idx >= LESSONS_PER_COURSE - 1, wasNew } });
+    setFlow({ ...f, mistakes, summary: { reward, before, after: before + reward.xp, perfect: mistakes === 0, last: f.idx >= LESSONS_PER_COURSE - 1, wasNew } });
   };
 
   const flowNext = m => {
@@ -1472,10 +1527,11 @@ export default function App() {
     if (speedPaid.current || !speed) return;
     speedPaid.current = true;
     const xp = Math.min(20, 3 + Math.floor(speed.score / 3));
+    const before = habitRef.current.xp;
     const reward = award(xp);
     const prev = speedBest[speed.course] || 0;
     if (speed.score > prev) setSpeedBest(b => ({ ...b, [speed.course]: speed.score }));
-    setSpeed(sp => ({ ...sp, over: true, picked: null, reward, isBest: sp.score > prev }));
+    setSpeed(sp => ({ ...sp, over: true, picked: null, reward, before, after: before + reward.xp, isBest: sp.score > prev }));
   };
 
   useEffect(() => {
@@ -2200,6 +2256,7 @@ export default function App() {
             </Text>
             <Text style={[styles.body, { color: BG, fontWeight: '900' }]}>{rewardText(sm.reward)}{sm.perfect ? ' (includes +5 for no mistakes)' : ''}</Text>
           </View>
+          <LevelProgress key={`${flow.course}-${flow.idx}-${sm.before}`} before={sm.before} after={sm.after} />
           {sm.last
             ? <Button active onPress={() => { setFlow(null); setCourse(null); setTab('Learn'); }}>Back to courses</Button>
             : <Button active onPress={() => { const n = flow.idx + 1; setFlow(null); setCourse(flow.course); setLessonIndex(n); setSelected(null); setTab('Lesson'); }}>Next lesson ›</Button>}
@@ -2246,6 +2303,7 @@ export default function App() {
             <Text style={styles.heroText}>{speed.right} right · {speed.wrong} wrong · best combo {speed.bestCombo}{speed.isBest ? ' · 🏆 New personal best!' : ''}</Text>
             {!!speed.reward && <Text style={[styles.body, { color: BG, fontWeight: '900' }]}>{rewardText(speed.reward)}</Text>}
           </View>
+          {speed.after != null && <LevelProgress key={`speed-${speed.before}`} before={speed.before} after={speed.after} />}
           <Button active onPress={() => startSpeed(speed.course)}>Play again</Button>
           <Button onPress={() => shareResult(speed.course, `⚡ Scored ${speed.score} in the 60-second speed round`)}>📣 Share my score</Button>
           <Button onPress={() => setTab('Learn')}>Back to courses</Button>
@@ -3420,6 +3478,15 @@ const styles = StyleSheet.create({
   buildBad: { borderColor: '#FF3030', backgroundColor: '#3D1010' },
   buildBank: { flexWrap: 'wrap', justifyContent: 'center', marginBottom: 8 },
   rtlText: { writingDirection: 'rtl', textAlign: 'right', fontSize: 17 },
+  levelTrack: { height: 16, borderRadius: 8, backgroundColor: '#2A2A2A', overflow: 'hidden', borderWidth: 1, borderColor: '#444' },
+  levelFill: { height: '100%', backgroundColor: Y, borderRadius: 8 },
+  levelUpBanner: { backgroundColor: Y, borderRadius: 12, padding: 12, marginBottom: 12 },
+  levelUpText: { color: BG, fontSize: 16, fontWeight: '900', textAlign: 'center' },
+  levelUpSub: { color: BG, fontSize: 13, fontWeight: '700', textAlign: 'center', marginTop: 4 },
+  closeText: { color: Y, fontWeight: '900', fontSize: 14, marginTop: 6 },
+  rewardBox: { marginTop: 12, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: '#444', backgroundColor: '#202020' },
+  rewardTitle: { color: MUTED, fontSize: 12, fontWeight: '800', letterSpacing: 0.5, marginBottom: 4 },
+  rewardList: { color: WHITE, fontSize: 15, fontWeight: '800' },
   completeButton: { backgroundColor: '#353535', padding: 15, borderRadius: 10, alignItems: 'center', marginTop: 16 },
   completeButtonActive: { backgroundColor: Y },
   completeButtonText: { color: WHITE, fontWeight: '900', fontSize: 14 },
