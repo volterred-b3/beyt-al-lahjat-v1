@@ -302,6 +302,7 @@ function setupPwa() {
       st.textContent = 'input,textarea,select{font-size:16px !important}';
       document.head.appendChild(st);
     }
+    ['touchend', 'click'].forEach(ev => document.addEventListener(ev, unlockVoice, { once: true, passive: true }));
     add('link', { rel: 'manifest', href: '/manifest.json' });
     // The icon is built into the app, so the home-screen picture works even if the public folder isn't served
     add('link', { rel: 'apple-touch-icon', href: APPLE_ICON });
@@ -388,6 +389,17 @@ const pickVoice = (voices, wanted) => {
   return null;
 };
 
+// iPhone only lets a page speak after a real tap. Say a silent word on the very first tap so later automatic voices work too.
+let voiceUnlocked = false;
+const unlockVoice = () => {
+  if (voiceUnlocked || !hasWebSpeech()) return;
+  voiceUnlocked = true;
+  try {
+    const u = new SpeechSynthesisUtterance(' ');
+    u.volume = 0;
+    window.speechSynthesis.speak(u);
+  } catch (e) { /* fine */ }
+};
 const speakWeb = async (text, dialect, slow, queue) => {
   const synth = window.speechSynthesis;
   const wanted = VOICE_LOCALES[dialect] || ['ar'];
@@ -397,7 +409,7 @@ const speakWeb = async (text, dialect, slow, queue) => {
   try {
     if (!queue) {
       synth.cancel();
-      await new Promise(r => setTimeout(r, 90));
+      if (isAndroidWeb()) await new Promise(r => setTimeout(r, 90)); // only Android needs the pause; iPhone loses the tap if we wait
     }
     const u = new SpeechSynthesisUtterance(text);
     u.lang = voice ? (voice.lang || voice.language) : wanted[0];
@@ -410,6 +422,7 @@ const speakWeb = async (text, dialect, slow, queue) => {
       const done = r => { if (!settled) { settled = true; resolve(r); } };
       u.onstart = () => done('ok');
       u.onerror = e => done(e && (e.error === 'interrupted' || e.error === 'canceled') ? 'ok' : 'error');
+      try { if (synth.paused) synth.resume(); } catch (e) { /* ignore */ }
       synth.speak(u);
       if (queue) done('ok');
       else setTimeout(() => done('ok'), 4000); // some phones are slow to start the first time
@@ -2043,7 +2056,7 @@ export default function App() {
     const r = await voiceReport();
     if (!r.supported) { showDialog('Voices not supported here', 'This browser can’t read text aloud. Try Chrome or Safari.'); return; }
     showDialog('Voice check',
-      `Voices found: ${r.total}\nArabic voices: ${r.arabic.length ? r.arabic.join(', ') : 'none'}` +
+      `Opened as: ${isStandalone() ? 'installed app' : 'browser tab'}\nVoices found: ${r.total}\nArabic voices: ${r.arabic.length ? r.arabic.join(', ') : 'none'}` +
       (r.arabic.length ? '' : isAndroidWeb()
         ? '\n\nOn Android: Settings › System › Languages & input › Text-to-speech output › Google (⚙) › Install voice data › Arabic. Then reload this page.'
         : '\n\nAdd an Arabic voice in your device’s text-to-speech settings, then reload this page.'),
