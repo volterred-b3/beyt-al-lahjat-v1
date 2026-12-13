@@ -2,6 +2,7 @@
   "license": "0BSD",
   "main": "index.js",
   "scripts": {
+        "postinstall": "node -e \"const fs=require('fs');fs.mkdirSync('public',{recursive:true});['_headers','apple-touch-icon.png','logo192.png','logo512.png','manifest.json','maskable512.png','sw.js'].forEach(f=>fs.existsSync(f)&&fs.copyFileSync(f,'public/'+f))\"",
     "start": "expo start",
     "android": "expo start --android",
     "ios": "expo start --ios",
