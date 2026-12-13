@@ -478,6 +478,7 @@ const BADGE_MAP = Object.fromEntries(BADGES.map(b => [b.id, b]));
 const RING_MAP = Object.fromEntries(RINGS.map(r => [r.id, r]));
 const unlockedBy = (item, st) => (item.tester ? !!st.tester : item.streak ? st.best >= item.streak : st.level >= item.level);
 const unlockHint = item => (item.tester ? 'Take the survey' : item.streak ? `${item.streak}-day streak` : `Level ${item.level}`);
+const nextUnlockAfter = lvl => [...AVATARS, ...RINGS, ...BADGES.filter(b => b.level)].filter(x => x.level > lvl).sort((a, b) => a.level - b.level)[0];
 // "🐪 Sam 🗣️": avatar before the name, badge after it (anything that isn't a known id is ignored)
 const deco = (name, s) => {
   const a = s && AVATAR_MAP[s.avatar];
@@ -970,6 +971,8 @@ export default function App() {
   const [flow, setFlow] = useState(null); // lesson practice in progress: { course, idx, steps, step, mistakes, summary }
   const [speed, setSpeed] = useState(null); // 60-second speed round
   const [speedBest, setSpeedBest] = useState({});
+  const [hints, setHints] = useState({}); // one-time tips the person has dismissed
+  const [preview, setPreview] = useState(null); // trying on a locked look (only visible to you)
   const speedPaid = useRef(false);
   const [myStyle, setMyStyle] = useState({ avatar: '', ring: '', badge: '', synced: false }); // avatar, ring colour and badge you picked
   const [seenLevel, setSeenLevel] = useState(null); // last level we showed the unlock pop-up for
@@ -1117,6 +1120,7 @@ export default function App() {
       if (saved.myStyle) setMyStyle(x => ({ ...x, ...saved.myStyle }));
       if (typeof saved.seenLevel === 'number') setSeenLevel(saved.seenLevel);
       if (saved.speedBest) setSpeedBest(saved.speedBest);
+      if (saved.hints) setHints(saved.hints);
       if (typeof saved.bio === 'string') setBio(saved.bio);
       if (saved.profileDialect) setProfileDialect(saved.profileDialect);
       if (saved.dmSeen) setDmSeen(saved.dmSeen);
@@ -1132,9 +1136,9 @@ export default function App() {
   useEffect(() => {
     if (!hydrated) return;
     AsyncStorage.setItem(STORE_KEY, JSON.stringify({
-      userKey: keyRef.current, completed, bestScores, profileName, bio, profileDialect, dmSeen, autoVoice, habit, onboarded, mode, levels, blockNames, survey, myStyle, seenLevel, speedBest
+      userKey: keyRef.current, completed, bestScores, profileName, bio, profileDialect, dmSeen, autoVoice, habit, onboarded, mode, levels, blockNames, survey, myStyle, seenLevel, speedBest, hints
     })).catch(() => {});
-  }, [hydrated, completed, bestScores, profileName, bio, profileDialect, dmSeen, autoVoice, habit, onboarded, mode, levels, blockNames, survey, myStyle, seenLevel, speedBest]);
+  }, [hydrated, completed, bestScores, profileName, bio, profileDialect, dmSeen, autoVoice, habit, onboarded, mode, levels, blockNames, survey, myStyle, seenLevel, speedBest, hints]);
 
   /* ── Level-up: tell people what they just unlocked (only when no other pop-up is open) ── */
   useEffect(() => {
@@ -1143,9 +1147,14 @@ export default function App() {
     if (level <= seenLevel || dialog) return;
     const fresh = [...AVATARS, ...RINGS, ...BADGES.filter(b => b.level)].filter(x => x.level > seenLevel && x.level <= level);
     setSeenLevel(level);
-    showDialog(`⭐ Level ${level}!`, fresh.length ? `You unlocked:\n${fresh.map(x => `${x.icon} ${x.name}`).join('\n')}` : (level < PROFILE_FROM ? `Customizing your profile unlocks at level ${PROFILE_FROM}. Keep going!` : 'Keep going — your next unlock is not far away.'), [
+    const nx = nextUnlockAfter(level);
+    const toGo = lvl => Math.max(0, xpForLevel(lvl) - habit.xp);
+    const first = level < PROFILE_FROM
+      ? `Level ${PROFILE_FROM} unlocks your own avatar, ring colour and badge — ${toGo(PROFILE_FROM)} XP to go. 🏕️`
+      : nx ? `Next up: ${nx.icon} ${nx.name} at level ${nx.level} (${toGo(nx.level)} XP to go).` : 'You’ve unlocked everything. 🎉';
+    showDialog(`⭐ Level ${level}!`, `${fresh.length ? `You unlocked:\n${fresh.map(x => `${x.icon} ${x.name}`).join('\n')}\n\n` : ''}${first}`, [
       { text: 'Later' },
-      { text: 'Customize', primary: true, onPress: () => setTab('Profile') }
+      { text: level < PROFILE_FROM ? 'Preview it' : 'Customize', primary: true, onPress: () => setTab('Profile') }
     ]);
   }, [hydrated, level, seenLevel, dialog]);
 
@@ -1676,9 +1685,10 @@ export default function App() {
   const styleState = { level, best: habit.best, tester: survey.done };
   const chooseStyle = async patch => {
     const next = { ...myStyle, ...patch };
+    setPreview(null);
     setMyStyle({ ...next, synced: false }); // the effect above sends it to the server
   };
-  const lockedItem = item => showDialog(`${item.icon || '🔒'} ${item.name}`, `Locked · ${unlockHint(item)}. You have ${habit.xp} XP (level ${level}); ${xpForLevel(level + 1) - habit.xp} XP to the next level.`);
+  const tryOn = (patch) => setPreview(pv => ({ ...(pv || {}), ...patch }));
 
   const saveProfile = async () => {
     const nameError = validateName(profileName);
@@ -2027,6 +2037,27 @@ export default function App() {
             </>
           )}
         </Card>
+
+        {level < PROFILE_FROM ? (
+          <Card>
+            <Text style={styles.eyebrow}>YOUR LOOK · LOCKED</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <View style={{ marginRight: 14 }}><Avatar id="" size={58} fallback="🔒" /></View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.body}>Earn avatars, ring colours and badges as you level up. Other members see them next to your name.</Text>
+              </View>
+            </View>
+            <ProgressBar value={habit.xp / xpForLevel(PROFILE_FROM)} />
+            <Text style={styles.tiny}>🏕️ Your first avatar unlocks at level {PROFILE_FROM} · {Math.max(0, xpForLevel(PROFILE_FROM) - habit.xp)} XP to go</Text>
+            <View style={[styles.rowWrap, { marginTop: 10 }]}><Button small onPress={() => setTab('Profile')}>👀 Preview what you’ll get</Button></View>
+          </Card>
+        ) : !myStyle.avatar ? (
+          <Card style={styles.todayCard}>
+            <Text style={styles.eyebrow}>NEW · YOUR LOOK</Text>
+            <Text style={styles.body}>You’ve unlocked profile customizing! Pick an avatar, ring colour and badge.</Text>
+            <View style={[styles.rowWrap, { marginTop: 10 }]}><Button small active onPress={() => setTab('Profile')}>Pick your look →</Button></View>
+          </Card>
+        ) : null}
 
         {!potd ? (
           <Card>
@@ -2538,13 +2569,28 @@ export default function App() {
 
       <Card>
         <Text style={styles.sectionTitleFirst}>Customize your look</Text>
+        {(() => {
+          const shown = { ...myStyle, ...(preview || {}) };
+          return (
+            <View style={{ marginVertical: 6 }}>
+              <Avatar id={shown.avatar} ring={shown.ring} size={72} fallback="🔒" />
+              <Text style={[styles.cardTitle, { textAlign: 'center' }]}>{deco(profileName, shown)}</Text>
+              {preview ? (
+                <>
+                  <Text style={[styles.tiny, { textAlign: 'center', color: Y }]}>👀 Preview only you can see{preview.need ? ` · unlocks: ${preview.need}` : ''}</Text>
+                  <View style={{ alignItems: 'center' }}><Button small onPress={() => setPreview(null)}>Stop previewing</Button></View>
+                </>
+              ) : null}
+            </View>
+          );
+        })()}
         <Text style={styles.muted}>Customizing starts at level 5. Level up to unlock avatars, ring colours and badges that other members see next to your name.</Text>
         <Text style={styles.label}>Avatar</Text>
         <View style={styles.rowWrap}>
           {AVATARS.map(a => {
-            const ok = unlockedBy(a, styleState); const on = myStyle.avatar === a.id;
+            const ok = unlockedBy(a, styleState); const on = preview && preview.avatar ? preview.avatar === a.id : myStyle.avatar === a.id;
             return (
-              <TouchableOpacity key={a.id} onPress={() => (ok ? chooseStyle({ avatar: a.id }) : lockedItem(a))} style={[styles.badge, on && styles.badgeOn, !ok && { opacity: 0.55 }]}>
+              <TouchableOpacity key={a.id} onPress={() => (ok ? chooseStyle({ avatar: a.id }) : tryOn({ avatar: a.id, need: unlockHint(a) }))} style={[styles.badge, on && styles.badgeOn, !ok && { opacity: 0.55 }]}>
                 <Text style={[styles.badgeText, on && { color: BG }]}>{ok ? a.icon : '🔒'} {a.name}{ok ? '' : ` · L${a.level}`}</Text>
               </TouchableOpacity>
             );
@@ -2553,9 +2599,9 @@ export default function App() {
         <Text style={styles.label}>Ring colour</Text>
         <View style={styles.rowWrap}>
           {RINGS.map(r => {
-            const ok = unlockedBy(r, styleState); const on = myStyle.ring === r.id;
+            const ok = unlockedBy(r, styleState); const on = preview && preview.ring ? preview.ring === r.id : myStyle.ring === r.id;
             return (
-              <TouchableOpacity key={r.id} onPress={() => (ok ? chooseStyle({ ring: r.id }) : lockedItem(r))} style={[styles.badge, on && styles.badgeOn, !ok && { opacity: 0.55 }]}>
+              <TouchableOpacity key={r.id} onPress={() => (ok ? chooseStyle({ ring: r.id }) : tryOn({ ring: r.id, need: unlockHint(r) }))} style={[styles.badge, on && styles.badgeOn, !ok && { opacity: 0.55 }]}>
                 <Text style={[styles.badgeText, on && { color: BG }]}>
                   <Text style={{ color: ok ? r.color : MUTED }}>●</Text> {r.name}{ok ? '' : ` · L${r.level}`}
                 </Text>
@@ -2569,9 +2615,9 @@ export default function App() {
             <Text style={[styles.badgeText, !myStyle.badge && { color: BG }]}>None</Text>
           </TouchableOpacity>
           {BADGES.map(b => {
-            const ok = unlockedBy(b, styleState); const on = myStyle.badge === b.id;
+            const ok = unlockedBy(b, styleState); const on = preview && preview.badge ? preview.badge === b.id : myStyle.badge === b.id;
             return (
-              <TouchableOpacity key={b.id} onPress={() => (ok ? chooseStyle({ badge: b.id }) : lockedItem(b))} style={[styles.badge, on && styles.badgeOn, !ok && { opacity: 0.55 }]}>
+              <TouchableOpacity key={b.id} onPress={() => (ok ? chooseStyle({ badge: b.id }) : tryOn({ badge: b.id, need: unlockHint(b) }))} style={[styles.badge, on && styles.badgeOn, !ok && { opacity: 0.55 }]}>
                 <Text style={[styles.badgeText, on && { color: BG }]}>{ok ? b.icon : '🔒'} {b.name}{ok ? '' : ` · ${b.level ? 'L' + b.level : b.streak ? b.streak + 'd' : 'survey'}`}</Text>
               </TouchableOpacity>
             );
@@ -2826,6 +2872,13 @@ export default function App() {
           ))}
         </View>
         {cv !== 'Moderation' && renderBanner()}
+
+        {cv === 'Feed' && !hints.feed && (
+          <Card style={styles.todayCard}>
+            <Text style={styles.body}>✨ Members earn avatars, ring colours and badges as they level up. You’ll see them next to names. Yours unlock at level {PROFILE_FROM}.</Text>
+            <View style={[styles.rowWrap, { marginTop: 8 }]}><Button small onPress={() => setHints(h => ({ ...h, feed: true }))}>Got it</Button></View>
+          </Card>
+        )}
 
         {cv === 'Feed' && (
           <>
