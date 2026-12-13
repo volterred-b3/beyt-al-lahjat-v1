@@ -266,6 +266,42 @@ const ROOMS = [
 // 'https://beyt-al-lahjat-api.your-name.workers.dev'  (no trailing slash).
 // Leave it empty to run with local-only data (sharing is switched off).
 const API_URL = 'https://beyt-al-lahjat-api.volterred.workers.dev';
+
+// ✏️ Shown on the Privacy and safety screen. Change these two lines to your own details.
+const CONTACT_NAME = 'the Beyt Al-Lahjat team';
+const CONTACT_EMAIL = 'hello@example.com';
+
+/* ── Installing the app + notifications (web only) ── */
+const isWeb = Platform.OS === 'web' && typeof window !== 'undefined' && typeof document !== 'undefined';
+const isStandalone = () => isWeb && ((window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true);
+const isIOSWeb = () => isWeb && (/iphone|ipad|ipod/i.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+const pushSupported = () => isWeb && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const notifPermission = () => (isWeb && 'Notification' in window ? Notification.permission : 'denied');
+const keyToBytes = (k) => {
+  const pad = '='.repeat((4 - (k.length % 4)) % 4);
+  const raw = atob((k + pad).replace(/-/g, '+').replace(/_/g, '/'));
+  return Uint8Array.from(raw, c => c.charCodeAt(0));
+};
+// Adds the "install me" details to the page and starts the background helper. Safe to call more than once.
+function setupPwa() {
+  if (!isWeb) return;
+  try {
+    const add = (tag, attrs) => {
+      const sel = tag + Object.keys(attrs).filter(k => k === 'rel' || k === 'name').map(k => `[${k}="${attrs[k]}"]`).join('');
+      if (document.head.querySelector(sel)) return;
+      const el = document.createElement(tag);
+      Object.keys(attrs).forEach(k => el.setAttribute(k, attrs[k]));
+      document.head.appendChild(el);
+    };
+    add('link', { rel: 'manifest', href: '/manifest.json' });
+    add('link', { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' });
+    add('meta', { name: 'theme-color', content: '#080808' });
+    add('meta', { name: 'apple-mobile-web-app-capable', content: 'yes' });
+    add('meta', { name: 'apple-mobile-web-app-title', content: 'Beyt Al-Lahjat' });
+    add('meta', { name: 'apple-mobile-web-app-status-bar-style', content: 'black' });
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+  } catch (e) { /* the app still works without this */ }
+}
 const STORE_KEY = 'beyt-al-lahjat:v1';
 
 // ── Intro screen logo ─────────────────────────────────────────
@@ -589,7 +625,7 @@ const buildLessonFlow = (name, idx) => {
   if (!l) return [];
   const steps = [];
 
-  // 1. Match: this lesson's phrase and reply, topped up to 4 pairs with earlier lessons
+  // The lesson and its games are woven together: learn the phrase → game on it → learn the reply → games
   const pairs = [];
   const addPair = (left, right) => {
     if (!left || !right || pairs.length >= 4) return;
@@ -599,12 +635,13 @@ const buildLessonFlow = (name, idx) => {
   addPair(l.phrase, l.meaning);
   addPair(l.reply, l.replyMeaning);
   [...ls.slice(0, idx).reverse(), ...ls.slice(idx + 1)].forEach(o => addPair(o.phrase, o.meaning));
-  if (pairs.length >= 2) steps.push({ type: 'match', pairs });
 
-  // 2. Listen: hear the phrase, pick what it means
+  // 1. Learn the phrase, then hear it and pick what it means
+  steps.push({ type: 'teach', part: 'phrase' });
   steps.push({ type: 'listen', text: l.phrase, correct: l.meaning, options: pickOptions(l.meaning, ls.map(x => x.meaning)) });
 
-  // 3. Build the sentence from word tiles (phrase or reply, whichever has a good number of words)
+  // 2. Learn the reply, then build a sentence from word tiles (phrase or reply, whichever has a good number of words)
+  steps.push({ type: 'teach', part: 'reply' });
   const cands = [{ target: l.phrase, meaning: l.meaning }, { target: l.reply, meaning: l.replyMeaning }]
     .map(c => ({ ...c, words: wordsOf(c.target) }))
     .filter(c => c.words.length >= 2 && c.words.length <= 8 && !/\.\.\./.test(c.target))
@@ -619,12 +656,23 @@ const buildLessonFlow = (name, idx) => {
     steps.push({ type: 'build', meaning: c.meaning, target: c.target, words: c.words, tiles });
   }
 
-  // 4. Quick check (the lesson's own question)
+  // 3. Match everything together, then the lesson's own question
+  if (pairs.length >= 2) steps.push({ type: 'match', pairs });
   steps.push({ type: 'check', question: l.question, options: l.options, correct: l.answer });
   return steps;
 };
 
+// XP is earned game by game: a new lesson is worth 10 XP spread over its games, a replay 3 XP
+const stepXp = (total, n, i) => Math.floor(total * (i + 1) / n) - Math.floor(total * i / n);
+// Only the games pay XP; learning cards are free. Returns the XP for step i (0 for a learning card).
+const gameXp = (steps, i, isNew) => {
+  if (steps[i].type === 'teach') return 0;
+  const games = steps.filter(x => x.type !== 'teach').length;
+  const k = steps.slice(0, i).filter(x => x.type !== 'teach').length;
+  return stepXp(isNew ? 10 : 3, games, k);
+};
 const STEP_INFO = {
+  teach: ['📖', 'Learn it'],
   match: ['🧩', 'Match the pairs'],
   listen: ['🎧', 'Listen and choose'],
   build: ['🧱', 'Build the sentence'],
@@ -636,6 +684,27 @@ const TileButton = ({ children, onPress, style, textStyle, disabled }) => (
     <Text style={[styles.gameTileText, textStyle]}>{children}</Text>
   </TouchableOpacity>
 );
+
+const TeachStep = ({ step, lesson, course, autoVoice, onSay, onDone }) => {
+  const en = course.lang === 'en';
+  const isPhrase = step.part === 'phrase';
+  const text = isPhrase ? lesson.phrase : lesson.reply;
+  useEffect(() => { if (autoVoice) onSay(text, false, true); }, []);
+  return (
+    <View>
+      {isPhrase && <Text style={styles.muted}>{lesson.title}. Imagine yourself in this everyday situation.</Text>}
+      <Text style={[styles.eyebrow, { marginTop: 10 }]}>{isPhrase ? 'YOUR PHRASE' : 'A POSSIBLE REPLY'}</Text>
+      <Text style={en ? styles.phraseEn : styles.arabic}>{text}</Text>
+      <Text style={styles.translit}>{isPhrase ? lesson.latin : lesson.replyLatin}</Text>
+      <Text style={styles.meaning}>{isPhrase ? lesson.meaning : lesson.replyMeaning}</Text>
+      <View style={[styles.rowWrap, { marginTop: 12 }]}>
+        <Button small onPress={() => onSay(text)}>🔊 Listen</Button>
+        <Button small onPress={() => onSay(text, true)}>🐢 Slow</Button>
+      </View>
+      <Button active onPress={onDone}>Got it ›</Button>
+    </View>
+  );
+};
 
 const MatchStep = ({ step, onSay, onDone }) => {
   const [left] = useState(() => shuffle(step.pairs));
@@ -1026,6 +1095,10 @@ export default function App() {
   const [speed, setSpeed] = useState(null); // 60-second speed round
   const [speedBest, setSpeedBest] = useState({});
   const [hints, setHints] = useState({}); // one-time tips the person has dismissed
+  const [installEvt, setInstallEvt] = useState(null); // the browser's "Install" prompt, when it offers one
+  const [installed, setInstalled] = useState(false);
+  const [notif, setNotif] = useState({ on: false, remind: true, dm: true, hour: 19 }); // notification choices for this device
+  const [notifBusy, setNotifBusy] = useState(false);
   const [preview, setPreview] = useState(null); // trying on a locked look (only visible to you)
   const speedPaid = useRef(false);
   const [myStyle, setMyStyle] = useState({ avatar: '', ring: '', badge: '', synced: false }); // avatar, ring colour and badge you picked
@@ -1105,6 +1178,109 @@ export default function App() {
     return data;
   };
 
+  /* ── Install + notifications ── */
+  const lastDone = Object.keys(habit.activity).filter(k => habit.activity[k] > 0).sort().pop() || '';
+  const notifPayload = (n = notif) => ({
+    remind: n.remind, dm: n.dm, hour: n.hour, tz: -new Date().getTimezoneOffset(),
+    streak, doneDate: lastDone, xpToNext: Math.max(0, xpForLevel(level + 1) - habit.xp), level
+  });
+
+  useEffect(() => {
+    if (!isWeb) return undefined;
+    setupPwa();
+    setInstalled(isStandalone());
+    const onPrompt = (e) => { e.preventDefault(); setInstallEvt(e); };
+    const onInstalled = () => { setInstalled(true); setInstallEvt(null); };
+    window.addEventListener('beforeinstallprompt', onPrompt);
+    window.addEventListener('appinstalled', onInstalled);
+    return () => { window.removeEventListener('beforeinstallprompt', onPrompt); window.removeEventListener('appinstalled', onInstalled); };
+  }, []);
+
+  const installHelp = () => isIOSWeb()
+    ? 'On iPhone or iPad:\n1. Open this page in Safari.\n2. Tap the Share button (the square with an arrow).\n3. Scroll down and tap “Add to Home Screen”.\n4. Tap Add.\n\nThen open Beyt Al-Lahjat from your home screen. You can also turn on reminders from there.'
+    : 'Open your browser’s menu (the ⋮ or ⋯ button) and tap “Install app” or “Add to Home screen”.';
+  const doInstall = async () => {
+    if (installEvt) {
+      try { installEvt.prompt(); await installEvt.userChoice; } catch (e) { /* closed */ }
+      setInstallEvt(null);
+      return;
+    }
+    showDialog('Add to your home screen', installHelp());
+  };
+
+  const shareApp = async () => {
+    if (!isWeb) return;
+    const url = window.location.origin;
+    try {
+      if (navigator.share) { await navigator.share({ title: 'Beyt Al-Lahjat', text: 'I’m learning Arabic dialects on Beyt Al-Lahjat. It’s free and needs no sign-up.', url }); return; }
+      await navigator.clipboard.writeText(url);
+      showDialog('Link copied', 'Paste it anywhere to invite a friend.');
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;
+      showDialog('Share this link', url);
+    }
+  };
+
+  const enableNotifications = async () => {
+    if (!pushSupported()) {
+      showDialog('Notifications need the installed app', isIOSWeb()
+        ? 'On iPhone, notifications work once Beyt Al-Lahjat is added to your home screen.\n\n' + installHelp()
+        : 'This browser can’t show notifications from here. Try Chrome on Android, or add the app to your home screen.');
+      return;
+    }
+    if (!requireServer()) return;
+    setNotifBusy(true);
+    try {
+      const perm = await Notification.requestPermission();
+      if (perm !== 'granted') {
+        showDialog('Notifications are off', 'No problem. You can turn them on any time in Profile. If you tapped Block by mistake, allow notifications for this site in your browser settings.');
+        return;
+      }
+      const reg = await navigator.serviceWorker.ready;
+      const { key } = await api('/api/push/key');
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyToBytes(key) });
+      const n = { ...notif, on: true };
+      await api('/api/push/subscribe', { method: 'POST', body: { subscription: sub.toJSON(), ...notifPayload(n) } });
+      setNotif(n);
+      setHints(h => ({ ...h, notif: true }));
+    } catch (e) {
+      showDialog('Couldn’t turn on notifications', e.message || 'Please try again in a moment.');
+    } finally { setNotifBusy(false); }
+  };
+  const disableNotifications = async () => {
+    setNotif(n => ({ ...n, on: false }));
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      const sub = await reg.pushManager.getSubscription();
+      if (sub) { await api('/api/push/unsubscribe', { method: 'POST', body: { endpoint: sub.endpoint } }).catch(() => {}); await sub.unsubscribe(); }
+    } catch (e) { /* already off */ }
+  };
+  const sendTestNotification = async () => {
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      const sub = await reg.pushManager.getSubscription();
+      if (!sub) { showDialog('Not switched on', 'Turn notifications on first.'); return; }
+      const r = await api('/api/push/test', { method: 'POST', body: { endpoint: sub.endpoint } });
+      showDialog(r.ok ? 'Sent' : 'Didn’t arrive', r.ok ? 'A test notification is on its way. It can take a few seconds.' : 'Your device didn’t accept it. Try turning notifications off and on again.');
+    } catch (e) { showDialog('Couldn’t send', e.message); }
+  };
+  // Keep the server's reminder details up to date (streak, today's lesson, distance to next level)
+  useEffect(() => {
+    if (!hydrated || !notif.on || !isWeb || !pushSupported()) return undefined;
+    const t = setTimeout(async () => {
+      try {
+        if (notifPermission() !== 'granted') { setNotif(n => ({ ...n, on: false })); return; }
+        const reg = await navigator.serviceWorker.ready;
+        const sub = await reg.pushManager.getSubscription();
+        if (!sub) { setNotif(n => ({ ...n, on: false })); return; }
+        const r = await api('/api/me/notify', { method: 'PUT', body: { endpoint: sub.endpoint, ...notifPayload() } });
+        if (!r.found) await api('/api/push/subscribe', { method: 'POST', body: { subscription: sub.toJSON(), ...notifPayload() } });
+      } catch (e) { /* will retry on the next change */ }
+    }, 1500);
+    return () => clearTimeout(t);
+  }, [hydrated, notif, streak, habit.xp, level, lastDone]);
+
   const requireServer = () => {
     if (online || (online === null && API_URL)) return true;
     showDialog('Server not connected', API_URL
@@ -1175,6 +1351,7 @@ export default function App() {
       if (typeof saved.seenLevel === 'number') setSeenLevel(saved.seenLevel);
       if (saved.speedBest) setSpeedBest(saved.speedBest);
       if (saved.hints) setHints(saved.hints);
+      if (saved.notif) setNotif(n => ({ ...n, ...saved.notif }));
       if (typeof saved.bio === 'string') setBio(saved.bio);
       if (saved.profileDialect) setProfileDialect(saved.profileDialect);
       if (saved.dmSeen) setDmSeen(saved.dmSeen);
@@ -1190,9 +1367,9 @@ export default function App() {
   useEffect(() => {
     if (!hydrated) return;
     AsyncStorage.setItem(STORE_KEY, JSON.stringify({
-      userKey: keyRef.current, completed, bestScores, profileName, bio, profileDialect, dmSeen, autoVoice, habit, onboarded, mode, levels, blockNames, survey, myStyle, seenLevel, speedBest, hints
+      userKey: keyRef.current, completed, bestScores, profileName, bio, profileDialect, dmSeen, autoVoice, habit, onboarded, mode, levels, blockNames, survey, myStyle, seenLevel, speedBest, hints, notif
     })).catch(() => {});
-  }, [hydrated, completed, bestScores, profileName, bio, profileDialect, dmSeen, autoVoice, habit, onboarded, mode, levels, blockNames, survey, myStyle, seenLevel, speedBest, hints]);
+  }, [hydrated, completed, bestScores, profileName, bio, profileDialect, dmSeen, autoVoice, habit, onboarded, mode, levels, blockNames, survey, myStyle, seenLevel, speedBest, hints, notif]);
 
   /* ── Level-up: tell people what they just unlocked (only when no other pop-up is open) ── */
   useEffect(() => {
@@ -1352,10 +1529,7 @@ export default function App() {
     let idx = c.lessons.findIndex((_, i) => i >= from && !completed[`${c.name}-${i}`]);
     if (idx < 0) idx = c.lessons.findIndex((_, i) => !completed[`${c.name}-${i}`]);
     if (idx < 0) idx = 0;
-    setCourse(c.name);
-    setLessonIndex(idx);
-    setSelected(null);
-    setTab('Lesson');
+    beginLesson(c.name, idx);
   };
 
   /* ── Navigation ── */
@@ -1387,19 +1561,10 @@ export default function App() {
     }
     const from = (levels[name] && levels[name].start) || 0;
     const idx = c ? c.lessons.findIndex((_, i) => i >= from && !completed[`${name}-${i}`]) : -1;
-    setCourse(name);
-    setLessonIndex(idx >= 0 ? idx : 0);
-    setSelected(null);
-    setTab('Lesson');
+    beginLesson(name, idx >= 0 ? idx : 0);
   };
 
-  const openLesson = (name, idx) => {
-    setCourse(name);
-    setLessonIndex(idx);
-    setSelected(null);
-    setPlacement(null);
-    setTab('Lesson');
-  };
+  const openLesson = (name, idx) => beginLesson(name, idx);
 
   const skipPlacement = name => {
     setLevels(l => ({ ...l, [name]: { start: 0, label: 'Beginner', skipped: true } }));
@@ -1434,29 +1599,53 @@ export default function App() {
   };
 
   /* ── Lesson practice: Match → Listen → Build → Quick check ── */
-  const startFlow = () => {
-    const steps = buildLessonFlow(course, lessonIndex);
+  const paidSteps = useRef({}); // games already paid for in a lesson not yet completed, so leaving and replaying can't farm XP
+  // Jump straight into a lesson: learn a bit, play a game on it, learn a bit more, and so on
+  const beginLesson = (name, idx) => {
+    const steps = buildLessonFlow(name, idx);
     if (!steps.length) return;
-    setFlow({ course, idx: lessonIndex, steps, step: 0, mistakes: 0, summary: null });
+    setCourse(name);
+    setLessonIndex(idx);
+    setSelected(null);
+    setPlacement(null);
+    setFlow({ course: name, idx, steps, step: 0, mistakes: 0, summary: null, startXp: habitRef.current.xp, earned: 0, goal: false, toast: null, wasNew: !completed[`${name}-${idx}`] });
     setTab('Practice');
   };
+  const startFlow = () => beginLesson(course, lessonIndex);
 
   const completeFlow = (f, mistakes) => {
     const key = `${f.course}-${f.idx}`;
     const wasNew = !completed[key];
     setCompleted(p => ({ ...p, [key]: true }));
-    const before = habitRef.current.xp;
-    const reward = award((wasNew ? 10 : 3) + (mistakes === 0 ? 5 : 0));
-    setFlow({ ...f, mistakes, summary: { reward, before, after: before + reward.xp, perfect: mistakes === 0, last: f.idx >= LESSONS_PER_COURSE - 1, wasNew } });
+    delete paidSteps.current[key];
+    const bonus = mistakes === 0 ? award(5) : null;
+    const total = f.earned + (bonus ? bonus.xp : 0);
+    const streakNow = bonus ? bonus.streak : streakOf(habitRef.current, dayKey());
+    const reward = { xp: total, streak: streakNow, reachedGoal: f.goal || !!(bonus && bonus.reachedGoal) };
+    setFlow({ ...f, mistakes, toast: null, summary: { reward, before: f.startXp, after: f.startXp + total, perfect: mistakes === 0, last: f.idx >= LESSONS_PER_COURSE - 1, wasNew } });
   };
 
   const flowNext = m => {
     const f = flow;
     if (!f || f.summary) return;
     const mistakes = f.mistakes + (m || 0);
-    if (f.step < f.steps.length - 1) setFlow({ ...f, step: f.step + 1, mistakes });
-    else completeFlow(f, mistakes);
+    const key = `${f.course}-${f.idx}`;
+    const n = f.steps.length;
+    let amt = gameXp(f.steps, f.step, f.wasNew);
+    const paid = paidSteps.current[key] || [];
+    if (f.wasNew && amt > 0) { if (paid.includes(f.step)) amt = 0; else paidSteps.current[key] = [...paid, f.step]; }
+    const r = amt > 0 ? award(amt) : null;
+    const next = { ...f, mistakes, earned: f.earned + amt, goal: f.goal || !!(r && r.reachedGoal) };
+    if (f.step < n - 1) setFlow({ ...next, step: f.step + 1, toast: amt > 0 ? { amt, id: Date.now() } : null });
+    else completeFlow(next, mistakes);
   };
+  // The "+XP" pop-up fades by itself, so the games just keep flowing
+  const toastId = flow && flow.toast ? flow.toast.id : 0;
+  useEffect(() => {
+    if (!toastId) return undefined;
+    const t = setTimeout(() => setFlow(f => (f && f.toast && f.toast.id === toastId ? { ...f, toast: null } : f)), 1700);
+    return () => clearTimeout(t);
+  }, [toastId]);
 
   const leaveFlow = () => showDialog('Leave practice?', 'You’ll lose the progress on this lesson.', [
     { text: 'Stay' },
@@ -2020,6 +2209,7 @@ export default function App() {
         <KeyboardAvoidingView style={styles.modalBackdrop} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <View style={styles.modalBox}>
             <Text style={styles.modalTitle}>What should we call you? 👋</Text>
+            <Text style={[styles.tiny, { marginTop: 0, marginBottom: 8 }]}>🔒 Free. No email, password or phone number needed.</Text>
             <View style={[styles.rowWrap, { marginBottom: 6 }]}>
               <Button small active={modeDraft === 'arabic'} onPress={() => setModeDraft('arabic')}>I’m learning Arabic</Button>
               <Button small active={modeDraft === 'english'} onPress={() => setModeDraft('english')}>أتعلّم الإنجليزية · English</Button>
@@ -2093,6 +2283,30 @@ export default function App() {
             </>
           )}
         </Card>
+
+        {isWeb && !installed && !hints.install && done >= 1 && (
+          <Card style={styles.todayCard}>
+            <Text style={styles.eyebrow}>GET THE APP</Text>
+            <Text style={styles.body}>Put Beyt Al-Lahjat on your home screen. It opens full-screen like any app, with no app store.{isIOSWeb() ? ' Reminders work once it’s installed.' : ''}</Text>
+            <Text style={styles.tiny}>🔒 Installing doesn’t give us access to your phone, contacts, camera or microphone.</Text>
+            <View style={[styles.rowWrap, { marginTop: 10 }]}>
+              <Button small active onPress={doInstall}>{installEvt ? 'Install' : 'How to install'}</Button>
+              <Button small onPress={() => setTab('Privacy')}>Privacy and safety</Button>
+              <Button small onPress={() => setHints(h => ({ ...h, install: true }))}>Not now</Button>
+            </View>
+          </Card>
+        )}
+
+        {isWeb && pushSupported() && !notif.on && notifPermission() === 'default' && !hints.notif && done >= 1 && (
+          <Card style={styles.todayCard}>
+            <Text style={styles.eyebrow}>DAILY REMINDER</Text>
+            <Text style={styles.body}>Want a gentle nudge to keep your streak? We’ll send at most one reminder a day, and tell you when someone messages you. You can turn it off any time in Profile.</Text>
+            <View style={[styles.rowWrap, { marginTop: 10 }]}>
+              <Button small active disabled={notifBusy} onPress={enableNotifications}>{notifBusy ? 'Turning on…' : 'Turn on'}</Button>
+              <Button small onPress={() => setHints(h => ({ ...h, notif: true }))}>Not now</Button>
+            </View>
+          </Card>
+        )}
 
         {level < PROFILE_FROM ? (
           <Card>
@@ -2187,7 +2401,8 @@ export default function App() {
   const renderLesson = () => {
     if (!lesson || !current) return renderLearn();
     return (
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <View style={{ flex: 1 }}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={[styles.content, { paddingBottom: 90 }]} keyboardShouldPersistTaps="handled">
         <TouchableOpacity onPress={() => setTab('Learn')}>
           <Text style={styles.back}>‹ Back to dialects</Text>
         </TouchableOpacity>
@@ -2223,10 +2438,9 @@ export default function App() {
         </Card>
 
         <Card>
-          <Text style={styles.eyebrow}>READY TO PRACTISE?</Text>
-          <Text style={styles.body}>🧩 Match · 🎧 Listen · 🧱 Build the sentence · ✅ Quick check</Text>
-          <Text style={styles.muted}>About 2 minutes. Finish with no mistakes for a +5 XP bonus.</Text>
-          <Button active onPress={startFlow}>Start practice ▶</Button>
+          <Text style={styles.eyebrow}>PLAY THE LESSON</Text>
+          <Text style={styles.body}>Learn a phrase, play a game on it, learn the reply, play more. XP pops up as you go.</Text>
+          <Text style={styles.muted}>Finish with no mistakes for a +5 XP bonus.</Text>
         </Card>
 
         <Button onPress={() => startSpeed(course)}>⚡ Speed round</Button>
@@ -2236,6 +2450,10 @@ export default function App() {
           <Button small disabled={lessonIndex === LESSONS_PER_COURSE - 1} onPress={() => changeLesson(lessonIndex + 1)}>Next lesson ›</Button>
         </View>
       </ScrollView>
+      <View style={styles.stickyBar}>
+        <Button active onPress={startFlow}>▶ Play this lesson</Button>
+      </View>
+      </View>
     );
   };
 
@@ -2259,7 +2477,7 @@ export default function App() {
           <LevelProgress key={`${flow.course}-${flow.idx}-${sm.before}`} before={sm.before} after={sm.after} />
           {sm.last
             ? <Button active onPress={() => { setFlow(null); setCourse(null); setTab('Learn'); }}>Back to courses</Button>
-            : <Button active onPress={() => { const n = flow.idx + 1; setFlow(null); setCourse(flow.course); setLessonIndex(n); setSelected(null); setTab('Lesson'); }}>Next lesson ›</Button>}
+            : <Button active onPress={() => beginLesson(flow.course, flow.idx + 1)}>Next lesson ›</Button>}
           <Text style={styles.sectionTitle}>Connect</Text>
           <Card>
             <Text style={styles.body}>Share how it went, or ask native speakers if you’re saying it right.</Text>
@@ -2278,8 +2496,14 @@ export default function App() {
         <TouchableOpacity onPress={leaveFlow}><Text style={styles.back}>‹ Leave practice</Text></TouchableOpacity>
         <Header title={c.name} sub={`${l.title} · Step ${flow.step + 1} of ${flow.steps.length}`} />
         <ProgressBar value={(flow.step + 1) / flow.steps.length} />
+        {!!flow.toast && (
+          <View style={styles.xpToast}><Text style={styles.xpToastText}>✨ +{flow.toast.amt} XP</Text></View>
+        )}
         <Card style={{ marginTop: 14 }}>
           <Text style={styles.eyebrow}>{icon} {label.toUpperCase()}</Text>
+          {st.type === 'teach' && (
+            <TeachStep key={flow.step} step={st} lesson={l} course={c} autoVoice={autoVoice} onSay={(t, slow, quiet) => say(t, c.name, slow, quiet)} onDone={() => flowNext(0)} />
+          )}
           {st.type === 'match' && <MatchStep key={flow.step} step={st} onSay={(t, slow, quiet) => say(t, c.name, slow, quiet)} onDone={flowNext} />}
           {(st.type === 'listen' || st.type === 'check') && (
             <PickStep key={flow.step} step={st} kind={st.type} autoVoice={autoVoice} onSay={(t, slow, quiet) => say(t, c.name, slow, quiet)} onDone={flowNext} />
@@ -2604,6 +2828,36 @@ export default function App() {
     );
   };
 
+  const renderPrivacy = () => {
+    const Item = ({ title, children }) => (
+      <Card>
+        <Text style={styles.sectionTitleFirst}>{title}</Text>
+        <Text style={styles.body}>{children}</Text>
+      </Card>
+    );
+    const mail = () => { if (isWeb) window.location.href = `mailto:${CONTACT_EMAIL}`; };
+    return (
+      <ScrollView contentContainerStyle={styles.content}>
+        <View style={styles.rowWrap}><Button small onPress={() => setTab('Profile')}>← Back</Button></View>
+        <Header title="Privacy and safety" sub="Plain words, no small print." />
+        <Item title="No account needed">You don’t sign up with an email, phone number or password. Your progress is saved on this device. We never ask for your contacts, camera, microphone or location.</Item>
+        <Item title="What we store">Only what you choose to share: your display name, bio and dialect, your posts, comments and chat messages, your private messages, and the look you picked. They are linked to a random anonymous ID made on your device, not to your real identity.</Item>
+        <Item title="Being honest about one thing">To stop abuse, we keep a scrambled version of your network address (it can’t be turned back into your address). If someone is suspended for harassment, that scrambled address is remembered for about 30 days so they can’t just return under a new name.</Item>
+        <Item title="Surveys">If you answer the feedback survey, your answers are saved. Your contact details are only kept if you tick the box that allows it, and you can delete your survey from the Feedback section in Profile.</Item>
+        <Item title="Notifications">They’re optional and off until you turn them on. Notifications never contain the text of your messages, and you get at most one reminder a day.</Item>
+        <Item title="No ads, no selling">There are no ads, and we don’t sell or share your information. The app and its data are hosted on Cloudflare.</Item>
+        <Item title="Staying safe">New members can’t send private messages for their first day. Anyone can report or block a member, and message requests let you decide who can write to you. Moderators review reports and remove people who break the rules. Nobody can see your private messages except you and the person you’re writing to, unless a message is reported.</Item>
+        <Item title="Delete your data">There’s no delete button yet. Email us and we’ll remove your information. Please include your anonymous ID: {myId || 'ask us how to find it'}.</Item>
+        <Card>
+          <Text style={styles.sectionTitleFirst}>Contact</Text>
+          <Text style={styles.body}>Questions, problems or something that doesn’t feel right? Write to {CONTACT_NAME}.</Text>
+          <Text style={[styles.body, { color: Y, fontWeight: '800' }]}>{CONTACT_EMAIL}</Text>
+          {isWeb && <View style={styles.rowWrap}><Button small onPress={mail}>✉️ Email us</Button></View>}
+        </Card>
+      </ScrollView>
+    );
+  };
+
   const renderProfile = () => (
     <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <Header title="Your profile" sub="Saved on this device. Press Save to share it in Language exchange." />
@@ -2686,6 +2940,54 @@ export default function App() {
           if (!next) return <Text style={styles.tiny}>You’ve unlocked every level reward. 🎉</Text>;
           return <Text style={styles.tiny}>Next unlock: {next.icon} {next.name} at level {next.level} · {Math.max(0, xpForLevel(next.level) - habit.xp)} XP to go</Text>;
         })()}
+      </Card>
+
+      {isWeb && (
+        <Card>
+          <Text style={styles.sectionTitleFirst}>App and notifications</Text>
+          {!installed ? (
+            <>
+              <Text style={styles.muted}>Add Beyt Al-Lahjat to your home screen so it opens like an app.</Text>
+              <View style={styles.rowWrap}><Button small active onPress={doInstall}>{installEvt ? 'Install' : 'How to install'}</Button></View>
+            </>
+          ) : <Text style={styles.muted}>✅ Installed on this device.</Text>}
+          <Text style={[styles.label, { marginTop: 14 }]}>Notifications</Text>
+          {notif.on ? (
+            <>
+              <Text style={styles.muted}>On. At most one reminder a day.</Text>
+              <View style={styles.rowWrap}>
+                <Button small active={notif.remind} onPress={() => setNotif(n => ({ ...n, remind: !n.remind }))}>{notif.remind ? '✓ Daily reminder' : 'Daily reminder'}</Button>
+                <Button small active={notif.dm} onPress={() => setNotif(n => ({ ...n, dm: !n.dm }))}>{notif.dm ? '✓ Private messages' : 'Private messages'}</Button>
+              </View>
+              {notif.remind && (
+                <>
+                  <Text style={styles.label}>Remind me around</Text>
+                  <View style={styles.rowWrap}>
+                    {[[8, '8 am'], [12, '12 pm'], [17, '5 pm'], [19, '7 pm'], [21, '9 pm']].map(([h, l]) => (
+                      <Button key={h} small active={notif.hour === h} onPress={() => setNotif(n => ({ ...n, hour: h }))}>{l}</Button>
+                    ))}
+                  </View>
+                </>
+              )}
+              <View style={[styles.rowWrap, { marginTop: 8 }]}>
+                <Button small onPress={sendTestNotification}>Send a test</Button>
+                <Button small onPress={disableNotifications}>Turn off</Button>
+              </View>
+            </>
+          ) : (
+            <>
+              <Text style={styles.muted}>{pushSupported() ? 'Get a daily reminder to keep your streak, and a heads-up when someone messages you.' : isIOSWeb() ? 'On iPhone, notifications work once the app is on your home screen.' : 'This browser can’t show notifications.'}</Text>
+              <View style={styles.rowWrap}><Button small active={pushSupported()} disabled={notifBusy} onPress={enableNotifications}>{notifBusy ? 'Turning on…' : 'Turn on notifications'}</Button></View>
+            </>
+          )}
+          <View style={[styles.rowWrap, { marginTop: 12 }]}><Button small onPress={shareApp}>📣 Share the app</Button></View>
+        </Card>
+      )}
+
+      <Card>
+        <Text style={styles.sectionTitleFirst}>Privacy and safety</Text>
+        <Text style={styles.muted}>What we keep, what we don’t, and how to reach us.</Text>
+        <View style={styles.rowWrap}><Button small onPress={() => setTab('Privacy')}>🔒 Read more</Button></View>
       </Card>
 
       <Card>
@@ -3369,12 +3671,12 @@ export default function App() {
   const screens = {
     Home: renderHome, Survey: renderSurvey, Learn: renderLearn, Placement: renderPlacement, Lesson: renderLesson, Practice: renderPractice, Speed: renderSpeed, Test: renderTest,
     Community: renderCommunity, Chat: renderChat, DM: renderDM, Tutor: renderTutor, Exchange: renderExchange,
-    ProfileView: renderProfileView, Profile: renderProfile
+    ProfileView: renderProfileView, Profile: renderProfile, Privacy: renderPrivacy
   };
   const screen = hydrated ? (screens[tab] || renderHome)() : null;
 
   // Highlight the parent tab when inside a sub-screen
-  const activeTab = { Survey: 'Home', Lesson: 'Learn', Practice: 'Learn', Speed: 'Learn', Test: 'Learn', Placement: 'Learn', Chat: 'Community', DM: 'Community', ProfileView: profileBack }[tab] || tab;
+  const activeTab = { Survey: 'Home', Lesson: 'Learn', Practice: 'Learn', Speed: 'Learn', Test: 'Learn', Placement: 'Learn', Chat: 'Community', DM: 'Community', Privacy: 'Profile', ProfileView: profileBack }[tab] || tab;
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -3412,6 +3714,9 @@ const styles = StyleSheet.create({
   brand: { fontSize: 20, fontWeight: '900', letterSpacing: 1.5, color: WHITE },
   topSub: { fontSize: 9, color: MUTED, letterSpacing: 2, marginTop: 4 },
   content: { padding: 18, paddingBottom: 35 },
+  xpToast: { alignSelf: 'center', marginTop: 10, backgroundColor: Y, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 6 },
+  xpToastText: { color: BG, fontWeight: '900', fontSize: 15 },
+  stickyBar: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 18, paddingTop: 8, paddingBottom: 8, backgroundColor: BG, borderTopWidth: 1, borderTopColor: '#2a2a2a' },
   header: { marginBottom: 20 },
   heading: { fontSize: 29, fontWeight: '900', color: WHITE, marginTop: 4 },
   muted: { fontSize: 13, color: MUTED, lineHeight: 20, marginTop: 4 },
