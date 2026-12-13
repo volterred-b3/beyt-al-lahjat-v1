@@ -660,6 +660,30 @@ const speakText = async (text, dialect, slow, queue) => {
     return 'error';
   }
 };
+// 5 questions for a quiz battle: lesson questions, plus word-bank words where the dialect has a word bank
+const buildChallengeQs = name => {
+  const toQ = (q) => {
+    const options = q.options.slice(0, 4);
+    if (!options.includes(q.correct)) options[options.length - 1] = q.correct;
+    return { q: q.prompt, ar: q.arabic || '', tr: q.transliteration || '', ctx: q.context || '', options, answer: options.indexOf(q.correct) };
+  };
+  const exam = shuffle(buildExam(name));
+  const used = new Set();
+  const lessonQs = [];
+  exam.forEach(q => { if (q.lesson !== undefined && used.has(q.lesson)) return; if (q.lesson !== undefined) used.add(q.lesson); lessonQs.push(toQ(q)); });
+  const words = shuffle(wordBankFor(name).flatMap(g => g.words).filter(w => !w.long));
+  const wordQs = [];
+  const ens = [...new Set(words.map(w => w.en))];
+  words.forEach(w => {
+    if (wordQs.length >= 2) return;
+    const others = shuffle(ens.filter(e => e !== w.en)).slice(0, 3);
+    if (others.length < 3) return;
+    const options = shuffle([w.en, ...others]);
+    wordQs.push({ q: 'What does this word mean?', ar: w.ar, tr: w.tr, ctx: '', options, answer: options.indexOf(w.en) });
+  });
+  return shuffle([...lessonQs.slice(0, 5 - wordQs.length), ...wordQs]).slice(0, 5);
+};
+const timeLeft = secs => { const h = Math.max(0, Math.floor(secs / 3600)); return h >= 1 ? `${h}h left` : `${Math.max(1, Math.floor(secs / 60))}m left`; };
 const POST_TAGS = ['Discussion', 'Question', 'Expression', 'Culture'];
 const REPORT_REASONS = ['Spam', 'Harassment', 'Inappropriate content', 'Other'];
 
@@ -719,13 +743,14 @@ const BADGES = [
   { id: 'master', icon: '🏆', name: 'Master', level: 15 },
   { id: 'streak7', icon: '🔥', name: '7-day streak', streak: 7 },
   { id: 'streak30', icon: '🏅', name: '30-day streak', streak: 30 },
-  { id: 'tester', icon: '💛', name: 'Founding tester', tester: true }
+  { id: 'tester', icon: '💛', name: 'Founding tester', tester: true },
+  { id: 'duelist', icon: '⚔️', name: 'Duelist', wins: 3 }
 ];
 const AVATAR_MAP = Object.fromEntries(AVATARS.map(a => [a.id, a]));
 const BADGE_MAP = Object.fromEntries(BADGES.map(b => [b.id, b]));
 const RING_MAP = Object.fromEntries(RINGS.map(r => [r.id, r]));
-const unlockedBy = (item, st) => (item.tester ? !!st.tester : item.streak ? st.best >= item.streak : st.level >= item.level);
-const unlockHint = item => (item.tester ? 'Take the survey' : item.streak ? `${item.streak}-day streak` : `Level ${item.level}`);
+const unlockedBy = (item, st) => (item.tester ? !!st.tester : item.wins ? (st.wins || 0) >= item.wins : item.streak ? st.best >= item.streak : st.level >= item.level);
+const unlockHint = item => (item.tester ? 'Take the survey' : item.wins ? `Win ${item.wins} quiz battles` : item.streak ? `${item.streak}-day streak` : `Level ${item.level}`);
 const nextUnlockAfter = lvl => [...AVATARS, ...RINGS, ...BADGES.filter(b => b.level)].filter(x => x.level > lvl).sort((a, b) => a.level - b.level)[0];
 // "🐪 Sam 🗣️": avatar before the name, badge after it (anything that isn't a known id is ignored)
 const deco = (name, s) => {
@@ -1318,6 +1343,8 @@ export default function App() {
   const [hints, setHints] = useState({}); // one-time tips the person has dismissed
   const [wb, setWb] = useState({ course: null, group: null, practice: null, search: '', msg: '' }); // word bank screen
   const [wordsDone, setWordsDone] = useState({}); // word sets practised before
+  const [chal, setChal] = useState({ list: [], loaded: false, view: 'list', target: null, active: null, result: null, busy: false });
+  const [duelWins, setDuelWins] = useState(0);
   const [installEvt, setInstallEvt] = useState(null); // the browser's "Install" prompt, when it offers one
   const [installed, setInstalled] = useState(false);
   const [notif, setNotif] = useState({ on: false, remind: true, dm: true, hour: 19 }); // notification choices for this device
@@ -1576,6 +1603,7 @@ export default function App() {
       if (saved.hints) setHints(saved.hints);
       if (saved.notif) setNotif(n => ({ ...n, ...saved.notif }));
       if (saved.wordsDone) setWordsDone(saved.wordsDone);
+      if (saved.duelWins) setDuelWins(saved.duelWins);
       if (typeof saved.bio === 'string') setBio(saved.bio);
       if (saved.profileDialect) setProfileDialect(saved.profileDialect);
       if (saved.dmSeen) setDmSeen(saved.dmSeen);
@@ -1591,9 +1619,9 @@ export default function App() {
   useEffect(() => {
     if (!hydrated) return;
     AsyncStorage.setItem(STORE_KEY, JSON.stringify({
-      userKey: keyRef.current, completed, bestScores, profileName, bio, profileDialect, dmSeen, autoVoice, habit, onboarded, mode, levels, blockNames, survey, myStyle, seenLevel, speedBest, hints, notif, wordsDone
+      userKey: keyRef.current, completed, bestScores, profileName, bio, profileDialect, dmSeen, autoVoice, habit, onboarded, mode, levels, blockNames, survey, myStyle, seenLevel, speedBest, hints, notif, wordsDone, duelWins
     })).catch(() => {});
-  }, [hydrated, completed, bestScores, profileName, bio, profileDialect, dmSeen, autoVoice, habit, onboarded, mode, levels, blockNames, survey, myStyle, seenLevel, speedBest, hints, notif, wordsDone]);
+  }, [hydrated, completed, bestScores, profileName, bio, profileDialect, dmSeen, autoVoice, habit, onboarded, mode, levels, blockNames, survey, myStyle, seenLevel, speedBest, hints, notif, wordsDone, duelWins]);
 
   /* ── Level-up: tell people what they just unlocked (only when no other pop-up is open) ── */
   useEffect(() => {
@@ -2151,7 +2179,7 @@ export default function App() {
     }
   };
 
-  const styleState = { level, best: habit.best, tester: survey.done };
+  const styleState = { level, best: habit.best, tester: survey.done, wins: duelWins };
   const chooseStyle = async patch => {
     const next = { ...myStyle, ...patch };
     setPreview(null);
@@ -2507,6 +2535,14 @@ export default function App() {
             </>
           )}
         </Card>
+
+        {pendingChal > 0 && (
+          <Card style={styles.todayCard}>
+            <Text style={styles.eyebrow}>⚔️ QUIZ BATTLE</Text>
+            <Text style={styles.body}>{pendingChal === 1 ? 'You have a challenge waiting.' : `You have ${pendingChal} challenges waiting.`}</Text>
+            <View style={[styles.rowWrap, { marginTop: 8 }]}><Button small active onPress={() => openChallenges(null)}>See challenges</Button></View>
+          </Card>
+        )}
 
         {isWeb && !installed && !hints.install && done >= 1 && (
           <Card style={styles.todayCard}>
@@ -3052,6 +3088,227 @@ export default function App() {
     );
   };
 
+  /* ── Quiz battles ── */
+  const loadChallenges = async () => {
+    if (!API_URL) return;
+    try {
+      const r = await api('/api/challenges');
+      setChal(c => ({ ...c, list: r.challenges, loaded: true }));
+      if (typeof r.stats.wins === 'number') setDuelWins(r.stats.wins);
+    } catch (e) { setChal(c => ({ ...c, loaded: true })); }
+  };
+  const pendingChal = chal.list.filter(c => (c.status === 'open' && c.i_am_challenged && !c.my_done) || (c.status === 'done' && !c.seen)).length;
+  const openChallenges = (target) => {
+    setChal(c => ({ ...c, view: target ? 'new' : 'list', target: target || null, active: null, result: null }));
+    setCommunityView('Challenges');
+    setTab('Community');
+    loadChallenges();
+  };
+  const startChallengePlay = async (id) => {
+    if (!requireServer()) return;
+    setChal(c => ({ ...c, busy: true }));
+    try {
+      const r = await api(`/api/challenges/${id}/play`, { method: 'POST' });
+      setChal(c => ({ ...c, busy: false, view: 'play', active: { id, course: r.course, questions: r.questions, i: 0, answers: [], picked: null } }));
+    } catch (e) {
+      setChal(c => ({ ...c, busy: false }));
+      showDialog('Can’t start this one', e.message);
+      loadChallenges();
+    }
+  };
+  const sendChallenge = async (courseName) => {
+    if (!requireServer() || !chal.target) return;
+    const questions = buildChallengeQs(courseName);
+    if (questions.length < 5) { showDialog('Not enough questions', 'This dialect doesn’t have enough questions for a battle yet.'); return; }
+    setChal(c => ({ ...c, busy: true }));
+    try {
+      const r = await api('/api/challenges', { method: 'POST', body: { to: chal.target.id, toName: chal.target.name, name: profileName || 'Learner', course: courseName, questions } });
+      setChal(c => ({ ...c, busy: false }));
+      await startChallengePlay(r.id);
+    } catch (e) {
+      setChal(c => ({ ...c, busy: false }));
+      showDialog('Couldn’t send the challenge', e.message);
+    }
+  };
+  const challengePick = (idx) => {
+    const a = chal.active;
+    if (!a || a.picked !== null) return;
+    const answers = [...a.answers, idx];
+    setChal(c => ({ ...c, active: { ...a, picked: idx, answers } }));
+    setTimeout(async () => {
+      if (a.i < a.questions.length - 1) { setChal(c => (c.active && c.active.id === a.id ? { ...c, active: { ...c.active, i: c.active.i + 1, picked: null } } : c)); return; }
+      try {
+        const r = await api(`/api/challenges/${a.id}/answer`, { method: 'POST', body: { answers } });
+        const ch = r.challenge;
+        const win = ch.status === 'done' && ch.result === 'win';
+        const bonus = ch.status === 'done' ? (win ? 10 : ch.result === 'draw' ? 3 : 0) : 0;
+        const reward = award(5 + bonus);
+        if (ch.status === 'done') api(`/api/challenges/${a.id}/seen`, { method: 'POST' }).catch(() => {});
+        setChal(c => ({ ...c, view: 'result', active: null, result: { ...ch, xp: reward.xp } }));
+        loadChallenges();
+      } catch (e) {
+        setChal(c => ({ ...c, view: 'list', active: null }));
+        showDialog('Couldn’t save your answers', e.message);
+        loadChallenges();
+      }
+    }, 450);
+  };
+  const viewChallengeResult = async (c0) => {
+    try {
+      const r = await api(`/api/challenges/${c0.id}`);
+      const ch = r.challenge;
+      let xp = 0;
+      if (ch.status === 'done' && !ch.seen) {
+        xp = ch.result === 'win' ? 10 : ch.result === 'draw' ? 3 : 0;
+        if (xp) award(xp);
+        api(`/api/challenges/${c0.id}/seen`, { method: 'POST' }).catch(() => {});
+      }
+      setChal(c => ({ ...c, view: 'result', result: { ...ch, xp, late: true } }));
+      loadChallenges();
+    } catch (e) { showDialog('Couldn’t open it', e.message); }
+  };
+  const declineChallenge = async (id) => {
+    try { await api(`/api/challenges/${id}/decline`, { method: 'POST' }); } catch (e) { /* already closed */ }
+    loadChallenges();
+  };
+  useEffect(() => { if (hydrated && API_URL && (tab === 'Home' || tab === 'Community')) loadChallenges(); }, [hydrated, tab]);
+  useEffect(() => { if (hydrated && API_URL && tab === 'Community' && communityView === 'Challenges') { loadChallenges(); loadMembers(); } }, [hydrated, tab, communityView]);
+
+  const renderChallenges = () => {
+    const { view, list, target, active, result, busy } = chal;
+    const names = c => c.other.name || 'Someone';
+    const back = () => setChal(c => ({ ...c, view: 'list', target: null, active: null, result: null }));
+    if (view === 'play' && active) {
+      const q = active.questions[active.i];
+      const isAr = AR_RE.test(q.ar || '');
+      return (
+        <View>
+          <Card>
+            <Text style={styles.eyebrow}>⚔️ QUIZ BATTLE · QUESTION {active.i + 1} OF {active.questions.length}</Text>
+            <ProgressBar value={(active.i + 1) / active.questions.length} />
+            <Text style={[styles.body, { marginTop: 12 }]}>{q.q}</Text>
+            {!!q.ctx && <Text style={styles.muted}>“{q.ctx}”</Text>}
+            {!!q.ar && <Text style={isAr ? styles.arabic : styles.phraseEn}>{q.ar}</Text>}
+            {!!q.tr && <Text style={styles.translit}>{q.tr}</Text>}
+            {!!q.ar && <View style={[styles.rowWrap, { justifyContent: 'center' }]}><Button small onPress={() => say(q.ar, active.course)}>🔊 Listen</Button></View>}
+            {q.options.map((o, i) => (
+              <TouchableOpacity key={i} activeOpacity={0.8} onPress={() => challengePick(i)} style={[styles.option, active.picked === i && styles.optionPicked]}>
+                <Text style={[styles.optionText, AR_RE.test(o) && styles.rtlText]}>{o}</Text>
+              </TouchableOpacity>
+            ))}
+            <Text style={styles.tiny}>No feedback until the end. Your time counts if scores tie.</Text>
+          </Card>
+        </View>
+      );
+    }
+    if (view === 'result' && result) {
+      const r = result;
+      const headline = r.status !== 'done' ? '✅ Your answers are in' : r.result === 'win' ? '🏆 You won!' : r.result === 'draw' ? '🤝 A draw' : '💪 So close!';
+      return (
+        <View>
+          <View style={styles.hero}>
+            <Text style={styles.heroEyebrow}>⚔️ {r.course.toUpperCase()} · vs {names(r).toUpperCase()}</Text>
+            <Text style={styles.heroTitle}>{headline}</Text>
+            <Text style={styles.heroText}>
+              {r.status === 'done' ? `You ${r.my_score} · ${names(r)} ${r.opp_score}` : `You scored ${r.my_score}/${r.total}. ${names(r)} has 24 hours to play. We’ll tell you the result.`}
+              {r.status === 'done' && r.my_score === r.opp_score ? '\nTied on score, so the faster player wins.' : ''}
+            </Text>
+            {!!r.xp && <Text style={styles.heroText}>✨ +{r.xp} XP</Text>}
+          </View>
+          {!!r.review && (
+            <Card>
+              <Text style={styles.eyebrow}>REVIEW</Text>
+              {r.review.map((q, i) => (
+                <View key={i} style={{ marginBottom: 12 }}>
+                  <Text style={styles.body}>{i + 1}. {q.q}{q.ar ? `  ${q.ar}` : ''}</Text>
+                  <Text style={{ color: q.mine === q.answer ? GOOD : BAD, fontSize: 13, marginTop: 3 }}>{q.mine === q.answer ? '✓ ' : '✕ '}Your answer: {q.mine >= 0 && q.options[q.mine] ? q.options[q.mine] : 'none'}</Text>
+                  {q.mine !== q.answer && <Text style={{ color: GOOD, fontSize: 13 }}>Correct: {q.options[q.answer]}</Text>}
+                </View>
+              ))}
+            </Card>
+          )}
+          {r.status === 'done' && r.other.id && <Button active onPress={() => setChal(c => ({ ...c, view: 'new', target: { id: r.other.id, name: r.other.name }, result: null }))}>⚔️ Rematch</Button>}
+          <Button onPress={back}>‹ Back to challenges</Button>
+        </View>
+      );
+    }
+    if (view === 'new' && target) {
+      const pref = profileDialect;
+      const courses = [...ALL_COURSES].sort((a, b) => (a.name === pref ? -1 : b.name === pref ? 1 : 0));
+      return (
+        <View>
+          <TouchableOpacity onPress={back}><Text style={styles.back}>‹ Back</Text></TouchableOpacity>
+          <Card>
+            <Text style={styles.sectionTitleFirst}>⚔️ Challenge {target.name}</Text>
+            <Text style={styles.muted}>Pick a dialect. You both get the same 5 questions. You play now, and they have 24 hours to answer.</Text>
+          </Card>
+          {courses.map(c => (
+            <TouchableOpacity key={c.name} disabled={busy} activeOpacity={0.8} onPress={() => sendChallenge(c.name)} style={styles.courseCard}>
+              <View style={styles.courseTop}>
+                <Text style={styles.flag}>{c.flag}</Text>
+                <View style={{ flex: 1 }}><Text style={styles.cardTitle}>{c.name}</Text></View>
+                <Text style={styles.arrow}>›</Text>
+              </View>
+            </TouchableOpacity>
+          ))}
+          {busy && <Text style={styles.muted}>Sending…</Text>}
+        </View>
+      );
+    }
+    // the list
+    const nowS = Math.floor(Date.now() / 1000);
+    const forMe = list.filter(c => c.status === 'open' && c.i_am_challenged && !c.my_done);
+    const waitingThem = list.filter(c => c.status === 'open' && !forMe.includes(c));
+    const finished = list.filter(c => c.status === 'done');
+    const closed = list.filter(c => c.status === 'expired' || c.status === 'declined');
+    const people = members.filter(m => m.user_id !== myId).slice(0, 12);
+    return (
+      <View>
+        <Card>
+          <Text style={styles.eyebrow}>QUIZ BATTLES</Text>
+          <Text style={styles.body}>Test your dialect knowledge against another member. 🏆 Wins: {duelWins}{duelWins >= 3 ? ' · Duelist badge unlocked' : ' · win 3 to unlock the ⚔️ Duelist badge'}</Text>
+        </Card>
+        {!chal.loaded && <Text style={styles.muted}>Loading…</Text>}
+        {forMe.length > 0 && <Text style={styles.sectionTitle}>Waiting for you</Text>}
+        {forMe.map(c => (
+          <Card key={c.id}>
+            <Text style={styles.postMeta}>⚔️ {names(c)} challenged you</Text>
+            <Text style={styles.muted}>{c.course} · {timeLeft(c.expires_at - nowS)}</Text>
+            <View style={styles.rowWrap}>
+              <Button small active disabled={busy} onPress={() => startChallengePlay(c.id)}>Play ▶</Button>
+              {!c.i_started && <Button small onPress={() => declineChallenge(c.id)}>Decline</Button>}
+            </View>
+          </Card>
+        ))}
+        {waitingThem.length > 0 && <Text style={styles.sectionTitle}>Waiting for them</Text>}
+        {waitingThem.map(c => (
+          <Card key={c.id}>
+            <Text style={styles.postMeta}>{names(c)} · {c.course}</Text>
+            <Text style={styles.muted}>{c.my_done ? `You scored ${c.my_score}/${c.total}. ` : ''}{c.my_done ? 'Waiting for them to play' : 'You haven’t played yet'} · {timeLeft(c.expires_at - nowS)}</Text>
+            {!c.my_done && <View style={styles.rowWrap}><Button small active disabled={busy} onPress={() => startChallengePlay(c.id)}>Play ▶</Button></View>}
+          </Card>
+        ))}
+        {finished.length > 0 && <Text style={styles.sectionTitle}>Results</Text>}
+        {finished.map(c => (
+          <TouchableOpacity key={c.id} activeOpacity={0.8} onPress={() => viewChallengeResult(c)} style={styles.courseCard}>
+            <Text style={styles.postMeta}>{c.result === 'win' ? '🏆 Won' : c.result === 'draw' ? '🤝 Draw' : '💪 Lost'} vs {names(c)}{!c.seen ? '  · NEW' : ''}</Text>
+            <Text style={styles.muted}>{c.course} · {c.my_score}–{c.opp_score} · tap to review</Text>
+          </TouchableOpacity>
+        ))}
+        <Text style={styles.sectionTitle}>Start a battle</Text>
+        {people.length === 0 && <Text style={styles.muted}>Members will appear here. You can also open anyone’s profile and tap ⚔️ Challenge.</Text>}
+        {people.map(m => (
+          <Card key={m.user_id}>
+            <Text style={styles.postMeta}>{deco(m.name, m)}</Text>
+            <Text style={styles.muted}>{m.dialect || 'Beyt Al-Lahjat member'}</Text>
+            <View style={styles.rowWrap}><Button small onPress={() => setChal(c => ({ ...c, view: 'new', target: { id: m.user_id, name: m.name } }))}>⚔️ Challenge</Button></View>
+          </Card>
+        ))}
+        {closed.length > 0 && <Text style={styles.tiny}>{closed.length} expired or declined challenge{closed.length === 1 ? '' : 's'} not shown.</Text>}
+      </View>
+    );
+  };
+
   /* ── Word bank ── */
   const openWords = (name) => { setWb({ course: name, group: null, practice: null, search: '', msg: '' }); setTab('Words'); };
   const startWordPractice = (group) => {
@@ -3263,7 +3520,7 @@ export default function App() {
               <Text style={styles.muted}>On. At most one reminder a day.</Text>
               <View style={styles.rowWrap}>
                 <Button small active={notif.remind} onPress={() => setNotif(n => ({ ...n, remind: !n.remind }))}>{notif.remind ? '✓ Daily reminder' : 'Daily reminder'}</Button>
-                <Button small active={notif.dm} onPress={() => setNotif(n => ({ ...n, dm: !n.dm }))}>{notif.dm ? '✓ Private messages' : 'Private messages'}</Button>
+                <Button small active={notif.dm} onPress={() => setNotif(n => ({ ...n, dm: !n.dm }))}>{notif.dm ? '✓ Messages and challenges' : 'Messages and challenges'}</Button>
               </View>
               {notif.remind && (
                 <>
@@ -3424,6 +3681,7 @@ export default function App() {
           {viewing.id ? (
             <>
               <Button active onPress={() => openDm({ id: viewing.id, name: viewing.name })}>✉ Send a private message</Button>
+              <Button onPress={() => openChallenges({ id: viewing.id, name: viewing.name })}>⚔️ Challenge to a quiz battle</Button>
               <View style={styles.rowWrap}>
                 <Button small onPress={() => reportUser({ id: viewing.id, name: viewing.name })}>⚑ Report this user</Button>
                 {safety.blocked.includes(viewing.id)
@@ -3531,9 +3789,9 @@ export default function App() {
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <Header title="Community" sub="A place to share, discuss and connect." />
         <View style={styles.rowWrap}>
-          {['Feed', 'Chat rooms', 'Messages', ...(isAdmin ? ['Moderation'] : [])].map(v => (
+          {['Feed', 'Chat rooms', 'Messages', 'Challenges', ...(isAdmin ? ['Moderation'] : [])].map(v => (
             <Button key={v} small active={cv === v} onPress={() => setCommunityView(v)}>
-              {v === 'Messages' && unread > 0 ? `Messages (${unread})` : v}
+              {v === 'Messages' && unread > 0 ? `Messages (${unread})` : v === 'Challenges' && pendingChal > 0 ? `Challenges (${pendingChal})` : v}
             </Button>
           ))}
         </View>
@@ -3680,6 +3938,7 @@ export default function App() {
         )}
 
         {cv === 'Messages' && renderInbox()}
+        {cv === 'Challenges' && renderChallenges()}
         {cv === 'Moderation' && renderModeration()}
       </ScrollView>
     );
@@ -4069,6 +4328,7 @@ const styles = StyleSheet.create({
   correctGlow: { backgroundColor: '#06391C', borderColor: '#00FF66' },
   wrongGlow: { backgroundColor: '#3D1010', borderColor: '#FF3030' },
   option: { padding: 14, borderWidth: 1, borderColor: '#555555', borderRadius: 10, marginTop: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#242424' },
+  optionPicked: { borderColor: Y, backgroundColor: '#2a2410' },
   optionCorrect: { backgroundColor: '#08752D', borderColor: '#00FF66', borderWidth: 2 },
   optionWrong: { backgroundColor: '#8A1717', borderColor: '#FF3030', borderWidth: 2 },
   optionSelected: { backgroundColor: '#3D3500', borderColor: Y, borderWidth: 2 },
