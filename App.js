@@ -732,33 +732,39 @@ const TeachStep = ({ step, lesson, course, autoVoice, onSay, onDone }) => {
 const MatchStep = ({ step, onSay, onDone }) => {
   const [left] = useState(() => shuffle(step.pairs));
   const [right] = useState(() => shuffle(step.pairs));
-  const [selL, setSelL] = useState(null);
+  const [sel, setSel] = useState(null); // { side: 'L' | 'R', id } - you can start from either column
   const [done, setDone] = useState({});
   const [bad, setBad] = useState(null);
   const [mistakes, setMistakes] = useState(0);
   const [sent, setSent] = useState(false);
   const all = Object.keys(done).length === step.pairs.length;
-  const tapLeft = p => { if (done[p.id]) return; setSelL(p.id); onSay(p.left, false, true); };
-  const tapRight = p => {
-    if (done[p.id] || !selL) return;
-    if (selL === p.id) { setDone(d => ({ ...d, [p.id]: true })); setSelL(null); }
-    else { setMistakes(m => m + 1); setBad(p.id); setSelL(null); setTimeout(() => setBad(null), 600); }
+  const tap = (side, p) => {
+    if (done[p.id]) return;
+    if (side === 'L') onSay(p.left, false, true);
+    if (!sel || sel.side === side) { setSel({ side, id: p.id }); return; } // first tap, or changed your mind within the same column
+    if (sel.id === p.id) { setDone(d => ({ ...d, [p.id]: true })); setSel(null); } // matched
+    else {
+      setMistakes(m => m + 1);
+      setBad(`${side}${p.id}`);
+      setSel(null);
+      setTimeout(() => setBad(null), 600);
+    }
   };
   return (
     <View>
-      <Text style={styles.body}>Tap a phrase, then tap its meaning.</Text>
+      <Text style={styles.body}>Tap a phrase and its meaning, in either order.</Text>
       <View style={{ flexDirection: 'row', marginTop: 10 }}>
         <View style={{ flex: 1, marginRight: 6 }}>
           {left.map(p => (
-            <TileButton key={p.id} onPress={() => tapLeft(p)} disabled={!!done[p.id]}
-              style={[done[p.id] && styles.gameTileDone, selL === p.id && styles.gameTileSel]}
+            <TileButton key={p.id} onPress={() => tap('L', p)} disabled={!!done[p.id]}
+              style={[done[p.id] && styles.gameTileDone, sel && sel.side === 'L' && sel.id === p.id && styles.gameTileSel, bad === `L${p.id}` && styles.gameTileBad]}
               textStyle={AR_RE.test(p.left) ? styles.gameTileAr : null}>{done[p.id] ? '✓ ' : ''}{p.left}</TileButton>
           ))}
         </View>
         <View style={{ flex: 1, marginLeft: 6 }}>
           {right.map(p => (
-            <TileButton key={p.id} onPress={() => tapRight(p)} disabled={!!done[p.id]}
-              style={[done[p.id] && styles.gameTileDone, bad === p.id && styles.gameTileBad]}
+            <TileButton key={p.id} onPress={() => tap('R', p)} disabled={!!done[p.id]}
+              style={[done[p.id] && styles.gameTileDone, sel && sel.side === 'R' && sel.id === p.id && styles.gameTileSel, bad === `R${p.id}` && styles.gameTileBad]}
               textStyle={AR_RE.test(p.right) ? styles.gameTileAr : null}>{done[p.id] ? '✓ ' : ''}{p.right}</TileButton>
           ))}
         </View>
