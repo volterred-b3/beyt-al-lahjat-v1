@@ -467,6 +467,18 @@ const isWeb = Platform.OS === 'web' && typeof window !== 'undefined' && typeof d
 const isStandalone = () => isWeb && ((window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true);
 const isIOSWeb = () => isWeb && (/iphone|ipad|ipod/i.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
 const pushSupported = () => isWeb && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+// Where did this visitor come from? Read once on the first open (from ?src=, the page they came from, or the app they were inside).
+const trackEnv = () => {
+  if (!isWeb) return { src: '', ref: '', ua: '', platform: Platform.OS === 'ios' ? 'ios' : Platform.OS === 'android' ? 'android' : 'web' };
+  let src = '';
+  try { const q = new URLSearchParams(window.location.search); src = q.get('src') || q.get('utm_source') || ''; } catch (e) { /* none */ }
+  let ref = '';
+  try { const r = document.referrer || ''; if (r && new URL(r).host !== window.location.host) ref = r; } catch (e) { /* none */ }
+  const ua = navigator.userAgent || '';
+  const inapp = /Instagram/i.test(ua) ? 'instagram' : /musical_ly|BytedanceWebview|TikTok/i.test(ua) ? 'tiktok' : /FBAN|FBAV|FB_IAB/i.test(ua) ? 'facebook' : /Snapchat/i.test(ua) ? 'snapchat' : '';
+  return { src: src.slice(0, 30), ref: ref.slice(0, 200), ua: inapp, platform: isIOSWeb() ? 'ios' : /android/i.test(ua) ? 'android' : 'web' };
+};
+const inAppBrowserName = () => (isWeb && !isStandalone() ? trackEnv().ua : '');
 const notifPermission = () => (isWeb && 'Notification' in window ? Notification.permission : 'denied');
 const keyToBytes = (k) => {
   const pad = '='.repeat((4 - (k.length % 4)) % 4);
@@ -1284,6 +1296,12 @@ export default function App() {
 
   // Identity: secret key lives only on this device (see api/src/index.js)
   const keyRef = useRef('');
+  const trkRef = useRef(false);   // usage counting has started for this install
+  const preRef = useRef(false);   // this install existed before counting began
+  const accRef = useRef(0);       // seconds of active use not yet sent
+  const touchRef = useRef(Date.now());
+  const onceRef = useRef({});
+  const [inappHide, setInappHide] = useState(false);
   const [myId, setMyId] = useState(null);
 
   // Learning (saved on device)
@@ -1357,6 +1375,7 @@ export default function App() {
   const [svBusy, setSvBusy] = useState(false);
   const [svThanks, setSvThanks] = useState(false);
   const [adminSurvey, setAdminSurvey] = useState(null);
+  const [adminStats, setAdminStats] = useState(null);
 
   // AI tutor
   const [tutorDialect, setTutorDialect] = useState('Egyptian Arabic');
@@ -1428,6 +1447,46 @@ export default function App() {
     return data;
   };
 
+  /* ── Usage counts (private; no names, no network addresses) ── */
+  const sendTrack = (payload) => {
+    if (!API_URL || !keyRef.current) return;
+    try {
+      fetch(API_URL + '/api/track', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', 'X-User-Key': keyRef.current }, body: JSON.stringify(payload) })
+        .then(r => { if (r && r.ok && payload.start) trkRef.current = true; }).catch(() => {});
+    } catch (e) { /* counting is optional */ }
+  };
+  const track = (name, once) => {
+    if (!keyRef.current) return;
+    if (once) { if (onceRef.current[name]) return; onceRef.current[name] = true; }
+    sendTrack({ events: [name] });
+  };
+  useEffect(() => {
+    if (!hydrated || !API_URL) return undefined;
+    const env = trackEnv();
+    sendTrack({ start: 1, pre: preRef.current ? 1 : 0, src: env.src, ref: env.ref, ua: env.ua, platform: env.platform, standalone: isStandalone() ? 1 : 0 });
+    const visible = () => !isWeb || document.visibilityState === 'visible';
+    const touch = () => { touchRef.current = Date.now(); };
+    const tick = setInterval(() => { if (visible() && Date.now() - touchRef.current < 120000) accRef.current += 1; }, 1000);   // counts only while the screen is showing and being used
+    const flush = () => {
+      for (let i = 0; i < 3 && accRef.current > 0; i++) { const s = Math.min(70, accRef.current); accRef.current -= s; sendTrack({ secs: s }); }
+    };
+    const beat = setInterval(flush, 60000);
+    const onVis = () => { if (!visible()) flush(); };
+    if (isWeb) {
+      ['touchstart', 'click', 'keydown', 'scroll', 'mousemove'].forEach(e => window.addEventListener(e, touch, { passive: true, capture: true }));
+      document.addEventListener('visibilitychange', onVis);
+      window.addEventListener('pagehide', flush);
+    }
+    return () => {
+      clearInterval(tick); clearInterval(beat);
+      if (isWeb) {
+        ['touchstart', 'click', 'keydown', 'scroll', 'mousemove'].forEach(e => window.removeEventListener(e, touch, { passive: true, capture: true }));
+        document.removeEventListener('visibilitychange', onVis);
+        window.removeEventListener('pagehide', flush);
+      }
+    };
+  }, [hydrated]);
+
   /* ── Install + notifications ── */
   const lastDone = Object.keys(habit.activity).filter(k => habit.activity[k] > 0).sort().pop() || '';
   const notifPayload = (n = notif) => ({
@@ -1440,7 +1499,7 @@ export default function App() {
     setupPwa();
     setInstalled(isStandalone());
     const onPrompt = (e) => { e.preventDefault(); setInstallEvt(e); };
-    const onInstalled = () => { setInstalled(true); setInstallEvt(null); };
+    const onInstalled = () => { setInstalled(true); setInstallEvt(null); track('install', true); };
     window.addEventListener('beforeinstallprompt', onPrompt);
     window.addEventListener('appinstalled', onInstalled);
     return () => { window.removeEventListener('beforeinstallprompt', onPrompt); window.removeEventListener('appinstalled', onInstalled); };
@@ -1460,6 +1519,7 @@ export default function App() {
 
   const shareApp = async () => {
     if (!isWeb) return;
+    track('share');
     const url = window.location.origin;
     try {
       if (navigator.share) { await navigator.share({ title: 'Beyt Al-Lahjat', text: 'I’m learning Arabic dialects on Beyt Al-Lahjat. It’s free and needs no sign-up.', url }); return; }
@@ -1493,6 +1553,7 @@ export default function App() {
       const n = { ...notif, on: true };
       await api('/api/push/subscribe', { method: 'POST', body: { subscription: sub.toJSON(), ...notifPayload(n) } });
       setNotif(n);
+      track('notif_on');
       setHints(h => ({ ...h, notif: true }));
     } catch (e) {
       showDialog('Couldn’t turn on notifications', e.message || 'Please try again in a moment.');
@@ -1589,6 +1650,8 @@ export default function App() {
         if (raw) saved = JSON.parse(raw);
       } catch (e) { /* start fresh */ }
       keyRef.current = saved.userKey || genKey();
+      trkRef.current = !!saved.trk;
+      preRef.current = !saved.trk && !!((saved.completed && Object.keys(saved.completed).length) || saved.onboarded || (saved.profileName && saved.profileName !== 'Guest learner') || (saved.habit && saved.habit.xp > 0));
       if (saved.completed) setCompleted(saved.completed);
       if (saved.bestScores) setBestScores(saved.bestScores);
       if (saved.profileName) setProfileName(saved.profileName);
@@ -1619,7 +1682,7 @@ export default function App() {
   useEffect(() => {
     if (!hydrated) return;
     AsyncStorage.setItem(STORE_KEY, JSON.stringify({
-      userKey: keyRef.current, completed, bestScores, profileName, bio, profileDialect, dmSeen, autoVoice, habit, onboarded, mode, levels, blockNames, survey, myStyle, seenLevel, speedBest, hints, notif, wordsDone, duelWins
+      userKey: keyRef.current, trk: trkRef.current, completed, bestScores, profileName, bio, profileDialect, dmSeen, autoVoice, habit, onboarded, mode, levels, blockNames, survey, myStyle, seenLevel, speedBest, hints, notif, wordsDone, duelWins
     })).catch(() => {});
   }, [hydrated, completed, bestScores, profileName, bio, profileDialect, dmSeen, autoVoice, habit, onboarded, mode, levels, blockNames, survey, myStyle, seenLevel, speedBest, hints, notif, wordsDone, duelWins]);
 
@@ -1856,6 +1919,7 @@ export default function App() {
   const beginLesson = (name, idx) => {
     const steps = buildLessonFlow(name, idx);
     if (!steps.length) return;
+    track('lesson_start');
     setCourse(name);
     setLessonIndex(idx);
     setSelected(null);
@@ -1868,6 +1932,7 @@ export default function App() {
   const completeFlow = (f, mistakes) => {
     const key = `${f.course}-${f.idx}`;
     const wasNew = !completed[key];
+    track('lesson_done');
     setCompleted(p => ({ ...p, [key]: true }));
     delete paidSteps.current[key];
     const bonus = mistakes === 0 ? award(5) : null;
@@ -2021,6 +2086,7 @@ export default function App() {
     try {
       const r = await api('/api/posts', { method: 'POST', body: { text: postText, tag: postTag, dialect: postDialect, name: profileName } });
       setPosts(p => [mapPost(r.post), ...p]);
+      track('post');
       setPostText('');
       setShowComposer(false);
     } catch (e) {
@@ -2146,6 +2212,7 @@ export default function App() {
       setAdminUserReports(r.user_reports || []);
       setAdminSuspended(r.suspended || []);
       loadSurveyResults();
+      loadStats();
     } catch (e) {
       setAdminReports(null);
       showDialog('Could not open moderation', e.message);
@@ -2172,6 +2239,7 @@ export default function App() {
     try {
       const r = await api(`/api/rooms/${room.id}/messages`, { method: 'POST', body: { text, name: profileName } });
       lastMessageId.current = Math.max(lastMessageId.current, r.message.id);
+      track('chat');
       setChatMessages(old => old.some(m => m.id === r.message.id) ? old : [...old, r.message]);
     } catch (e) {
       setMessageDraft(text);
@@ -2202,7 +2270,7 @@ export default function App() {
   };
 
   /* ── Moderator tools ── */
-  const lockModeration = () => { setAdminReports(null); setAdminUserReports([]); setAdminSuspended([]); setAdminSurvey(null); setAdminKey(''); };
+  const lockModeration = () => { setAdminReports(null); setAdminUserReports([]); setAdminSuspended([]); setAdminSurvey(null); setAdminStats(null); setAdminKey(''); };
 
   const refreshReports = async () => {
     try {
@@ -2248,6 +2316,7 @@ export default function App() {
           dialect: profileDialect === 'None' ? '' : profileDialect
         }
       });
+      track('survey');
       if (!survey.done && r.first) { // reward once, whatever they answered
         award(SURVEY_REWARD_XP);
         const h = { ...habitRef.current, freezes: Math.min(2, habitRef.current.freezes + 1) };
@@ -2292,6 +2361,9 @@ export default function App() {
       [{ text: 'Play a test', onPress: () => say(ALL_COURSES[0].lessons[0].phrase, ALL_COURSES[0].name) }, { text: 'Close', primary: true }]);
   };
 
+  const loadStats = async () => {
+    try { setAdminStats(await api('/api/admin/stats', { admin: adminKey })); } catch (e) { showDialog('Couldn’t load the stats', e.message); }
+  };
   const loadSurveyResults = async () => {
     try { setAdminSurvey(await api('/api/admin/survey', { admin: adminKey })); } catch (e) { /* ignore */ }
   };
@@ -2420,6 +2492,7 @@ export default function App() {
     try {
       const r = await api(`/api/dm/${dmPeer.id}/messages`, { method: 'POST', body: { text, name: profileName, toName: dmPeer.name } });
       lastDmId.current = Math.max(lastDmId.current, r.message.id);
+      track('dm_sent');
       setDmMessages(old => (old.some(m => m.id === r.message.id) ? old : [...old, r.message]));
       setDmInfo(i => i || { status: 'pending', initiator: myId });
       loadInbox();
@@ -2455,6 +2528,7 @@ export default function App() {
       setProfileName(nameDraft.trim());
       setMode(modeDraft);
       setOnboarded(true);
+      track('named', true);
     };
     return (
       <Modal transparent visible animationType="fade" onRequestClose={() => {}}>
@@ -2541,6 +2615,17 @@ export default function App() {
             <Text style={styles.eyebrow}>⚔️ QUIZ BATTLE</Text>
             <Text style={styles.body}>{pendingChal === 1 ? 'You have a challenge waiting.' : `You have ${pendingChal} challenges waiting.`}</Text>
             <View style={[styles.rowWrap, { marginTop: 8 }]}><Button small active onPress={() => openChallenges(null)}>See challenges</Button></View>
+          </Card>
+        )}
+
+        {!!inAppBrowserName() && !inappHide && (
+          <Card style={styles.todayCard}>
+            <Text style={styles.eyebrow}>OPEN IN YOUR BROWSER</Text>
+            <Text style={styles.body}>You’re inside another app’s browser, where installing and reminders don’t work. Open this page in {isIOSWeb() ? 'Safari' : 'Chrome'} instead: tap the ••• menu at the top or bottom, then “Open in browser”.</Text>
+            <View style={[styles.rowWrap, { marginTop: 8 }]}>
+              <Button small active onPress={shareApp}>Copy link</Button>
+              <Button small onPress={() => setInappHide(true)}>Got it</Button>
+            </View>
           </Card>
         )}
 
@@ -3124,6 +3209,7 @@ export default function App() {
     try {
       const r = await api('/api/challenges', { method: 'POST', body: { to: chal.target.id, toName: chal.target.name, name: profileName || 'Learner', course: courseName, questions } });
       setChal(c => ({ ...c, busy: false }));
+      track('battle_sent');
       await startChallengePlay(r.id);
     } catch (e) {
       setChal(c => ({ ...c, busy: false }));
@@ -3140,6 +3226,7 @@ export default function App() {
       try {
         const r = await api(`/api/challenges/${a.id}/answer`, { method: 'POST', body: { answers } });
         const ch = r.challenge;
+        track('battle_played');
         const win = ch.status === 'done' && ch.result === 'win';
         const bonus = ch.status === 'done' ? (win ? 10 : ch.result === 'draw' ? 3 : 0) : 0;
         const reward = award(5 + bonus);
@@ -3326,6 +3413,7 @@ export default function App() {
   const finishWordPractice = (mistakes) => {
     const gid = wb.practice.groupId;
     const first = !wordsDone[gid];
+    track('words');
     const r = award(first ? 5 : 1);
     if (first) setWordsDone(d => ({ ...d, [gid]: true }));
     setWb(x => ({ ...x, practice: null, msg: `✨ +${r.xp} XP${mistakes === 0 ? ' · no mistakes!' : ''}` }));
@@ -3405,6 +3493,7 @@ export default function App() {
         <Header title="Privacy and safety" sub="Plain words, no small print." />
         <Item title="No account needed">You don’t sign up with an email, phone number or password. Your progress is saved on this device. We never ask for your contacts, camera, microphone or location.</Item>
         <Item title="What we store">Only what you choose to share: your display name, bio and dialect, your posts, comments and chat messages, your private messages, and the look you picked. They are linked to a random anonymous ID made on your device, not to your real identity.</Item>
+        <Item title="Simple usage counts">We count how the app is used so we can make it better: how many people open it each day, roughly how long it’s open on screen, which features get used, and which link or app brought you here (for example Instagram). This is tied to the same random anonymous ID, with no name, email or network address, and we only look at it as totals.</Item>
         <Item title="Being honest about one thing">To stop abuse, we keep a scrambled version of your network address (it can’t be turned back into your address). If someone is suspended for harassment, that scrambled address is remembered for about 30 days so they can’t just return under a new name.</Item>
         <Item title="Surveys">If you answer the feedback survey, your answers are saved. Your contact details are only kept if you tick the box that allows it, and you can delete your survey from the Feedback section in Profile.</Item>
         <Item title="Notifications">They’re optional and off until you turn them on. Notifications never contain the text of your messages, and you get at most one reminder a day.</Item>
@@ -3720,6 +3809,66 @@ export default function App() {
         </Card>
       ) : (
         <>
+          <Text style={styles.sectionTitle}>Usage</Text>
+          {!adminStats ? <Card><Text style={styles.body}>Loading…</Text></Card> : (() => {
+            const st = adminStats;
+            const pct = (a, b) => (b ? `${Math.round(100 * a / b)}%` : '–');
+            const CH = { direct: 'Direct link or typed', instagram: 'Instagram', tiktok: 'TikTok', facebook: 'Facebook', whatsapp: 'WhatsApp', x: 'X / Twitter', google: 'Google', youtube: 'YouTube', reddit: 'Reddit', snapchat: 'Snapchat', telegram: 'Telegram', linkedin: 'LinkedIn', search: 'Other search', existing: 'Already using it before counting began' };
+            const chName = k => CH[k] || (String(k).startsWith('web:') ? String(k).slice(4) : k);
+            const FT = { named: 'Chose a name', lesson_start: 'Started lessons', lesson_done: 'Finished lessons', words: 'Word practice', battle_sent: 'Battles sent', battle_played: 'Battles played', post: 'Community posts', chat: 'Chat messages', dm_sent: 'Private messages', install: 'Added to home screen', notif_on: 'Turned on notifications', survey: 'Answered the survey', share: 'Shared the app' };
+            const maxA = Math.max(1, ...st.series.map(d => d.active));
+            const Row = ({ r }) => (
+              <View style={{ marginTop: 8 }}>
+                <Text style={styles.body}>{chName(r.k)} · {r.people} {r.people === 1 ? 'person' : 'people'}</Text>
+                <Text style={styles.tiny}>Started a lesson {r.started} ({pct(r.started, r.people)}) · finished one {r.finished} ({pct(r.finished, r.people)}) · installed {r.installed} · came back {r.returned} ({pct(r.returned, r.people)})</Text>
+              </View>
+            );
+            return (
+              <>
+                <Card>
+                  <Text style={styles.cardTitle}>{st.active.today} today · {st.active.week} this week · {st.active.month} this month</Text>
+                  <Text style={styles.body}>{st.fresh.today} new today · {st.fresh.week} new this week · {st.returning_today} returning today</Text>
+                  <Text style={styles.body}>Time in the app: {st.avg_mins.today} min per person today · {st.avg_mins.week} min per person per day this week</Text>
+                  <Text style={styles.tiny}>{st.total} people counted so far ({st.existing_before_tracking} were already using it before counting began). Time counts only while the app is on screen and being used. Updated when you open or refresh this page.</Text>
+                </Card>
+                <Card>
+                  <Text style={styles.cardTitle}>People per day · last 14 days</Text>
+                  {st.series.map(d => (
+                    <View key={d.day} style={{ flexDirection: 'row', alignItems: 'center', marginTop: 4 }}>
+                      <Text style={[styles.tiny, { width: 46 }]}>{d.day.slice(5)}</Text>
+                      <View style={{ flex: 1 }}><View style={{ height: 10, borderRadius: 5, backgroundColor: Y, width: `${Math.max(2, Math.round(100 * d.active / maxA))}%` }} /></View>
+                      <Text style={[styles.tiny, { width: 70, textAlign: 'right' }]}>{d.active}{d.fresh ? ` (+${d.fresh} new)` : ''}</Text>
+                    </View>
+                  ))}
+                </Card>
+                <Card>
+                  <Text style={styles.cardTitle}>Where people came from</Text>
+                  <Text style={styles.tiny}>Worked out automatically from the page or app they came from. It works with your normal link.</Text>
+                  {st.channels.length === 0 && <Text style={styles.body}>Nobody counted yet.</Text>}
+                  {st.channels.map(r => <Row key={r.k} r={r} />)}
+                </Card>
+                {st.labels.length > 0 && (
+                  <Card>
+                    <Text style={styles.cardTitle}>Your tagged links (?src=)</Text>
+                    {st.labels.map(r => <Row key={r.k} r={{ ...r, k: r.k }} />)}
+                  </Card>
+                )}
+                <Card>
+                  <Text style={styles.cardTitle}>Where new people drop off</Text>
+                  {st.funnel.map(f => (
+                    <Text key={f.k} style={styles.body}>{f.k}: {f.n} <Text style={styles.tiny}>({pct(f.n, st.funnel[0].n)})</Text></Text>
+                  ))}
+                  <Text style={styles.tiny}>New people only. Percentages are of everyone who opened the app.</Text>
+                </Card>
+                <Card>
+                  <Text style={styles.cardTitle}>What people use</Text>
+                  {st.features.length === 0 && <Text style={styles.body}>Nothing counted yet.</Text>}
+                  {st.features.map(f => <Text key={f.name} style={styles.body}>{FT[f.name] || f.name}: {f.people} {f.people === 1 ? 'person' : 'people'} <Text style={styles.tiny}>({f.total} times)</Text></Text>)}
+                  <Button small onPress={loadStats}>Refresh</Button>
+                </Card>
+              </>
+            );
+          })()}
           <Text style={styles.sectionTitle}>Post reports · {adminReports.length}</Text>
           {adminReports.length === 0 && <Card><Text style={styles.body}>There are no reported posts at the moment.</Text></Card>}
           {adminReports.map(r => (
