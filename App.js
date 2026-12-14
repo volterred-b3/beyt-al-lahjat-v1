@@ -4432,7 +4432,7 @@ export default function App() {
   return (
     <SafeAreaView style={styles.safe}>
       <StatusBar barStyle="light-content" backgroundColor={BG} />
-      <View style={styles.topbar}>
+      <View style={[styles.topbar, isIOSWeb() && isStandalone() ? { paddingTop: 36 } : null]}>
         {LOGO && USE_IMAGE_LOGO ? (
           <Image source={LOGO} style={styles.topLogo} resizeMode="contain" accessibilityLabel="Beyt Al-Lahjat" />
         ) : (
