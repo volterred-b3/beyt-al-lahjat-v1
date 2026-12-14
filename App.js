@@ -503,6 +503,14 @@ function setupPwa() {
       st.textContent = 'input,textarea,select{font-size:16px !important}';
       document.head.appendChild(st);
     }
+    // The page itself is dark, so no white strip can show above the header or when the page is pulled
+    if (!document.getElementById('beyt-bg-fix')) {
+      const st = document.createElement('style');
+      st.id = 'beyt-bg-fix';
+      st.textContent = 'html,body,#root{background-color:#080808 !important;margin:0}body{overscroll-behavior-y:none}';
+      document.head.appendChild(st);
+    }
+    document.documentElement.style.backgroundColor = '#080808';
     ['touchend', 'click'].forEach(ev => document.addEventListener(ev, unlockVoice, { once: true, passive: true }));
     add('link', { rel: 'manifest', href: '/manifest.json' });
     // The icon is built into the app, so the home-screen picture works even if the public folder isn't served
@@ -535,6 +543,21 @@ const genKey = () =>
 const TUTOR_ENABLED = false;
 const NAV = [['Home', '⌂'], ['Learn', '▤'], ['Tutor', '✦'], ['Community', '◎'], ['Exchange', '⇄'], ['Profile', '○']]
   .filter(n => TUTOR_ENABLED || n[0] !== 'Tutor');
+// Bottom-bar pictures: one set of line icons, all the same size and weight, so no tab looks bigger than another
+const NAV_ICONS = {
+  Home: ['M3 11l9-8 9 8', 'M5 9.5V20h14V9.5', 'M10 20v-6h4v6'],
+  Learn: ['M12 6c-2-1.5-5-2-8-2v14c3 0 6 .5 8 2 2-1.5 5-2 8-2V4c-3 0-6 .5-8 2z', 'M12 6v14'],
+  Tutor: ['M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z'],
+  Community: ['M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6', 'M16 14.2c2.9.3 5 2.6 5 5.8', 'M9 5a3 3 0 1 0 0 6 3 3 0 0 0 0-6z', 'M17 6.6a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8z'],
+  Exchange: ['M4 8h15', 'M15 4l4 4-4 4', 'M20 16H5', 'M9 12l-4 4 4 4'],
+  Profile: ['M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8z', 'M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7'],
+  Stats: ['M5 20v-8', 'M12 20V5', 'M19 20v-5']
+};
+const NavIcon = ({ name, glyph, color }) => (isWeb && NAV_ICONS[name] ? (
+  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" style={{ display: 'block' }}>
+    {NAV_ICONS[name].map((d, i) => <path key={i} d={d} />)}
+  </svg>
+) : <Text style={{ fontSize: 22, fontWeight: '800', color }}>{glyph}</Text>);
 const TUTOR_STARTERS = ['Teach me greetings', 'Let’s practise ordering food', 'Help me introduce myself', 'Quiz me on what I learned'];
 const arLines = text => text.split('\n').map(l => l.trim()).filter(l => l.startsWith('AR:')).map(l => l.slice(3).trim()).join('. ');
 
@@ -1848,7 +1871,7 @@ export default function App() {
   };
 
   /* ── Navigation ── */
-  const goTab = name => setTab(name);
+  const goTab = name => { setTab(name); if (name === 'Stats' && adminReports !== null) loadStats(); };
 
   const openProfile = (person, from) => {
     setViewing(person);
@@ -2270,7 +2293,7 @@ export default function App() {
   };
 
   /* ── Moderator tools ── */
-  const lockModeration = () => { setAdminReports(null); setAdminUserReports([]); setAdminSuspended([]); setAdminSurvey(null); setAdminStats(null); setAdminKey(''); };
+  const lockModeration = () => { if (tab === 'Stats') setTab('Profile'); setAdminReports(null); setAdminUserReports([]); setAdminSuspended([]); setAdminSurvey(null); setAdminStats(null); setAdminKey(''); };
 
   const refreshReports = async () => {
     try {
@@ -3809,7 +3832,74 @@ export default function App() {
         </Card>
       ) : (
         <>
-          <Text style={styles.sectionTitle}>Usage</Text>
+          <Text style={styles.sectionTitle}>Post reports · {adminReports.length}</Text>
+          {adminReports.length === 0 && <Card><Text style={styles.body}>There are no reported posts at the moment.</Text></Card>}
+          {adminReports.map(r => (
+            <Card key={r.id}>
+              <Text style={styles.postMeta}>Reported post · {r.user_name}{r.auto_hidden ? ' · AUTO-HIDDEN (3+ reports)' : ''}</Text>
+              <Text style={styles.body}>{r.text}</Text>
+              <Text style={styles.tiny}>Reason: {r.reason}</Text>
+              <Text style={styles.tiny}>Status: {r.status}</Text>
+              {r.status === 'Under review' && (
+                <View style={styles.rowWrap}>
+                  <Button small active onPress={() => resolveReport(r.id, 'hide')}>Remove post</Button>
+                  <Button small onPress={() => resolveReport(r.id, 'dismiss')}>{r.auto_hidden ? 'Restore post' : 'Dismiss'}</Button>
+                  {!!r.user_id && <Button small onPress={() => askDuration(r.user_name, d => resolveReport(r.id, 'suspend', d))}>Suspend author</Button>}
+                </View>
+              )}
+            </Card>
+          ))}
+          <Text style={styles.sectionTitle}>User reports · {adminUserReports.length}</Text>
+          {adminUserReports.length === 0 && <Card><Text style={styles.body}>There are no reported users at the moment.</Text></Card>}
+          {adminUserReports.map(r => (
+            <Card key={r.id}>
+              <Text style={styles.postMeta}>Reported user · {r.reported_name}</Text>
+              <Text style={styles.tiny}>Reason: {r.reason}</Text>
+              <View style={styles.rowWrap}>
+                <Button small active onPress={() => askDuration(r.reported_name, d => resolveUserReport(r.id, 'suspend', d))}>Suspend user</Button>
+                <Button small onPress={() => resolveUserReport(r.id, 'dismiss')}>Dismiss</Button>
+              </View>
+            </Card>
+          ))}
+          <Text style={styles.sectionTitle}>Survey results</Text>
+          {!adminSurvey ? <Card><Text style={styles.body}>Loading…</Text></Card> : (
+            <Card>
+              <Text style={styles.cardTitle}>{adminSurvey.count} responses · {adminSurvey.avg_rating}/5 · NPS {adminSurvey.nps}</Text>
+              <Text style={styles.tiny}>Who: {Object.entries(adminSurvey.roles || {}).map(([k, v]) => `${k} ${v}`).join(' · ') || '—'}</Text>
+              <Text style={styles.tiny}>Liked most: {Object.entries(adminSurvey.likes || {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(' · ') || '—'}</Text>
+              {(adminSurvey.comments || []).length > 0 && <Text style={styles.label}>What people want</Text>}
+              {(adminSurvey.comments || []).slice(0, 15).map((c, i) => <Text key={i} style={styles.body}>“{c.text}” <Text style={styles.tiny}>({c.rating}/5, {c.role})</Text></Text>)}
+              <Text style={styles.label}>Founding testers who opted in · {(adminSurvey.testers || []).length}</Text>
+              {(adminSurvey.testers || []).map((t, i) => <Text key={i} style={styles.body}>{t.name} · {t.contact}{t.dialect ? ` · ${t.dialect}` : ''}</Text>)}
+              <Button small onPress={loadSurveyResults}>Refresh</Button>
+            </Card>
+          )}
+          <Text style={styles.sectionTitle}>Suspended · {adminSuspended.length}</Text>
+          {adminSuspended.length === 0 && <Card><Text style={styles.body}>Nobody is suspended right now.</Text></Card>}
+          {adminSuspended.map(u => (
+            <Card key={u.user_id}>
+              <Text style={styles.postMeta}>{u.name || 'Member'}</Text>
+              <Text style={styles.tiny}>{u.until === 0 ? 'Permanent' : `Until ${new Date(u.until * 1000).toLocaleString()}`}</Text>
+              <Button small onPress={() => unsuspendUser(u.user_id)}>Unsuspend</Button>
+            </Card>
+          ))}
+          <Text style={styles.tiny}>Handled reports disappear from this list. Suspending removes the person’s posts, comments and messages and stops them posting. Posts reported by 3 established members are hidden automatically until you review them.</Text>
+          <Button small onPress={lockModeration}>Lock</Button>
+        </>
+      )}
+    </>
+  );
+
+  const renderStats = () => (
+    <ScrollView contentContainerStyle={styles.content}>
+      <Header title="Usage" sub="Private to moderators. Totals only, no names." />
+      {adminReports === null ? (
+        <Card>
+          <Text style={styles.body}>Sign in as a moderator (Profile → Moderator sign-in) to see usage.</Text>
+          <Button small active onPress={() => setTab('Profile')}>Go to Profile</Button>
+        </Card>
+      ) : (
+        <>
           {!adminStats ? <Card><Text style={styles.body}>Loading…</Text></Card> : (() => {
             const st = adminStats;
             const pct = (a, b) => (b ? `${Math.round(100 * a / b)}%` : '–');
@@ -3869,62 +3959,9 @@ export default function App() {
               </>
             );
           })()}
-          <Text style={styles.sectionTitle}>Post reports · {adminReports.length}</Text>
-          {adminReports.length === 0 && <Card><Text style={styles.body}>There are no reported posts at the moment.</Text></Card>}
-          {adminReports.map(r => (
-            <Card key={r.id}>
-              <Text style={styles.postMeta}>Reported post · {r.user_name}{r.auto_hidden ? ' · AUTO-HIDDEN (3+ reports)' : ''}</Text>
-              <Text style={styles.body}>{r.text}</Text>
-              <Text style={styles.tiny}>Reason: {r.reason}</Text>
-              <Text style={styles.tiny}>Status: {r.status}</Text>
-              {r.status === 'Under review' && (
-                <View style={styles.rowWrap}>
-                  <Button small active onPress={() => resolveReport(r.id, 'hide')}>Remove post</Button>
-                  <Button small onPress={() => resolveReport(r.id, 'dismiss')}>{r.auto_hidden ? 'Restore post' : 'Dismiss'}</Button>
-                  {!!r.user_id && <Button small onPress={() => askDuration(r.user_name, d => resolveReport(r.id, 'suspend', d))}>Suspend author</Button>}
-                </View>
-              )}
-            </Card>
-          ))}
-          <Text style={styles.sectionTitle}>User reports · {adminUserReports.length}</Text>
-          {adminUserReports.length === 0 && <Card><Text style={styles.body}>There are no reported users at the moment.</Text></Card>}
-          {adminUserReports.map(r => (
-            <Card key={r.id}>
-              <Text style={styles.postMeta}>Reported user · {r.reported_name}</Text>
-              <Text style={styles.tiny}>Reason: {r.reason}</Text>
-              <View style={styles.rowWrap}>
-                <Button small active onPress={() => askDuration(r.reported_name, d => resolveUserReport(r.id, 'suspend', d))}>Suspend user</Button>
-                <Button small onPress={() => resolveUserReport(r.id, 'dismiss')}>Dismiss</Button>
-              </View>
-            </Card>
-          ))}
-          <Text style={styles.sectionTitle}>Survey results</Text>
-          {!adminSurvey ? <Card><Text style={styles.body}>Loading…</Text></Card> : (
-            <Card>
-              <Text style={styles.cardTitle}>{adminSurvey.count} responses · {adminSurvey.avg_rating}/5 · NPS {adminSurvey.nps}</Text>
-              <Text style={styles.tiny}>Who: {Object.entries(adminSurvey.roles || {}).map(([k, v]) => `${k} ${v}`).join(' · ') || '—'}</Text>
-              <Text style={styles.tiny}>Liked most: {Object.entries(adminSurvey.likes || {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(' · ') || '—'}</Text>
-              {(adminSurvey.comments || []).length > 0 && <Text style={styles.label}>What people want</Text>}
-              {(adminSurvey.comments || []).slice(0, 15).map((c, i) => <Text key={i} style={styles.body}>“{c.text}” <Text style={styles.tiny}>({c.rating}/5, {c.role})</Text></Text>)}
-              <Text style={styles.label}>Founding testers who opted in · {(adminSurvey.testers || []).length}</Text>
-              {(adminSurvey.testers || []).map((t, i) => <Text key={i} style={styles.body}>{t.name} · {t.contact}{t.dialect ? ` · ${t.dialect}` : ''}</Text>)}
-              <Button small onPress={loadSurveyResults}>Refresh</Button>
-            </Card>
-          )}
-          <Text style={styles.sectionTitle}>Suspended · {adminSuspended.length}</Text>
-          {adminSuspended.length === 0 && <Card><Text style={styles.body}>Nobody is suspended right now.</Text></Card>}
-          {adminSuspended.map(u => (
-            <Card key={u.user_id}>
-              <Text style={styles.postMeta}>{u.name || 'Member'}</Text>
-              <Text style={styles.tiny}>{u.until === 0 ? 'Permanent' : `Until ${new Date(u.until * 1000).toLocaleString()}`}</Text>
-              <Button small onPress={() => unsuspendUser(u.user_id)}>Unsuspend</Button>
-            </Card>
-          ))}
-          <Text style={styles.tiny}>Handled reports disappear from this list. Suspending removes the person’s posts, comments and messages and stops them posting. Posts reported by 3 established members are hidden automatically until you review them.</Text>
-          <Button small onPress={lockModeration}>Lock</Button>
         </>
       )}
-    </>
+    </ScrollView>
   );
 
   const renderCommunity = () => {
@@ -4385,7 +4422,7 @@ export default function App() {
   const screens = {
     Home: renderHome, Survey: renderSurvey, Learn: renderLearn, Placement: renderPlacement, Lesson: renderLesson, Practice: renderPractice, Speed: renderSpeed, Test: renderTest,
     Community: renderCommunity, Chat: renderChat, DM: renderDM, Tutor: renderTutor, Exchange: renderExchange,
-    ProfileView: renderProfileView, Profile: renderProfile, Privacy: renderPrivacy, Words: renderWords
+    ProfileView: renderProfileView, Profile: renderProfile, Privacy: renderPrivacy, Words: renderWords, Stats: renderStats
   };
   const screen = hydrated ? (screens[tab] || renderHome)() : null;
 
@@ -4407,10 +4444,10 @@ export default function App() {
       </View>
       <View style={{ flex: 1 }}>{screen}</View>
       <View style={styles.nav}>
-        {NAV.map(([name, icon]) => (
+        {(isAdmin ? [...NAV, ['Stats', '▥']] : NAV).map(([name, icon]) => (
           <TouchableOpacity key={name} onPress={() => goTab(name)} style={styles.navItem}>
-            <Text style={[styles.navIcon, { color: activeTab === name ? Y : MUTED }]}>{icon}</Text>
-            <Text style={[styles.navText, { color: activeTab === name ? Y : MUTED }]}>{name}{name === 'Community' && unread > 0 ? ' •' : ''}</Text>
+            <View style={styles.navIconBox}><NavIcon name={name} glyph={icon} color={activeTab === name ? Y : MUTED} /></View>
+            <Text numberOfLines={1} style={[styles.navText, { color: activeTab === name ? Y : MUTED }]}>{name}{name === 'Community' && unread > 0 ? ' •' : ''}</Text>
           </TouchableOpacity>
         ))}
       </View>
@@ -4536,10 +4573,10 @@ const styles = StyleSheet.create({
   chatComposer: { flexDirection: 'row', alignItems: 'center', padding: 12, backgroundColor: '#111', borderTopWidth: 1, borderTopColor: '#333' },
   sendButton: { backgroundColor: Y, padding: 13, borderRadius: 10, marginLeft: 8 },
   sendButtonText: { color: BG, fontWeight: '900' },
-  nav: { flexDirection: 'row', backgroundColor: '#111', borderTopWidth: 1, borderTopColor: '#303030', paddingTop: 9, paddingBottom: 8, justifyContent: 'space-around' },
-  navItem: { alignItems: 'center', flex: 1 },
-  navIcon: { fontSize: 22, fontWeight: '800' },
-  navText: { fontSize: 10, fontWeight: '700', marginTop: 3 },
+  nav: { flexDirection: 'row', backgroundColor: '#111', borderTopWidth: 1, borderTopColor: '#303030', paddingTop: 8, paddingBottom: 8, paddingHorizontal: 2 },
+  navItem: { alignItems: 'center', flex: 1, minWidth: 0 },
+  navIconBox: { width: 30, height: 28, alignItems: 'center', justifyContent: 'center' },
+  navText: { fontSize: 10, fontWeight: '700', marginTop: 3, textAlign: 'center' },
   userBubble: { backgroundColor: '#3D3500', borderColor: Y, borderWidth: 1, borderRadius: 14, padding: 12, marginBottom: 10, alignSelf: 'flex-end', maxWidth: '85%' },
   botBubble: { backgroundColor: CARD, borderColor: '#292929', borderWidth: 1, borderRadius: 14, padding: 12, marginBottom: 10, alignSelf: 'flex-start', maxWidth: '92%' },
   todayCard: { borderColor: Y, borderWidth: 1 },
