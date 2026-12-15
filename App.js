@@ -421,23 +421,11 @@ const SURVEY_LIKES = [['lessons', 'Lessons'], ['voices', 'Voices & listening'], 
 const NEW_SURVEY = { rating: 0, nps: null, role: '', likes: [], missing: '', tester: false, contact: '' };
 const levelLabel = passed => passed <= 0 ? 'Beginner' : passed <= 2 ? 'Elementary' : passed <= 4 ? 'Intermediate' : 'Advanced';
 
-const START_POSTS = [
-  { id: 1, user: 'Mariam', flag: '🇪🇬', dialect: 'Egyptian Arabic', tag: 'Question', text: 'What are some everyday Egyptian expressions that you would use with friends rather than in a textbook?', likes: 12, comments: [], liked: false, authorId: null },
-  { id: 2, user: 'Omar', flag: '🇲🇦', dialect: 'Moroccan Darija', tag: 'Expression', text: 'Today’s expression: واخا (wakha) — often used to mean “okay” or “alright”. How do you use it?', likes: 18, comments: [], liked: false, authorId: null },
-  { id: 3, user: 'Layla', flag: '🇮🇶', dialect: 'Iraqi Arabic', tag: 'Discussion', text: 'I’m interested in the differences between Iraqi Arabic and other dialects. What words do you use every day?', likes: 9, comments: [], liked: false, authorId: null },
-  { id: 4, user: 'Khalid', flag: '🇸🇦', dialect: 'Gulf Arabic', tag: 'Conversation', text: 'What is a phrase your family uses all the time that you rarely see in learning materials?', likes: 15, comments: [], liked: false, authorId: null },
-  { id: 5, user: 'Yasmine', flag: '🇩🇿', dialect: 'Algerian Darija', tag: 'Question', text: 'For Algerian speakers: which expressions would you teach someone visiting Algeria for the first time?', likes: 21, comments: [], liked: false, authorId: null },
-  { id: 6, user: 'Rana', flag: '🇱🇧', dialect: 'Levantine Arabic', tag: 'Culture', text: 'What is your favourite Levantine expression that does not translate neatly into English?', likes: 11, comments: [], liked: false, authorId: null }
-];
-
-const PEOPLE = [
-  { name: 'Mariam', flag: '🇪🇬', dialect: 'Egyptian Arabic', about: 'Native speaker from Cairo. Loves films, food and everyday expressions.' },
-  { name: 'Omar', flag: '🇲🇦', dialect: 'Moroccan Darija', about: 'Moroccan speaker interested in cultural exchange and helping learners connect.' },
-  { name: 'Layla', flag: '🇮🇶', dialect: 'Iraqi Arabic', about: 'Iraqi speaker who enjoys discussing language, music and traditions.' },
-  { name: 'Khalid', flag: '🇸🇦', dialect: 'Gulf Arabic', about: 'Khaleeji speaker interested in meeting learners and sharing expressions.' },
-  { name: 'Yasmine', flag: '🇩🇿', dialect: 'Algerian Darija', about: 'Algerian speaker who loves language, travel and cultural conversations.' },
-  { name: 'Rana', flag: '🇱🇧', dialect: 'Levantine Arabic', about: 'Levantine speaker interested in language exchange and meeting new people.' }
-];
+// Rewards for sharing the app (the server checks that a friend really joined and finished a lesson)
+const REF_XP = 40;          // you, per friend who finishes their first lesson through your link
+const WELCOME_XP = 20;      // the friend, once
+const REF_CAP = 10;         // friends that count
+const FIRST_SHARE_XP = 10;  // a thank-you the first time you share
 
 const ROOMS = [
   { id: 'general', name: 'General Arabic Chat', dialect: 'All dialects', flag: '🌍', description: 'Meet learners and speakers from across the Arabic-speaking world.' },
@@ -469,14 +457,16 @@ const isIOSWeb = () => isWeb && (/iphone|ipad|ipod/i.test(navigator.userAgent ||
 const pushSupported = () => isWeb && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 // Where did this visitor come from? Read once on the first open (from ?src=, the page they came from, or the app they were inside).
 const trackEnv = () => {
-  if (!isWeb) return { src: '', ref: '', ua: '', platform: Platform.OS === 'ios' ? 'ios' : Platform.OS === 'android' ? 'android' : 'web' };
+  if (!isWeb) return { src: '', ref: '', invite: '', ua: '', platform: Platform.OS === 'ios' ? 'ios' : Platform.OS === 'android' ? 'android' : 'web' };
   let src = '';
   try { const q = new URLSearchParams(window.location.search); src = q.get('src') || q.get('utm_source') || ''; } catch (e) { /* none */ }
+  let invite = '';
+  try { const v = new URLSearchParams(window.location.search).get('invite') || ''; if (/^[0-9a-f]{16}$/.test(v)) invite = v; } catch (e) { /* none */ }
   let ref = '';
   try { const r = document.referrer || ''; if (r && new URL(r).host !== window.location.host) ref = r; } catch (e) { /* none */ }
   const ua = navigator.userAgent || '';
   const inapp = /Instagram/i.test(ua) ? 'instagram' : /musical_ly|BytedanceWebview|TikTok/i.test(ua) ? 'tiktok' : /FBAN|FBAV|FB_IAB/i.test(ua) ? 'facebook' : /Snapchat/i.test(ua) ? 'snapchat' : '';
-  return { src: src.slice(0, 30), ref: ref.slice(0, 200), ua: inapp, platform: isIOSWeb() ? 'ios' : /android/i.test(ua) ? 'android' : 'web' };
+  return { src: src.slice(0, 30), ref: ref.slice(0, 200), invite, ua: inapp, platform: isIOSWeb() ? 'ios' : /android/i.test(ua) ? 'android' : 'web' };
 };
 const inAppBrowserName = () => (isWeb && !isStandalone() ? trackEnv().ua : '');
 const notifPermission = () => (isWeb && 'Notification' in window ? Notification.permission : 'denied');
@@ -758,7 +748,8 @@ const RINGS = [
   { id: 'teal', name: 'Teal', color: '#3DDBD9', level: 7, icon: '🟢' },
   { id: 'coral', name: 'Coral', color: '#FF7A6B', level: 9, icon: '🟠' },
   { id: 'violet', name: 'Violet', color: '#B58CFF', level: 11, icon: '🟣' },
-  { id: 'green', name: 'Emerald', color: '#75FF9C', level: 13, icon: '🟢' }
+  { id: 'green', name: 'Emerald', color: '#75FF9C', level: 13, icon: '🟢' },
+  { id: 'rose', name: 'Rose', color: '#FF8FB1', refs: 3, icon: '🌸' }
 ];
 const AVATARS = [
   { id: 'tent', icon: '🏕️', name: 'Tent', level: 5 },
@@ -769,7 +760,8 @@ const AVATARS = [
   { id: 'moon', icon: '🌙', name: 'Moon', level: 10 },
   { id: 'palace', icon: '🏰', name: 'Palace', level: 12 },
   { id: 'star', icon: '⭐', name: 'Star', level: 14 },
-  { id: 'crown', icon: '👑', name: 'Crown', level: 16 }
+  { id: 'crown', icon: '👑', name: 'Crown', level: 16 },
+  { id: 'fanous', icon: '🏮', name: 'Fanous', refs: 5 }
 ];
 const BADGES = [
   { id: 'reader', icon: '📖', name: 'Reader', level: 5 },
@@ -779,13 +771,15 @@ const BADGES = [
   { id: 'streak7', icon: '🔥', name: '7-day streak', streak: 7 },
   { id: 'streak30', icon: '🏅', name: '30-day streak', streak: 30 },
   { id: 'tester', icon: '💛', name: 'Founding tester', tester: true },
-  { id: 'duelist', icon: '⚔️', name: 'Duelist', wins: 3 }
+  { id: 'duelist', icon: '⚔️', name: 'Duelist', wins: 3 },
+  { id: 'ambassador', icon: '🤝', name: 'Ambassador', refs: 1 },
+  { id: 'builder', icon: '🌟', name: 'Community builder', refs: 10 }
 ];
 const AVATAR_MAP = Object.fromEntries(AVATARS.map(a => [a.id, a]));
 const BADGE_MAP = Object.fromEntries(BADGES.map(b => [b.id, b]));
 const RING_MAP = Object.fromEntries(RINGS.map(r => [r.id, r]));
-const unlockedBy = (item, st) => (item.tester ? !!st.tester : item.wins ? (st.wins || 0) >= item.wins : item.streak ? st.best >= item.streak : st.level >= item.level);
-const unlockHint = item => (item.tester ? 'Take the survey' : item.wins ? `Win ${item.wins} quiz battles` : item.streak ? `${item.streak}-day streak` : `Level ${item.level}`);
+const unlockedBy = (item, st) => (item.tester ? !!st.tester : item.refs ? (st.refs || 0) >= item.refs : item.wins ? (st.wins || 0) >= item.wins : item.streak ? st.best >= item.streak : st.level >= item.level);
+const unlockHint = item => (item.tester ? 'Take the survey' : item.refs ? `Invite ${item.refs} friend${item.refs === 1 ? '' : 's'}` : item.wins ? `Win ${item.wins} quiz battles` : item.streak ? `${item.streak}-day streak` : `Level ${item.level}`);
 const nextUnlockAfter = lvl => [...AVATARS, ...RINGS, ...BADGES.filter(b => b.level)].filter(x => x.level > lvl).sort((a, b) => a.level - b.level)[0];
 // "🐪 Sam 🗣️": avatar before the name, badge after it (anything that isn't a known id is ignored)
 const deco = (name, s) => {
@@ -1386,6 +1380,12 @@ export default function App() {
   const [wordsDone, setWordsDone] = useState({}); // word sets practised before
   const [chal, setChal] = useState({ list: [], loaded: false, view: 'list', target: null, active: null, result: null, busy: false });
   const [duelWins, setDuelWins] = useState(0);
+  const [refInfo, setRefInfo] = useState({ credited: 0, pending: 0, cap: REF_CAP });
+  const [refClaimed, setRefClaimed] = useState(0);   // friends whose XP you have already received
+  const [welcomeDone, setWelcomeDone] = useState(false);
+  const [shareBonus, setShareBonus] = useState(false);
+  const refClaimedRef = useRef(0);
+  const welcomeRef = useRef(false);
   const [installEvt, setInstallEvt] = useState(null); // the browser's "Install" prompt, when it offers one
   const [installed, setInstalled] = useState(false);
   const [notif, setNotif] = useState({ on: false, remind: true, dm: true, hour: 19 }); // notification choices for this device
@@ -1424,9 +1424,9 @@ export default function App() {
   const lesson = current ? current.lessons[lessonIndex] : null;
   const testScore = testQuestions.reduce((s, q, i) => s + (testAnswers[i] === q.correct ? 1 : 0), 0);
   const blockedIds = safety.blocked;
-  const feedPosts = (online ? posts : START_POSTS)
+  const feedPosts = posts
     .filter(p => !blockedIds.includes(p.authorId))
-    .map(p => (blockedIds.length ? { ...p, comments: p.comments.filter(c => !blockedIds.includes(c.authorId)) } : p)); // example posts until the server answers
+    .map(p => (blockedIds.length ? { ...p, comments: p.comments.filter(c => !blockedIds.includes(c.authorId)) } : p));
   const isAdmin = adminReports !== null; // moderator tools unlocked
   const streak = streakOf(habit, today);
   const todayXp = habit.activity[today] || 0;
@@ -1481,12 +1481,14 @@ export default function App() {
   const track = (name, once) => {
     if (!keyRef.current) return;
     if (once) { if (onceRef.current[name]) return; onceRef.current[name] = true; }
-    sendTrack({ events: [name] });
+    const secs = Math.min(70, accRef.current);   // send the time spent so far together, so a friend's first lesson counts
+    if (name === 'lesson_done' && secs > 0) accRef.current -= secs;
+    sendTrack(name === 'lesson_done' && secs > 0 ? { events: [name], secs } : { events: [name] });
   };
   useEffect(() => {
     if (!hydrated || !API_URL) return undefined;
     const env = trackEnv();
-    sendTrack({ start: 1, pre: preRef.current ? 1 : 0, src: env.src, ref: env.ref, ua: env.ua, platform: env.platform, standalone: isStandalone() ? 1 : 0 });
+    sendTrack({ start: 1, pre: preRef.current ? 1 : 0, src: env.src, ref: env.ref, invite: env.invite, ua: env.ua, platform: env.platform, standalone: isStandalone() ? 1 : 0 });
     const visible = () => !isWeb || document.visibilityState === 'visible';
     const touch = () => { touchRef.current = Date.now(); };
     const tick = setInterval(() => { if (visible() && Date.now() - touchRef.current < 120000) accRef.current += 1; }, 1000);   // counts only while the screen is showing and being used
@@ -1540,18 +1542,54 @@ export default function App() {
     showDialog('Add to your home screen', installHelp());
   };
 
+  const inviteUrl = () => (isWeb ? `${window.location.origin}/?invite=${myId || ''}&src=friend` : '');
+  const giveShareBonus = () => {
+    if (shareBonus) return;
+    setShareBonus(true);
+    award(FIRST_SHARE_XP);
+    showDialog('Thanks for sharing 🎁', `+${FIRST_SHARE_XP} XP. When a friend joins with your link and finishes a lesson, you get +${REF_XP} XP and they get +${WELCOME_XP} XP.`);
+  };
   const shareApp = async () => {
     if (!isWeb) return;
+    if (!myId) { showDialog('One moment', 'Your invite link is getting ready. Try again in a few seconds.'); return; }
     track('share');
-    const url = window.location.origin;
+    const url = inviteUrl();
     try {
-      if (navigator.share) { await navigator.share({ title: 'Beyt Al-Lahjat', text: 'I’m learning Arabic dialects on Beyt Al-Lahjat. It’s free and needs no sign-up.', url }); return; }
+      if (navigator.share) { await navigator.share({ title: 'Beyt Al-Lahjat', text: 'I’m learning Arabic dialects on Beyt Al-Lahjat. It’s free and needs no sign-up. Join with my link and we both earn bonus XP.', url }); giveShareBonus(); return; }
       await navigator.clipboard.writeText(url);
-      showDialog('Link copied', 'Paste it anywhere to invite a friend.');
+      giveShareBonus();
+      if (shareBonus) showDialog('Link copied', 'Paste it anywhere to invite a friend.');
     } catch (e) {
       if (e && e.name === 'AbortError') return;
       showDialog('Share this link', url);
     }
+  };
+  const copyInvite = async () => {
+    if (!isWeb || !myId) return;
+    try { await navigator.clipboard.writeText(inviteUrl()); showDialog('Link copied', 'Paste it in a message to a friend.'); } catch (e) { showDialog('Share this link', inviteUrl()); }
+  };
+
+  /* ── Rewards for invited friends ── */
+  const loadReferrals = async () => {
+    if (!API_URL || !myId || !keyRef.current) return;
+    try {
+      const r = await api('/api/me/referrals');
+      if (!r) return;
+      const credited = Math.min(REF_CAP, r.credited || 0);
+      setRefInfo({ credited, pending: r.pending || 0, cap: r.cap || REF_CAP });
+      const fresh = Math.max(0, credited - refClaimedRef.current);
+      const welcome = !!r.invited_ok && !welcomeRef.current;
+      if (fresh <= 0 && !welcome) return;
+      const before = Math.max(0, refClaimedRef.current);
+      refClaimedRef.current = credited;
+      setRefClaimed(credited);
+      if (welcome) { welcomeRef.current = true; setWelcomeDone(true); }
+      const xp = fresh * REF_XP + (welcome ? WELCOME_XP : 0);
+      award(xp);
+      const got = [...BADGES, ...RINGS, ...AVATARS].filter(it => it.refs && it.refs > before && it.refs <= credited).map(it => `${it.icon} ${it.name}`);
+      showDialog(fresh > 0 ? 'A friend joined you 🎉' : 'Welcome bonus 🎁',
+        `+${xp} XP${welcome && fresh > 0 ? ` (includes ${WELCOME_XP} welcome XP)` : ''}` + (got.length ? `\n\nNew look unlocked: ${got.join(', ')}. Pick it in Profile.` : ''));
+    } catch (e) { /* try again next time */ }
   };
 
   const enableNotifications = async () => {
@@ -1690,6 +1728,9 @@ export default function App() {
       if (saved.notif) setNotif(n => ({ ...n, ...saved.notif }));
       if (saved.wordsDone) setWordsDone(saved.wordsDone);
       if (saved.duelWins) setDuelWins(saved.duelWins);
+      if (saved.refClaimed) { setRefClaimed(saved.refClaimed); refClaimedRef.current = saved.refClaimed; }
+      if (saved.welcomeDone) { setWelcomeDone(true); welcomeRef.current = true; }
+      if (saved.shareBonus) setShareBonus(true);
       if (typeof saved.bio === 'string') setBio(saved.bio);
       if (saved.profileDialect) setProfileDialect(saved.profileDialect);
       if (saved.dmSeen) setDmSeen(saved.dmSeen);
@@ -1705,9 +1746,9 @@ export default function App() {
   useEffect(() => {
     if (!hydrated) return;
     AsyncStorage.setItem(STORE_KEY, JSON.stringify({
-      userKey: keyRef.current, trk: trkRef.current, completed, bestScores, profileName, bio, profileDialect, dmSeen, autoVoice, habit, onboarded, mode, levels, blockNames, survey, myStyle, seenLevel, speedBest, hints, notif, wordsDone, duelWins
+      userKey: keyRef.current, trk: trkRef.current, completed, bestScores, profileName, bio, profileDialect, dmSeen, autoVoice, habit, onboarded, mode, levels, blockNames, survey, myStyle, seenLevel, speedBest, hints, notif, wordsDone, duelWins, refClaimed, welcomeDone, shareBonus
     })).catch(() => {});
-  }, [hydrated, completed, bestScores, profileName, bio, profileDialect, dmSeen, autoVoice, habit, onboarded, mode, levels, blockNames, survey, myStyle, seenLevel, speedBest, hints, notif, wordsDone, duelWins]);
+  }, [hydrated, completed, bestScores, profileName, bio, profileDialect, dmSeen, autoVoice, habit, onboarded, mode, levels, blockNames, survey, myStyle, seenLevel, speedBest, hints, notif, wordsDone, duelWins, refClaimed, welcomeDone, shareBonus]);
 
   /* ── Level-up: tell people what they just unlocked (only when no other pop-up is open) ── */
   useEffect(() => {
@@ -1871,6 +1912,10 @@ export default function App() {
   };
 
   /* ── Navigation ── */
+  useEffect(() => {
+    if (hydrated && myId && (tab === 'Home' || tab === 'Invite')) loadReferrals();
+  }, [hydrated, myId, tab]);
+
   const goTab = name => { setTab(name); if (name === 'Stats' && adminReports !== null) loadStats(); };
 
   const openProfile = (person, from) => {
@@ -2270,7 +2315,7 @@ export default function App() {
     }
   };
 
-  const styleState = { level, best: habit.best, tester: survey.done, wins: duelWins };
+  const styleState = { level, best: habit.best, tester: survey.done, wins: duelWins, refs: Math.max(refInfo.credited, refClaimed) };
   const chooseStyle = async patch => {
     const next = { ...myStyle, ...patch };
     setPreview(null);
@@ -2493,7 +2538,7 @@ export default function App() {
 
   const openDm = person => {
     if (!person || !person.id) {
-      showDialog('Example profile', 'Example speakers aren’t real members, so they can’t be messaged.');
+      showDialog('Can’t message this profile', 'This member can’t be messaged right now.');
       return;
     }
     if (person.id === myId) { showDialog('That’s you', 'You can’t send a private message to yourself.'); return; }
@@ -2588,7 +2633,7 @@ export default function App() {
     return (
       <View style={styles.banner}>
         <Text style={styles.bannerText}>
-          {API_URL ? 'Offline — showing example posts. Sharing resumes when you reconnect.' : 'Sharing is off — set API_URL in App.js. Showing example posts.'}
+          {API_URL ? 'Offline. Community posts will appear when you reconnect.' : 'Sharing is off — set API_URL in App.js.'}
         </Text>
         {!!API_URL && <TouchableOpacity onPress={loadPosts}><Text style={styles.bannerLink}>Retry</Text></TouchableOpacity>}
       </View>
@@ -2648,6 +2693,17 @@ export default function App() {
             <View style={[styles.rowWrap, { marginTop: 8 }]}>
               <Button small active onPress={shareApp}>Copy link</Button>
               <Button small onPress={() => setInappHide(true)}>Got it</Button>
+            </View>
+          </Card>
+        )}
+
+        {isWeb && done >= 1 && !hints.invite && (
+          <Card style={styles.todayCard}>
+            <Text style={styles.eyebrow}>🎁 SHARE & EARN</Text>
+            <Text style={styles.body}>Invite a friend: you get +{REF_XP} XP, they get +{WELCOME_XP} XP, and you unlock special badges and avatars.</Text>
+            <View style={[styles.rowWrap, { marginTop: 8 }]}>
+              <Button small active onPress={() => setTab('Invite')}>See rewards</Button>
+              <Button small onPress={() => setHints(h => ({ ...h, invite: true }))}>Not now</Button>
             </View>
           </Card>
         )}
@@ -2851,6 +2907,7 @@ export default function App() {
             <Text style={styles.body}>Share how it went, or ask native speakers if you’re saying it right.</Text>
             <Button small onPress={() => shareResult(flow.course, `${sm.perfect ? 'Finished' : 'Completed'} “${l.title}”${sm.perfect ? ' with no mistakes 🌟' : ''}`)}>📣 Share my result</Button>
             <Button small onPress={() => askNative(flow.course, l)}>🙋 Ask a native about this phrase</Button>
+            {isWeb && <Button small onPress={() => setTab('Invite')}>🎁 Invite a friend, you both earn XP</Button>}
           </Card>
           <Button onPress={() => startSpeed(flow.course)}>⚡ Try the speed round</Button>
           <Button onPress={() => { setFlow(null); setTab('Lesson'); }}>Review the lesson</Button>
@@ -3502,6 +3559,43 @@ export default function App() {
     );
   };
 
+  const renderInvite = () => {
+    const have = Math.max(refInfo.credited, refClaimed);
+    const ladder = [
+      { n: 1, it: BADGES.find(b => b.id === 'ambassador'), kind: 'Badge' },
+      { n: 3, it: RINGS.find(b => b.id === 'rose'), kind: 'Ring colour' },
+      { n: 5, it: AVATARS.find(b => b.id === 'fanous'), kind: 'Avatar' },
+      { n: 10, it: BADGES.find(b => b.id === 'builder'), kind: 'Badge' }
+    ];
+    return (
+      <ScrollView contentContainerStyle={styles.content}>
+        <Header title="Invite a friend" sub="You both earn rewards." />
+        <Card style={styles.todayCard}>
+          <Text style={styles.body}>When a friend joins with your link and finishes their first lesson, you get +{REF_XP} XP and they get +{WELCOME_XP} XP. You also unlock special looks no one can buy.</Text>
+          <Text style={styles.cardTitle}>{have} / {REF_CAP} friends joined</Text>
+          <ProgressBar value={have / REF_CAP} />
+          {refInfo.pending > 0 && <Text style={styles.tiny}>{refInfo.pending} {refInfo.pending === 1 ? 'friend has' : 'friends have'} opened your link and not finished a lesson yet.</Text>}
+          <View style={[styles.rowWrap, { marginTop: 10 }]}>
+            <Button active onPress={shareApp}>📣 Share my link</Button>
+            <Button small onPress={copyInvite}>Copy link</Button>
+          </View>
+        </Card>
+        <Text style={styles.sectionTitle}>Rewards</Text>
+        {ladder.map(r => {
+          const ok = have >= r.n;
+          return (
+            <Card key={r.n}>
+              <Text style={styles.cardTitle}>{r.it ? r.it.icon : ''} {r.it ? r.it.name : ''} {ok ? '✓' : ''}</Text>
+              <Text style={styles.body}>{r.kind} · {ok ? 'Unlocked' : `Invite ${r.n} friend${r.n === 1 ? '' : 's'}`}</Text>
+            </Card>
+          );
+        })}
+        <Button onPress={() => setTab('Profile')}>Pick your look →</Button>
+        <Text style={styles.tiny}>Fair play: only new people who really start learning count, and up to {REF_CAP} friends. Your link contains your anonymous ID, not your name.</Text>
+      </ScrollView>
+    );
+  };
+
   const renderPrivacy = () => {
     const Item = ({ title, children }) => (
       <Card>
@@ -3516,7 +3610,7 @@ export default function App() {
         <Header title="Privacy and safety" sub="Plain words, no small print." />
         <Item title="No account needed">You don’t sign up with an email, phone number or password. Your progress is saved on this device. We never ask for your contacts, camera, microphone or location.</Item>
         <Item title="What we store">Only what you choose to share: your display name, bio and dialect, your posts, comments and chat messages, your private messages, and the look you picked. They are linked to a random anonymous ID made on your device, not to your real identity.</Item>
-        <Item title="Simple usage counts">We count how the app is used so we can make it better: how many people open it each day, roughly how long it’s open on screen, which features get used, and which link or app brought you here (for example Instagram). This is tied to the same random anonymous ID, with no name, email or network address, and we only look at it as totals.</Item>
+        <Item title="Simple usage counts">We count how the app is used so we can make it better: how many people open it each day, roughly how long it’s open on screen, which features get used, and which link or app brought you here (for example Instagram). If you join through a friend’s invite link, we note which friend’s anonymous ID invited you so they can be thanked. This is tied to the same random anonymous ID, with no name, email or network address, and we only look at it as totals.</Item>
         <Item title="Being honest about one thing">To stop abuse, we keep a scrambled version of your network address (it can’t be turned back into your address). If someone is suspended for harassment, that scrambled address is remembered for about 30 days so they can’t just return under a new name.</Item>
         <Item title="Surveys">If you answer the feedback survey, your answers are saved. Your contact details are only kept if you tick the box that allows it, and you can delete your survey from the Feedback section in Profile.</Item>
         <Item title="Notifications">They’re optional and off until you turn them on. Notifications never contain the text of your messages, and you get at most one reminder a day.</Item>
@@ -3571,7 +3665,7 @@ export default function App() {
             </View>
           );
         })()}
-        <Text style={styles.muted}>Customizing starts at level 5. Level up to unlock avatars, ring colours and badges that other members see next to your name.</Text>
+        <Text style={styles.muted}>Level up, or invite friends, to unlock avatars, ring colours and badges that other members see next to your name.</Text>
         <Text style={styles.label}>Avatar</Text>
         <View style={styles.rowWrap}>
           {AVATARS.map(a => {
@@ -3655,7 +3749,7 @@ export default function App() {
               <View style={styles.rowWrap}><Button small active={pushSupported()} disabled={notifBusy} onPress={enableNotifications}>{notifBusy ? 'Turning on…' : 'Turn on notifications'}</Button></View>
             </>
           )}
-          <View style={[styles.rowWrap, { marginTop: 12 }]}><Button small onPress={shareApp}>📣 Share the app</Button></View>
+          <View style={[styles.rowWrap, { marginTop: 12 }]}><Button small onPress={() => setTab('Invite')}>📣 Share the app, earn XP</Button></View>
         </Card>
       )}
 
@@ -3771,11 +3865,10 @@ export default function App() {
   const renderProfileView = () => {
     if (!viewing) return renderCommunity();
     if (viewing.id && viewing.id === myId) return renderProfile();
-    const sample = PEOPLE.find(p => !viewing.id && p.name === viewing.name);
     const member = members.find(m => viewing.id && m.user_id === viewing.id);
-    const flag = sample ? sample.flag : ((ALL_COURSES.find(c => member && c.name === member.dialect) || {}).flag || '🌍');
-    const about = sample ? sample.about : (member && member.bio) || 'Community member sharing language and culture.';
-    const dialectLabel = sample ? sample.dialect : (member && member.dialect) || 'Beyt Al-Lahjat member';
+    const flag = (ALL_COURSES.find(c => member && c.name === member.dialect) || {}).flag || '🌍';
+    const about = (member && member.bio) || 'Community member sharing language and culture.';
+    const dialectLabel = (member && member.dialect) || 'Beyt Al-Lahjat member';
     const theirPosts = feedPosts.filter(p => (viewing.id ? p.authorId === viewing.id : p.user === viewing.name));
     return (
       <ScrollView contentContainerStyle={styles.content}>
@@ -3801,7 +3894,7 @@ export default function App() {
                   : <Button small onPress={() => blockPerson({ id: viewing.id, name: viewing.name })}>🚫 Block</Button>}
               </View>
             </>
-          ) : <Text style={styles.tiny}>This is an example profile, so private messages aren’t available.</Text>}
+          ) : null}
         </Card>
         <Text style={styles.sectionTitle}>Posts by {viewing.name}</Text>
         {theirPosts.length === 0 && <Text style={styles.muted}>No recent posts.</Text>}
@@ -3954,6 +4047,7 @@ export default function App() {
                   <Text style={styles.cardTitle}>What people use</Text>
                   {st.features.length === 0 && <Text style={styles.body}>Nothing counted yet.</Text>}
                   {st.features.map(f => <Text key={f.name} style={styles.body}>{FT[f.name] || f.name}: {f.people} {f.people === 1 ? 'person' : 'people'} <Text style={styles.tiny}>({f.total} times)</Text></Text>)}
+                  {st.referrals && <Text style={styles.body}>Invite links opened: {st.referrals.opened} · friends who finished a lesson: {st.referrals.finished}</Text>}
                   <Button small onPress={loadStats}>Refresh</Button>
                 </Card>
               </>
@@ -4198,7 +4292,6 @@ export default function App() {
       (exchangeFilter === 'All' || dialect === exchangeFilter) &&
       (name.toLowerCase().includes(q) || (dialect || '').toLowerCase().includes(q));
     const real = members.filter(m => m.user_id !== myId && !blockedIds.includes(m.user_id) && fits(m.name, m.dialect));
-    const samples = PEOPLE.filter(p => fits(p.name, p.dialect));
     return (
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <Header title="Language exchange" sub="Meet speakers and learn through conversation." />
@@ -4211,7 +4304,12 @@ export default function App() {
         </View>
 
         <Text style={styles.sectionTitle}>Community members</Text>
-        {real.length === 0 && <Text style={styles.muted}>No members match yet. Save your own profile to appear here.</Text>}
+        {real.length === 0 && (
+          <Card>
+            <Text style={styles.body}>No members match yet. Save your own profile to appear here, and bring a friend along: you both earn XP.</Text>
+            <Button small active onPress={() => setTab('Invite')}>🎁 Invite a friend</Button>
+          </Card>
+        )}
         {real.map(m => {
           const flag = (ALL_COURSES.find(c => c.name === m.dialect) || {}).flag || '🌍';
           return (
@@ -4230,21 +4328,6 @@ export default function App() {
           );
         })}
 
-        <Text style={styles.sectionTitle}>Example speakers</Text>
-        {samples.map(p => (
-          <Card key={p.name}>
-            <TouchableOpacity style={styles.personRow} onPress={() => openProfile({ id: null, name: p.name }, 'Exchange')}>
-              <Text style={styles.personFlag}>{p.flag}</Text>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.cardTitle}>{p.name}</Text>
-                <Text style={styles.muted}>{p.dialect}</Text>
-              </View>
-              <Text style={styles.arrow}>›</Text>
-            </TouchableOpacity>
-            <Text style={styles.body}>{p.about}</Text>
-          </Card>
-        ))}
-        <Text style={styles.tiny}>Example speakers are sample profiles, not registered users.</Text>
       </ScrollView>
     );
   };
@@ -4422,12 +4505,12 @@ export default function App() {
   const screens = {
     Home: renderHome, Survey: renderSurvey, Learn: renderLearn, Placement: renderPlacement, Lesson: renderLesson, Practice: renderPractice, Speed: renderSpeed, Test: renderTest,
     Community: renderCommunity, Chat: renderChat, DM: renderDM, Tutor: renderTutor, Exchange: renderExchange,
-    ProfileView: renderProfileView, Profile: renderProfile, Privacy: renderPrivacy, Words: renderWords, Stats: renderStats
+    ProfileView: renderProfileView, Profile: renderProfile, Privacy: renderPrivacy, Words: renderWords, Stats: renderStats, Invite: renderInvite
   };
   const screen = hydrated ? (screens[tab] || renderHome)() : null;
 
   // Highlight the parent tab when inside a sub-screen
-  const activeTab = { Survey: 'Home', Lesson: 'Learn', Practice: 'Learn', Speed: 'Learn', Test: 'Learn', Placement: 'Learn', Chat: 'Community', DM: 'Community', Privacy: 'Profile', Words: 'Learn', ProfileView: profileBack }[tab] || tab;
+  const activeTab = { Survey: 'Home', Lesson: 'Learn', Practice: 'Learn', Speed: 'Learn', Test: 'Learn', Placement: 'Learn', Chat: 'Community', DM: 'Community', Privacy: 'Profile', Words: 'Learn', Invite: 'Home', ProfileView: profileBack }[tab] || tab;
 
   return (
     <SafeAreaView style={styles.safe}>
