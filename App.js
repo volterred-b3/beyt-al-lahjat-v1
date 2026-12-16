@@ -2,9 +2,872 @@ import React, { useState, useMemo, useEffect, useRef } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Speech from 'expo-speech';
 import {
-  SafeAreaView, View, Text, ScrollView, TouchableOpacity, TextInput,
+  SafeAreaView, View, Text as RNText, ScrollView, TouchableOpacity, TextInput as RNTextInput,
   StyleSheet, StatusBar, Modal, KeyboardAvoidingView, Platform, Animated, Image
 } from 'react-native';
+
+
+/* ───────────── Arabic interface ─────────────
+   Shown only when someone picks "أتعلّم الإنجليزية" (learning English). Every piece of app text goes through the
+   Text component below, which swaps it for the Arabic version when this is on. Lessons are never touched.
+   AR_EXACT = whole sentences. AR_PATTERNS = sentences with numbers or names in them ({0}, {1} are the blanks). */
+const AR_EXACT = {
+  "English → Arabic": "الإنجليزية ← العربية",
+  "Arabic → English": "العربية ← الإنجليزية",
+  "Conversation replies": "ردود المحادثة",
+  "What does this mean?": "ما معنى هذا؟",
+  "I’m not sure": "لست متأكدًا",
+  "Learning Arabic or English": "تعلّم العربية أو الإنجليزية",
+  "Reconnecting with my heritage language": "أعيد التواصل مع لغة أجدادي",
+  "Native speaker, happy to help others": "متحدث أصلي وسعيد بمساعدة الآخرين",
+  "Teacher or tutor": "معلم أو مدرّس",
+  "Something else": "شيء آخر",
+  "Lessons": "الدروس",
+  "Voices & listening": "الأصوات والاستماع",
+  "Streaks & daily goal": "السلاسل اليومية والهدف اليومي",
+  "Community & chat": "المجتمع والدردشة",
+  "Language exchange": "التبادل اللغوي",
+  "English courses": "دورات الإنجليزية",
+  "Beginner": "مبتدئ",
+  "Elementary": "أساسي",
+  "Intermediate": "متوسط",
+  "Advanced": "متقدم",
+  "General Arabic Chat": "دردشة عربية عامة",
+  "All dialects": "كل اللهجات",
+  "Meet learners and speakers from across the Arabic-speaking world.": "تعرّف على المتعلمين والمتحدثين من أنحاء العالم العربي.",
+  "Egyptian Arabic": "العربية المصرية",
+  "Discuss Egyptian expressions, culture and everyday conversation.": "ناقش التعبيرات المصرية والثقافة والمحادثة اليومية.",
+  "Levantine Arabic": "العربية الشامية",
+  "Practise Levantine and share regional expressions.": "تدرّب على اللهجة الشامية وشارك التعبيرات المحلية.",
+  "Moroccan Darija": "الدارجة المغربية",
+  "Connect through Moroccan Darija.": "تواصل عبر الدارجة المغربية.",
+  "Iraqi Arabic": "العربية العراقية",
+  "Talk about Iraqi vocabulary and culture.": "تحدث عن المفردات والثقافة العراقية.",
+  "Gulf Arabic": "العربية الخليجية",
+  "Explore Khaleeji expressions and differences.": "اكتشف التعبيرات الخليجية والاختلافات بينها.",
+  "Algerian Darija": "الدارجة الجزائرية",
+  "Share Algerian Darija and regional expressions.": "شارك الدارجة الجزائرية والتعبيرات المحلية.",
+  "English for Arabic speakers": "الإنجليزية للناطقين بالعربية",
+  "English": "الإنجليزية",
+  "Practise English with learners and native speakers.": "تدرّب على الإنجليزية مع المتعلمين والمتحدثين الأصليين.",
+  "Home": "الرئيسية",
+  "Learn": "تعلّم",
+  "Community": "المجتمع",
+  "Exchange": "التبادل",
+  "Profile": "الملف الشخصي",
+  "What does this word mean?": "ما معنى هذه الكلمة؟",
+  "Discussion": "نقاش",
+  "Question": "سؤال",
+  "Expression": "تعبير",
+  "Culture": "ثقافة",
+  "Spam": "رسائل مزعجة",
+  "Harassment": "مضايقة",
+  "Inappropriate content": "محتوى غير لائق",
+  "Other": "أخرى",
+  "Casual": "عادي",
+  "Regular": "منتظم",
+  "Serious": "جاد",
+  "Gold": "ذهبي",
+  "Teal": "فيروزي",
+  "Coral": "مرجاني",
+  "Violet": "بنفسجي",
+  "Emerald": "زمردي",
+  "Rose": "وردي",
+  "Tent": "خيمة",
+  "Beyt": "بيت",
+  "Dallah": "دلة",
+  "Palm": "نخلة",
+  "Camel": "جمل",
+  "Moon": "قمر",
+  "Palace": "قصر",
+  "Star": "نجمة",
+  "Crown": "تاج",
+  "Fanous": "فانوس",
+  "Reader": "قارئ",
+  "Speaker": "متحدث",
+  "Scholar": "عالم",
+  "Master": "خبير",
+  "7-day streak": "سلسلة 7 أيام",
+  "30-day streak": "سلسلة 30 يومًا",
+  "Founding tester": "مختبِر مؤسس",
+  "Duelist": "المبارز",
+  "Ambassador": "السفير",
+  "Community builder": "بنّاء المجتمع",
+  "Take the survey": "أجب عن الاستبيان",
+  "Please enter at least 2 characters.": "الرجاء إدخال حرفين على الأقل.",
+  "Please keep it to 30 characters or fewer.": "الرجاء ألا يزيد الاسم عن 30 حرفًا.",
+  "That name is reserved. Please choose another.": "هذا الاسم محجوز. الرجاء اختيار اسم آخر.",
+  "🎯 Daily goal reached!": "🎯 تحقق الهدف اليومي!",
+  "Learn it": "تعلّمها",
+  "Match the pairs": "طابق الأزواج",
+  "Listen and choose": "استمع واختر",
+  "Build the sentence": "ركّب الجملة",
+  "Quick check": "اختبار سريع",
+  "YOUR PHRASE": "عبارتك",
+  "A POSSIBLE REPLY": "رد محتمل",
+  "🔊 Listen": "🔊 استمع",
+  "🐢 Slow": "🐢 ببطء",
+  "Got it ›": "فهمت ›",
+  "Tap a phrase and its meaning, in either order.": "اضغط على العبارة ومعناها بأي ترتيب.",
+  "Perfect! Continue ›": "رائع! تابع ›",
+  "Continue ›": "تابع ›",
+  "Listen, then choose what it means.": "استمع ثم اختر المعنى الصحيح.",
+  "🔊 Play": "🔊 تشغيل",
+  "✓ Correct!": "✓ صحيح!",
+  "✕ Not quite": "✕ ليس تمامًا",
+  "Build this sentence:": "ركّب هذه الجملة:",
+  "Tap the words below in order": "اضغط على الكلمات أدناه بالترتيب",
+  "↺ Reset": "↺ إعادة",
+  "✓ Perfect!": "✓ ممتاز!",
+  "LEVEL PROGRESS": "تقدّم المستوى",
+  "Next level unlocks": "المكافأة التالية",
+  "You’ve unlocked every level reward. 🎉": "لقد فتحت كل مكافآت المستويات. 🎉",
+  "End-of-unit test →": "اختبار نهاية الوحدة ←",
+  "OK": "حسنًا",
+  "Feed": "المنشورات",
+  "All": "الكل",
+  "General": "عام",
+  "Guest learner": "متعلّم ضيف",
+  "Learning Arabic dialects and connecting with speakers.": "أتعلم اللهجات العربية وأتواصل مع المتحدثين.",
+  "None": "بلا",
+  "No voice found": "لا يوجد صوت",
+  "This phone doesn’t have an Arabic voice installed yet. Open Settings › System › Languages & input › Text-to-speech output › Google (⚙) › Install voice data, download Arabic, then reload this page. Tip: use Chrome.": "لا يحتوي هاتفك على صوت عربي مثبّت بعد. افتح الإعدادات ‹ النظام ‹ اللغات والإدخال ‹ إخراج تحويل النص إلى كلام ‹ Google (⚙) ‹ تثبيت بيانات الصوت، نزّل العربية، ثم أعد تحميل هذه الصفحة. نصيحة: استخدم Chrome.",
+  "This device doesn’t have a voice for this language installed. On iPhone, open Settings › Accessibility › Spoken Content › Voices and add it. On a computer, add the language in your system’s text-to-speech settings.": "لا يحتوي جهازك على صوت لهذه اللغة. على iPhone افتح الإعدادات ‹ تسهيلات الاستخدام ‹ المحتوى المنطوق ‹ الأصوات وأضفه. وعلى الحاسوب أضف اللغة من إعدادات تحويل النص إلى كلام في نظامك.",
+  "Voices not supported here": "الأصوات غير مدعومة هنا",
+  "This browser can’t read text aloud. Try Chrome or Safari.": "هذا المتصفح لا يستطيع القراءة بصوت عالٍ. جرّب Chrome أو Safari.",
+  "Could not play audio": "تعذّر تشغيل الصوت",
+  "Please try again.": "الرجاء المحاولة مرة أخرى.",
+  "The server is not connected yet.": "الخادم غير متصل بعد.",
+  "Could not reach the server. Check your connection and try again.": "تعذّر الوصول إلى الخادم. تحقق من اتصالك وحاول مرة أخرى.",
+  "Something went wrong. Please try again.": "حدث خطأ ما. الرجاء المحاولة مرة أخرى.",
+  "On iPhone or iPad: 1. Open this page in Safari. 2. Tap the Share button (the square with an arrow). 3. Scroll down and tap “Add to Home Screen”. 4. Tap Add. Then open Beyt Al-Lahjat from your home screen. You can also turn on reminders from there.": "على iPhone أو iPad: 1. افتح هذه الصفحة في Safari. 2. اضغط على زر المشاركة (المربع الذي فيه سهم). 3. مرّر للأسفل واضغط «إضافة إلى الشاشة الرئيسية». 4. اضغط «إضافة». ثم افتح بيت اللهجات من الشاشة الرئيسية. ويمكنك تشغيل التذكيرات من هناك.",
+  "Open your browser’s menu (the ⋮ or ⋯ button) and tap “Install app” or “Add to Home screen”.": "افتح قائمة المتصفح (زر ⋮ أو ⋯) واضغط «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».",
+  "Add to your home screen": "أضف إلى الشاشة الرئيسية",
+  "Thanks for sharing 🎁": "شكرًا على المشاركة 🎁",
+  "One moment": "لحظة من فضلك",
+  "Your invite link is getting ready. Try again in a few seconds.": "رابط الدعوة قيد التجهيز. حاول مرة أخرى بعد ثوانٍ.",
+  "I’m learning Arabic dialects on Beyt Al-Lahjat. It’s free and needs no sign-up. Join with my link and we both earn bonus XP.": "أتعلم اللهجات العربية في بيت اللهجات. التطبيق مجاني ولا يحتاج إلى تسجيل. انضم عبر رابطي ونحصل كلانا على XP إضافية.",
+  "Link copied": "تم نسخ الرابط",
+  "Paste it anywhere to invite a friend.": "الصقه في أي مكان لدعوة صديق.",
+  "Share this link": "شارك هذا الرابط",
+  "Paste it in a message to a friend.": "الصقه في رسالة إلى صديق.",
+  "A friend joined you 🎉": "انضم إليك صديق 🎉",
+  "Welcome bonus 🎁": "مكافأة ترحيب 🎁",
+  "Notifications need the installed app": "الإشعارات تحتاج إلى التطبيق المثبّت",
+  "On iPhone, notifications work once Beyt Al-Lahjat is added to your home screen.": "على iPhone تعمل الإشعارات بعد إضافة بيت اللهجات إلى الشاشة الرئيسية.",
+  "This browser can’t show notifications from here. Try Chrome on Android, or add the app to your home screen.": "لا يستطيع هذا المتصفح إظهار الإشعارات من هنا. جرّب Chrome على أندرويد، أو أضف التطبيق إلى شاشتك الرئيسية.",
+  "Notifications are off": "الإشعارات متوقفة",
+  "No problem. You can turn them on any time in Profile. If you tapped Block by mistake, allow notifications for this site in your browser settings.": "لا بأس. يمكنك تشغيلها في أي وقت من الملف الشخصي. وإذا ضغطت على «حظر» بالخطأ، فاسمح بالإشعارات لهذا الموقع من إعدادات المتصفح.",
+  "Couldn’t turn on notifications": "تعذّر تشغيل الإشعارات",
+  "Please try again in a moment.": "الرجاء المحاولة بعد قليل.",
+  "Not switched on": "غير مفعّلة",
+  "Turn notifications on first.": "فعّل الإشعارات أولًا.",
+  "Sent": "تم الإرسال",
+  "Didn’t arrive": "لم يصل",
+  "A test notification is on its way. It can take a few seconds.": "إشعار تجريبي في طريقه إليك. قد يستغرق بضع ثوانٍ.",
+  "Your device didn’t accept it. Try turning notifications off and on again.": "لم يقبل جهازك الإشعار. جرّب إيقاف الإشعارات ثم تشغيلها من جديد.",
+  "Couldn’t send": "تعذّر الإرسال",
+  "Server not connected": "الخادم غير متصل",
+  "Could not reach the community server. Check your connection and pull to refresh.": "تعذّر الوصول إلى خادم المجتمع. تحقق من اتصالك واسحب للتحديث.",
+  "You’ve unlocked everything. 🎉": "لقد فتحت كل شيء. 🎉",
+  "Later": "لاحقًا",
+  "Preview it": "جرّبه",
+  "Customize": "خصّص",
+  "Nice one!": "أحسنت!",
+  "Leave practice?": "هل تريد ترك التدريب؟",
+  "You’ll lose the progress on this lesson.": "ستفقد تقدمك في هذا الدرس.",
+  "Stay": "ابقَ",
+  "Leave": "غادر",
+  "Post to the community?": "هل تريد النشر في المجتمع؟",
+  "Cancel": "إلغاء",
+  "Post": "نشر",
+  "Posted! 🎉": "تم النشر! 🎉",
+  "Your post is now in the Community feed.": "أصبح منشورك الآن في صفحة المجتمع.",
+  "Stay here": "ابقَ هنا",
+  "See it": "شاهده",
+  "Could not post": "تعذّر النشر",
+  "Write something first": "اكتب شيئًا أولًا",
+  "Add a message before publishing.": "أضف رسالة قبل النشر.",
+  "Could not publish": "تعذّر النشر",
+  "Could not comment": "تعذّر إضافة التعليق",
+  "Why are you reporting this?": "لماذا تبلّغ عن هذا؟",
+  "Report this post": "الإبلاغ عن هذا المنشور",
+  "Report sent": "تم إرسال البلاغ",
+  "Thank you. A moderator will review this post.": "شكرًا لك. سيراجع المشرف هذا المنشور.",
+  "Could not report": "تعذّر إرسال البلاغ",
+  "Thank you. A moderator will review it. Would you also like to block them so you don’t see their posts or messages?": "شكرًا لك. سيراجع المشرف البلاغ. هل تريد أيضًا حظره حتى لا ترى منشوراته أو رسائله؟",
+  "Not now": "ليس الآن",
+  "Block them": "احظره",
+  "It will be removed for everyone and can’t be undone.": "سيُحذف للجميع ولا يمكن التراجع عن ذلك.",
+  "Delete": "حذف",
+  "Could not delete": "تعذّر الحذف",
+  "Delete this chat?": "حذف هذه المحادثة؟",
+  "It will be removed from your messages. The other person keeps their copy.": "ستُحذف من رسائلك. يحتفظ الطرف الآخر بنسخته.",
+  "Could not delete chat": "تعذّر حذف المحادثة",
+  "Message not sent": "لم تُرسل الرسالة",
+  "Check your name": "تحقق من اسمك",
+  "Profile saved": "تم حفظ الملف الشخصي",
+  "Saved on this device. Connect the server to share your profile in Language exchange.": "تم الحفظ على هذا الجهاز. اتصل بالخادم لتشارك ملفك في التبادل اللغوي.",
+  "Your profile is now visible in Language exchange.": "أصبح ملفك الشخصي ظاهرًا الآن في التبادل اللغوي.",
+  "Saved on this device only": "تم الحفظ على هذا الجهاز فقط",
+  "Survey": "الاستبيان",
+  "Almost there": "أوشكت على الانتهاء",
+  "Please answer the first three questions: your rating, how likely you are to recommend us, and which best describes you.": "الرجاء الإجابة عن الأسئلة الثلاثة الأولى: تقييمك، ومدى احتمال أن توصي بنا، وأي وصف يناسبك أكثر.",
+  "Add a contact": "أضف وسيلة تواصل",
+  "Add an email or social handle, or switch off the testers list.": "أضف بريدًا إلكترونيًا أو حسابًا اجتماعيًا، أو أوقف قائمة المختبِرين.",
+  "Could not send": "تعذّر الإرسال",
+  "Remove my answers?": "حذف إجاباتي؟",
+  "Your survey answers and any contact details will be deleted from the server. You’ll keep your reward.": "ستُحذف إجاباتك عن الاستبيان وأي بيانات تواصل من الخادم. ستحتفظ بمكافأتك.",
+  "Removed": "تم الحذف",
+  "Your answers and contact details have been deleted.": "تم حذف إجاباتك وبيانات التواصل.",
+  "Voice check": "فحص الأصوات",
+  "installed app": "تطبيق مثبّت",
+  "browser tab": "تبويب متصفح",
+  "On Android: Settings › System › Languages & input › Text-to-speech output › Google (⚙) › Install voice data › Arabic. Then reload this page.": "على أندرويد: الإعدادات ‹ النظام ‹ اللغات والإدخال ‹ إخراج تحويل النص إلى كلام ‹ Google (⚙) ‹ تثبيت بيانات الصوت ‹ العربية. ثم أعد تحميل هذه الصفحة.",
+  "Add an Arabic voice in your device’s text-to-speech settings, then reload this page.": "أضف صوتًا عربيًا من إعدادات تحويل النص إلى كلام في جهازك، ثم أعد تحميل هذه الصفحة.",
+  "Play a test": "تشغيل تجريبي",
+  "Close": "إغلاق",
+  "You won’t see their posts, comments or messages, and they won’t be able to message you. You can unblock them any time in Profile.": "لن ترى منشوراته أو تعليقاته أو رسائله، ولن يتمكن من مراسلتك. يمكنك إلغاء الحظر في أي وقت من الملف الشخصي.",
+  "Block": "حظر",
+  "Could not block": "تعذّر الحظر",
+  "Could not unblock": "تعذّر إلغاء الحظر",
+  "Could not update request": "تعذّر تحديث الطلب",
+  "Private messages are paused on your account while the moderators review reports.": "الرسائل الخاصة متوقفة في حسابك بينما يراجع المشرفون البلاغات.",
+  "24 hours": "24 ساعة",
+  "7 days": "7 أيام",
+  "30 days": "30 يومًا",
+  "Permanent": "دائم",
+  "Can’t message this profile": "لا يمكن مراسلة هذا الملف",
+  "This member can’t be messaged right now.": "لا يمكن مراسلة هذا العضو الآن.",
+  "That’s you": "هذا أنت",
+  "You can’t send a private message to yourself.": "لا يمكنك إرسال رسالة خاصة إلى نفسك.",
+  "Private messages are locked for now": "الرسائل الخاصة مقفلة حاليًا",
+  "What should we call you? 👋": "بماذا نناديك؟ 👋",
+  "🔒 Free. No email, password or phone number needed.": "🔒 مجاني. لا يحتاج بريدًا إلكترونيًا ولا كلمة مرور ولا رقم هاتف.",
+  "I’m learning Arabic": "أتعلّم العربية · Arabic",
+  "أتعلّم الإنجليزية · English": "أتعلّم الإنجليزية · English",
+  "Pick a name for your posts and chats. You can change it any time in Profile.": "اختر اسمًا لمنشوراتك ودردشاتك. يمكنك تغييره في أي وقت من الملف الشخصي.",
+  "Your name": "اسمك",
+  "🎲 Suggest a name": "🎲 اقترح اسمًا",
+  "Start learning →": "ابدأ التعلم ←",
+  "Posts and chats are public, so please be kind and keep private details private.": "المنشورات والدردشات عامة، فكن لطيفًا واحتفظ بتفاصيلك الخاصة لنفسك.",
+  "Offline. Community posts will appear when you reconnect.": "غير متصل. ستظهر منشورات المجتمع عند عودة الاتصال.",
+  "Retry": "إعادة المحاولة",
+  "Goal reached. Come back tomorrow to keep your streak growing.": "تحقق الهدف. عد غدًا لتواصل سلسلتك.",
+  "Finish a lesson to start your streak.": "أنهِ درسًا لتبدأ سلسلتك.",
+  "A lesson is worth 10 XP and a test 15–25 XP.": "الدرس يساوي 10 XP والاختبار 15–25 XP.",
+  "Welcome 👋": "أهلًا 👋",
+  "Great work today.": "عمل رائع اليوم.",
+  "Ready for today’s lesson?": "هل أنت جاهز لدرس اليوم؟",
+  "day streak": "يوم متتالٍ",
+  "Keep going →": "واصل ←",
+  "Do today’s lesson →": "ابدأ درس اليوم ←",
+  "Hide details ▴": "إخفاء التفاصيل ▴",
+  "This week ▾": "هذا الأسبوع ▾",
+  "⚔ QUIZ BATTLE": "⚔️ مباراة أسئلة",
+  "You have a challenge waiting.": "لديك تحدٍّ في الانتظار.",
+  "See challenges": "شاهد التحديات",
+  "OPEN IN YOUR BROWSER": "افتح في المتصفح",
+  "Safari": "Safari",
+  "Chrome": "Chrome",
+  "Copy link": "انسخ الرابط",
+  "Got it": "فهمت",
+  "🎁 SHARE & EARN": "🎁 شارك واربح",
+  "See rewards": "شاهد المكافآت",
+  "GET THE APP": "احصل على التطبيق",
+  "Reminders work once it’s installed.": "تعمل التذكيرات بعد التثبيت.",
+  "🔒 Installing doesn’t give us access to your phone, contacts, camera or microphone.": "🔒 التثبيت لا يمنحنا الوصول إلى هاتفك أو جهات اتصالك أو الكاميرا أو الميكروفون.",
+  "Install": "تثبيت",
+  "How to install": "كيفية التثبيت",
+  "Privacy and safety": "الخصوصية والأمان",
+  "Privacy": "الخصوصية",
+  "DAILY REMINDER": "تذكير يومي",
+  "Want a gentle nudge to keep your streak? We’ll send at most one reminder a day, and tell you when someone messages you. You can turn it off any time in Profile.": "هل تريد تذكيرًا لطيفًا للحفاظ على سلسلتك؟ سنرسل تذكيرًا واحدًا كحد أقصى في اليوم، ونخبرك عندما يراسلك أحد. يمكنك إيقافه في أي وقت من الملف الشخصي.",
+  "Turning on…": "جارٍ التشغيل…",
+  "Turn on": "تشغيل",
+  "YOUR LOOK · LOCKED": "مظهرك · مقفل",
+  "Earn avatars, ring colours and badges as you level up. Other members see them next to your name.": "اكسب صورًا رمزية وألوان إطارات وشارات كلما ارتقيت. يراها الأعضاء الآخرون بجانب اسمك.",
+  "👀 Preview what you’ll get": "👀 شاهد ما ستحصل عليه",
+  "NEW · YOUR LOOK": "جديد · مظهرك",
+  "You’ve unlocked profile customizing! Pick an avatar, ring colour and badge.": "لقد فتحت تخصيص الملف الشخصي! اختر صورة رمزية ولون إطار وشارة.",
+  "Pick your look →": "اختر مظهرك ←",
+  "PHRASE OF THE DAY": "عبارة اليوم",
+  "Choose a dialect to start this feature!": "اختر لهجة لبدء هذه الميزة!",
+  "Every day you’ll get a real idiom or native expression from the dialects you’re learning.": "كل يوم ستحصل على تعبير أصيل أو عبارة محلية من اللهجات التي تتعلمها.",
+  "Choose a dialect →": "اختر لهجة ←",
+  "✓ Learned today": "✓ تعلمتها اليوم",
+  "✓ Got it · +5 XP": "✓ فهمت · +5 XP",
+  "HELP SHAPE THE APP · 1 MINUTE": "ساعدنا في تطوير التطبيق · دقيقة واحدة",
+  "Take the survey →": "أجب عن الاستبيان ←",
+  "Maybe later": "ربما لاحقًا",
+  "From the community": "من المجتمع",
+  "See all ›": "عرض الكل ›",
+  "No posts yet. Be the first to share something in Community.": "لا توجد منشورات بعد. كن أول من يشارك شيئًا في المجتمع.",
+  "Choose a course to learn English.": "اختر دورة لتتعلم الإنجليزية.",
+  "Choose a dialect and start learning.": "اختر لهجة وابدأ التعلم.",
+  "Your progress": "تقدمك",
+  "Available dialects": "اللهجات المتاحة",
+  "‹ Back to dialects": "‹ العودة إلى اللهجات",
+  "🔊 Auto-play voice: on": "🔊 التشغيل التلقائي للصوت: مفعّل",
+  "🔇 Auto-play voice: off": "🔇 التشغيل التلقائي للصوت: متوقف",
+  "ABOUT THIS COURSE": "عن هذه الدورة",
+  "ABOUT THIS DIALECT": "عن هذه اللهجة",
+  "THE SITUATION": "الموقف",
+  "Imagine yourself in this everyday situation and learn what to say.": "تخيّل نفسك في هذا الموقف اليومي وتعلّم ما يُقال.",
+  "🔊 Listen to the reply": "🔊 استمع إلى الرد",
+  "PLAY THE LESSON": "العب الدرس",
+  "Learn a phrase, play a game on it, learn the reply, play more. XP pops up as you go.": "تعلّم عبارة، والعب لعبة عليها، ثم تعلّم الرد، وتابع اللعب. تظهر نقاط XP أثناء تقدمك.",
+  "Finish with no mistakes for a +5 XP bonus.": "أنهِ الدرس بلا أخطاء لتحصل على +5 XP إضافية.",
+  "⚡ Speed round": "⚡ جولة السرعة",
+  "Take the end-of-unit test →": "ابدأ اختبار نهاية الوحدة ←",
+  "‹ Previous": "‹ السابق",
+  "Next lesson ›": "الدرس التالي ›",
+  "▶ Play this lesson": "▶ العب هذا الدرس",
+  "UNIT COMPLETED": "اكتملت الوحدة",
+  "LESSON COMPLETED": "اكتمل الدرس",
+  "🌟 Perfect!": "🌟 ممتاز!",
+  "👏 Well done!": "👏 أحسنت!",
+  "No mistakes.": "بلا أخطاء.",
+  "You finished every lesson here. Try the end-of-unit test next.": "لقد أنهيت كل الدروس هنا. جرّب اختبار نهاية الوحدة بعد ذلك.",
+  "Your progress is saved.": "تم حفظ تقدمك.",
+  "(includes +5 for no mistakes)": "(تشمل +5 لعدم وجود أخطاء)",
+  "Back to courses": "العودة إلى الدورات",
+  "Connect": "تواصل",
+  "Share how it went, or ask native speakers if you’re saying it right.": "شارك كيف سار الأمر، أو اسأل المتحدثين الأصليين إن كنت تقولها صحيحة.",
+  "📣 Share my result": "📣 شارك نتيجتي",
+  "Finished": "أنهيت",
+  "Completed": "أكملت",
+  "with no mistakes 🌟": "بلا أخطاء 🌟",
+  "🙋 Ask a native about this phrase": "🙋 اسأل متحدثًا أصليًا عن هذه العبارة",
+  "🎁 Invite a friend, you both earn XP": "🎁 ادعُ صديقًا ويكسب كلاكما XP",
+  "⚡ Try the speed round": "⚡ جرّب جولة السرعة",
+  "Review the lesson": "راجع الدرس",
+  "‹ Leave practice": "‹ اترك التدريب",
+  "‹ Back to courses": "‹ العودة إلى الدورات",
+  "· 🏆 New personal best!": "· 🏆 رقم قياسي جديد!",
+  "Play again": "العب مرة أخرى",
+  "📣 Share my score": "📣 شارك نتيجتي",
+  "Leave the speed round?": "هل تريد ترك جولة السرعة؟",
+  "Your score for this round will be lost.": "ستضيع نتيجتك في هذه الجولة.",
+  "‹ Leave": "‹ غادر",
+  "3 right in a row = bonus points. Wrong answers reset your combo.": "3 إجابات صحيحة متتالية = نقاط إضافية. الإجابات الخاطئة تعيد السلسلة.",
+  "‹ Back": "‹ رجوع",
+  "Thank you! 🙏": "شكرًا لك! 🙏",
+  "Your answers help decide what we build next.": "إجاباتك تساعدنا في تحديد ما سنبنيه بعد ذلك.",
+  "YOUR REWARD": "مكافأتك",
+  "⭐ Founding tester badge added to your profile": "⭐ أُضيفت شارة المختبِر المؤسس إلى ملفك الشخصي",
+  "We’ll be in touch about testing new features. You can remove your contact details any time in Profile.": "سنتواصل معك بخصوص اختبار الميزات الجديدة. يمكنك حذف بيانات التواصل في أي وقت من الملف الشخصي.",
+  "Back to learning": "العودة إلى التعلم",
+  "Help shape the app": "ساعدنا في تطوير التطبيق",
+  "One minute. Be honest, the reward is the same however you answer.": "دقيقة واحدة. كن صريحًا، فالمكافأة نفسها مهما كانت إجابتك.",
+  "1. Overall, how do you find Beyt Al-Lahjat? *": "1. بشكل عام، كيف تجد بيت اللهجات؟ *",
+  "1 = not good · 5 = excellent": "1 = ليس جيدًا · 5 = ممتاز",
+  "2. How likely are you to recommend it to a friend? *": "2. ما مدى احتمال أن توصي به لصديق؟ *",
+  "0 = not at all · 10 = definitely": "0 = إطلاقًا · 10 = بالتأكيد",
+  "3. Which best describes you? *": "3. أي وصف يناسبك أكثر؟ *",
+  "4. What do you like most? (choose any)": "4. ما أكثر ما يعجبك؟ (اختر ما تشاء)",
+  "5. What’s one thing we should add or fix?": "5. ما الشيء الذي ينبغي أن نضيفه أو نصلحه؟",
+  "Anything at all: features, bugs, dialects, expressions…": "أي شيء: ميزات، أخطاء، لهجات، تعبيرات…",
+  "Join the Founding testers list? (optional)": "هل تنضم إلى قائمة المختبِرين المؤسسين؟ (اختياري)",
+  "Get invited to try new features first and help shape the app.": "احصل على دعوة لتجربة الميزات الجديدة أولًا وساعد في تشكيل التطبيق.",
+  "✓ Yes, contact me": "✓ نعم، تواصلوا معي",
+  "Yes, contact me": "نعم، تواصلوا معي",
+  "Email or social handle": "البريد الإلكتروني أو حساب التواصل",
+  "We’ll only use this to invite you to test features and ask for feedback. We’ll never sell or share it, and you can delete it any time in Profile.": "سنستخدم هذا فقط لدعوتك لاختبار الميزات وطلب رأيك. لن نبيعه ولن نشاركه أبدًا، ويمكنك حذفه في أي وقت من الملف الشخصي.",
+  "Sending…": "جارٍ الإرسال…",
+  "Your answers are stored with an anonymous app ID, not your name. Contact details, if you add them, are seen only by the app’s creator.": "تُحفظ إجاباتك مع معرّف مجهول للتطبيق وليس باسمك. بيانات التواصل، إن أضفتها، لا يراها إلا صانع التطبيق.",
+  "Test your level": "اختبر مستواك",
+  "Answer 6 quick questions and we’ll start you at the right lesson. It takes about a minute and nothing is lost if you get them wrong.": "أجب عن 6 أسئلة سريعة ونبدأ بك من الدرس المناسب. يستغرق نحو دقيقة ولا تخسر شيئًا إذا أخطأت.",
+  "Test my level →": "اختبر مستواي ←",
+  "I’m a beginner — start from lesson 1": "أنا مبتدئ، ابدأ من الدرس 1",
+  "Your level": "مستواك",
+  "YOUR LEVEL": "مستواك",
+  "We’ll start from the very first lesson.": "سنبدأ من الدرس الأول.",
+  "Start from lesson 1 instead": "ابدأ من الدرس 1 بدلًا من ذلك",
+  "Skip — I’m a beginner ›": "تخطَّ، أنا مبتدئ ›",
+  "See my level": "اعرض مستواي",
+  "Next →": "التالي ←",
+  "End-of-unit test": "اختبار نهاية الوحدة",
+  "Choose a dialect course before starting your test.": "اختر دورة لهجة قبل بدء الاختبار.",
+  "Choose a dialect": "اختر لهجة",
+  "Test results": "نتائج الاختبار",
+  "END-OF-UNIT ASSESSMENT": "تقييم نهاية الوحدة",
+  "(includes +10 bonus for 80%+)": "(تشمل +10 مكافأة لتحقيق 80% أو أكثر)",
+  "Excellent work. You have demonstrated a strong understanding of this unit.": "عمل ممتاز. لقد أظهرت فهمًا قويًا لهذه الوحدة.",
+  "Good effort. Review the questions below to strengthen your understanding.": "جهد جيد. راجع الأسئلة أدناه لتقوي فهمك.",
+  "Keep practising. Use the answer review to revisit the lessons and try again.": "واصل التدرب. استخدم مراجعة الإجابات لتعود إلى الدروس وتحاول من جديد.",
+  "Your answer review": "مراجعة إجاباتك",
+  "No answer": "لا توجد إجابة",
+  "Retake test": "أعد الاختبار",
+  "Leave test?": "هل تريد ترك الاختبار؟",
+  "Your current attempt will be lost.": "ستضيع محاولتك الحالية.",
+  "‹ Leave test": "‹ اترك الاختبار",
+  "✓ CORRECT": "✓ صحيح",
+  "✕ NOT QUITE": "✕ ليس تمامًا",
+  "Well done. Your answer is correct.": "أحسنت. إجابتك صحيحة.",
+  "Finish test": "أنهِ الاختبار",
+  "Next question →": "السؤال التالي ←",
+  "The test covers the main expressions, meanings and replies from all eight lessons.": "يغطي الاختبار أهم التعبيرات والمعاني والردود من الدروس الثمانية كلها.",
+  "Challenges": "التحديات",
+  "Can’t start this one": "لا يمكن بدء هذا",
+  "Not enough questions": "لا توجد أسئلة كافية",
+  "This dialect doesn’t have enough questions for a battle yet.": "لا تحتوي هذه اللهجة على أسئلة كافية لمباراة بعد.",
+  "Learner": "متعلّم",
+  "Couldn’t send the challenge": "تعذّر إرسال التحدي",
+  "Couldn’t save your answers": "تعذّر حفظ إجاباتك",
+  "Couldn’t open it": "تعذّر فتحه",
+  "Someone": "شخص ما",
+  "No feedback until the end. Your time counts if scores tie.": "لا تظهر النتيجة حتى النهاية. يُحتسب وقتك إذا تعادلت النتائج.",
+  "✅ Your answers are in": "✅ تم تسجيل إجاباتك",
+  "🏆 You won!": "🏆 لقد فزت!",
+  "🤝 A draw": "🤝 تعادل",
+  "💪 So close!": "💪 اقتربت جدًا!",
+  "Tied on score, so the faster player wins.": "تعادلتما في النتيجة، لذا يفوز الأسرع.",
+  "REVIEW": "المراجعة",
+  "⚔ Rematch": "⚔️ مباراة إعادة",
+  "‹ Back to challenges": "‹ العودة إلى التحديات",
+  "Pick a dialect. You both get the same 5 questions. You play now, and they have 24 hours to answer.": "اختر لهجة. ستحصلان على الأسئلة الخمسة نفسها. تلعب أنت الآن ولديه 24 ساعة للإجابة.",
+  "QUIZ BATTLES": "مباريات الأسئلة",
+  "· Duelist badge unlocked": "· فُتحت شارة المبارز",
+  "· win 3 to unlock the ⚔ Duelist badge": "· افز 3 مرات لتفتح شارة ⚔️ المبارز",
+  "Loading…": "جارٍ التحميل…",
+  "Waiting for you": "في انتظارك",
+  "Play ▶": "العب ▶",
+  "Decline": "ارفض",
+  "Waiting for them": "في انتظارهم",
+  "Waiting for them to play": "في انتظار أن يلعب",
+  "You haven’t played yet": "لم تلعب بعد",
+  "Results": "النتائج",
+  "🏆 Won": "🏆 فوز",
+  "🤝 Draw": "🤝 تعادل",
+  "💪 Lost": "💪 خسارة",
+  "· NEW": "· جديد",
+  "Start a battle": "ابدأ مباراة",
+  "Members will appear here. You can also open anyone’s profile and tap ⚔ Challenge.": "سيظهر الأعضاء هنا. ويمكنك أيضًا فتح ملف أي عضو والضغط على ⚔️ تحدَّ.",
+  "Beyt Al-Lahjat member": "عضو في بيت اللهجات",
+  "⚔ Challenge": "⚔️ تحدَّ",
+  "Words": "الكلمات",
+  "· no mistakes!": "· بلا أخطاء!",
+  "Match the words": "طابق الكلمات",
+  "‹ All word sets": "‹ كل مجموعات الكلمات",
+  "TIP": "نصيحة",
+  "+1 XP": "+1 XP",
+  "+5 XP": "+5 XP",
+  "Search words…": "ابحث عن كلمات…",
+  "Badge": "شارة",
+  "Ring colour": "لون الإطار",
+  "Avatar": "صورة رمزية",
+  "Invite a friend": "ادعُ صديقًا",
+  "You both earn rewards.": "تحصلان كلاكما على مكافآت.",
+  "friend has": "صديق",
+  "friends have": "أصدقاء",
+  "📣 Share my link": "📣 شارك رابطي",
+  "Rewards": "المكافآت",
+  "Unlocked": "مفتوح",
+  "← Back": "→ رجوع",
+  "Plain words, no small print.": "كلمات بسيطة، دون بنود صغيرة.",
+  "You don’t sign up with an email, phone number or password. Your progress is saved on this device. We never ask for your contacts, camera, microphone or location.": "لا تسجّل ببريد إلكتروني أو رقم هاتف أو كلمة مرور. يُحفظ تقدمك على هذا الجهاز. لا نطلب أبدًا جهات اتصالك أو الكاميرا أو الميكروفون أو موقعك.",
+  "No account needed": "لا حاجة إلى حساب",
+  "Only what you choose to share: your display name, bio and dialect, your posts, comments and chat messages, your private messages, and the look you picked. They are linked to a random anonymous ID made on your device, not to your real identity.": "فقط ما تختار مشاركته: اسم العرض والنبذة واللهجة، ومنشوراتك وتعليقاتك ورسائل الدردشة، ورسائلك الخاصة، والمظهر الذي اخترته. وهي مرتبطة بمعرّف مجهول عشوائي أُنشئ على جهازك، وليس بهويتك الحقيقية.",
+  "What we store": "ما الذي نحفظه",
+  "We count how the app is used so we can make it better: how many people open it each day, roughly how long it’s open on screen, which features get used, and which link or app brought you here (for example Instagram). If you join through a friend’s invite link, we note which friend’s anonymous ID invited you so they can be thanked. This is tied to the same random anonymous ID, with no name, email or network address, and we only look at it as totals.": "نحصي كيف يُستخدم التطبيق لنحسّنه: كم شخصًا يفتحه كل يوم، وكم من الوقت يبقى مفتوحًا على الشاشة تقريبًا، وأي الميزات تُستخدم، وأي رابط أو تطبيق أوصلك إلينا (مثل Instagram). وإذا انضممت عبر رابط دعوة من صديق، فنسجّل المعرّف المجهول للصديق الذي دعاك حتى نشكره. وهذا مرتبط بالمعرّف المجهول العشوائي نفسه، دون اسم أو بريد إلكتروني أو عنوان شبكة، ولا ننظر إليه إلا كمجاميع.",
+  "Simple usage counts": "إحصاءات استخدام بسيطة",
+  "To stop abuse, we keep a scrambled version of your network address (it can’t be turned back into your address). If someone is suspended for harassment, that scrambled address is remembered for about 30 days so they can’t just return under a new name.": "لمنع الإساءة نحتفظ بنسخة مشفّرة من عنوان شبكتك (لا يمكن تحويلها إلى عنوانك). وإذا أُوقف شخص بسبب المضايقة، يُحتفظ بذلك العنوان المشفّر نحو 30 يومًا حتى لا يعود باسم جديد.",
+  "Being honest about one thing": "أمر نكون فيه صريحين",
+  "If you answer the feedback survey, your answers are saved. Your contact details are only kept if you tick the box that allows it, and you can delete your survey from the Feedback section in Profile.": "إذا أجبت عن استبيان الملاحظات تُحفظ إجاباتك. ولا تُحفظ بيانات التواصل إلا إذا حددت الخانة التي تسمح بذلك، ويمكنك حذف استبيانك من قسم الملاحظات في الملف الشخصي.",
+  "Surveys": "الاستبيانات",
+  "They’re optional and off until you turn them on. Notifications never contain the text of your messages, and you get at most one reminder a day.": "هي اختيارية ومتوقفة حتى تشغّلها. لا تحتوي الإشعارات على نص رسائلك أبدًا، وتصلك تذكيرة واحدة كحد أقصى في اليوم.",
+  "Notifications": "الإشعارات",
+  "There are no ads, and we don’t sell or share your information. The app and its data are hosted on Cloudflare.": "لا توجد إعلانات، ولا نبيع معلوماتك ولا نشاركها. التطبيق وبياناته مستضافان على Cloudflare.",
+  "No ads, no selling": "بلا إعلانات ولا بيع",
+  "New members can’t send private messages for their first day. Anyone can report or block a member, and message requests let you decide who can write to you. Moderators review reports and remove people who break the rules. Nobody can see your private messages except you and the person you’re writing to, unless a message is reported.": "لا يستطيع الأعضاء الجدد إرسال رسائل خاصة في يومهم الأول. يمكن لأي شخص الإبلاغ عن عضو أو حظره، وتتيح لك طلبات الرسائل أن تقرر من يراسلك. يراجع المشرفون البلاغات ويزيلون من يخالف القواعد. لا يستطيع أحد رؤية رسائلك الخاصة غيرك وغير من تراسله، إلا إذا تم الإبلاغ عن رسالة.",
+  "Staying safe": "البقاء آمنًا",
+  "Delete your data": "احذف بياناتك",
+  "ask us how to find it": "اسألنا كيف تجده",
+  "Contact": "تواصل معنا",
+  "✉ Email us": "✉️ راسلنا",
+  "Your profile": "ملفك الشخصي",
+  "Saved on this device. Press Save to share it in Language exchange.": "تم الحفظ على هذا الجهاز. اضغط حفظ لمشاركته في التبادل اللغوي.",
+  "Display name": "اسم العرض",
+  "About you": "نبذة عنك",
+  "Tell the community about yourself": "حدّث المجتمع عن نفسك",
+  "Dialect you speak or are learning": "اللهجة التي تتحدثها أو تتعلمها",
+  "Save profile": "احفظ الملف الشخصي",
+  "Customize your look": "خصّص مظهرك",
+  "Stop previewing": "أوقف المعاينة",
+  "Level up, or invite friends, to unlock avatars, ring colours and badges that other members see next to your name.": "ارتقِ في المستويات أو ادعُ أصدقاءك لتفتح صورًا رمزية وألوان إطارات وشارات يراها الأعضاء الآخرون بجانب اسمك.",
+  "Badge next to your name": "الشارة بجانب اسمك",
+  "App and notifications": "التطبيق والإشعارات",
+  "Add Beyt Al-Lahjat to your home screen so it opens like an app.": "أضف بيت اللهجات إلى شاشتك الرئيسية ليفتح كأي تطبيق.",
+  "✅ Installed on this device.": "✅ مثبّت على هذا الجهاز.",
+  "On. At most one reminder a day.": "مفعّل. تذكيرة واحدة كحد أقصى في اليوم.",
+  "✓ Daily reminder": "✓ التذكير اليومي",
+  "Daily reminder": "التذكير اليومي",
+  "✓ Messages and challenges": "✓ الرسائل والتحديات",
+  "Messages and challenges": "الرسائل والتحديات",
+  "Remind me around": "ذكّرني قرابة",
+  "8 am": "8 صباحًا",
+  "12 pm": "12 ظهرًا",
+  "5 pm": "5 مساءً",
+  "7 pm": "7 مساءً",
+  "9 pm": "9 مساءً",
+  "Send a test": "أرسل إشعارًا تجريبيًا",
+  "Turn off": "إيقاف",
+  "Get a daily reminder to keep your streak, and a heads-up when someone messages you.": "احصل على تذكير يومي للحفاظ على سلسلتك، وتنبيه عندما يراسلك أحد.",
+  "On iPhone, notifications work once the app is on your home screen.": "على iPhone تعمل الإشعارات بعد إضافة التطبيق إلى الشاشة الرئيسية.",
+  "This browser can’t show notifications.": "لا يستطيع هذا المتصفح إظهار الإشعارات.",
+  "Turn on notifications": "شغّل الإشعارات",
+  "📣 Share the app, earn XP": "📣 شارك التطبيق واربح XP",
+  "What we keep, what we don’t, and how to reach us.": "ما نحتفظ به وما لا نحتفظ به وكيف تتواصل معنا.",
+  "🔒 Read more": "🔒 اقرأ المزيد",
+  "Voices": "الأصوات",
+  "Not hearing the Arabic voice? See what your device has installed.": "لا تسمع الصوت العربي؟ اطّلع على ما هو مثبّت في جهازك.",
+  "🔊 Check voices": "🔊 افحص الأصوات",
+  "Feedback": "الملاحظات",
+  "⭐ Founding tester — thank you for helping shape the app.": "⭐ مختبِر مؤسس، شكرًا لمساعدتك في تطوير التطبيق.",
+  "Remove my answers and contact details": "احذف إجاباتي وبيانات التواصل",
+  "Blocked people": "الأشخاص المحظورون",
+  "You haven’t blocked anyone. You can block someone from their profile, a chat or a post.": "لم تحظر أحدًا. يمكنك حظر شخص من ملفه الشخصي أو من دردشة أو منشور.",
+  "Member": "عضو",
+  "Unblock": "إلغاء الحظر",
+  "I’m learning": "أنا أتعلّم",
+  "Arabic": "العربية",
+  "English · الإنجليزية": "English · الإنجليزية",
+  "Switching only changes the courses you see. Community stays the same for everyone.": "التبديل يغيّر الدورات التي تراها فقط. يبقى المجتمع كما هو للجميع.",
+  "🔥 Streak": "🔥 السلسلة",
+  "⭐ Level": "⭐ المستوى",
+  "Daily goal": "الهدف اليومي",
+  "Achievements": "الإنجازات",
+  "Beyt Al-Lahjat · Learn. Connect. Share.": "بيت اللهجات · تعلّم. تواصل. شارك.",
+  "Community member sharing language and culture.": "عضو في المجتمع يشارك اللغة والثقافة.",
+  "Member profile": "ملف العضو",
+  "Open community profile": "افتح ملف المجتمع",
+  "Profiles are open to community members.": "الملفات الشخصية مفتوحة لأعضاء المجتمع.",
+  "✉ Send a private message": "✉ أرسل رسالة خاصة",
+  "⚔ Challenge to a quiz battle": "⚔️ تحدَّه في مباراة أسئلة",
+  "⚑ Report this user": "⚑ أبلغ عن هذا المستخدم",
+  "🚫 Block": "🚫 حظر",
+  "No recent posts.": "لا توجد منشورات حديثة.",
+  "A place to share, discuss and connect.": "مكان للمشاركة والنقاش والتواصل.",
+  "Chat rooms": "غرف الدردشة",
+  "Search conversations...": "ابحث في المحادثات...",
+  "Close composer": "أغلق المحرر",
+  "＋ Create a post": "＋ أنشئ منشورًا",
+  "↻ Refresh": "↻ تحديث",
+  "Create a post": "أنشئ منشورًا",
+  "Posts are public to everyone using the app. Share a question, expression, discussion or cultural insight.": "المنشورات عامة لكل مستخدمي التطبيق. شارك سؤالًا أو تعبيرًا أو نقاشًا أو معلومة ثقافية.",
+  "What would you like to share?": "ماذا تريد أن تشارك؟",
+  "Post type": "نوع المنشور",
+  "Dialect": "اللهجة",
+  "Publishing…": "جارٍ النشر…",
+  "Publish post": "انشر المنشور",
+  "Explore discussions": "استكشف النقاشات",
+  "🗑 Delete my post": "🗑 احذف منشوري",
+  "Report": "إبلاغ",
+  "🗑 Remove post": "🗑 أزل المنشور",
+  "Delete my comment": "احذف تعليقي",
+  "Remove comment": "أزل التعليق",
+  "Write a comment...": "اكتب تعليقًا...",
+  "Add comment": "أضف تعليقًا",
+  "No posts found. Try another filter or search.": "لا توجد منشورات. جرّب مرشحًا آخر أو ابحث.",
+  "Community chat rooms": "غرف دردشة المجتمع",
+  "Join a room to discuss a dialect, ask questions and chat with other learners in real time.": "انضم إلى غرفة لتناقش لهجة أو تسأل أو تدردش مع متعلمين آخرين في الوقت الحقيقي.",
+  "‹ Back to chat rooms": "‹ العودة إلى غرف الدردشة",
+  "Welcome to the room. Start the conversation!": "أهلًا بك في الغرفة. ابدأ المحادثة!",
+  "Delete my message": "احذف رسالتي",
+  "⚑ Report": "⚑ إبلاغ",
+  "Remove message": "أزل الرسالة",
+  "Write a message...": "اكتب رسالة...",
+  "Send": "إرسال",
+  "Meet speakers and learn through conversation.": "تعرّف على متحدثين وتعلّم عبر المحادثة.",
+  "Search speakers or dialects...": "ابحث عن متحدثين أو لهجات...",
+  "Find a conversation partner": "ابحث عن شريك محادثة",
+  "Community members": "أعضاء المجتمع",
+  "No members match yet. Save your own profile to appear here, and bring a friend along: you both earn XP.": "لا يوجد أعضاء مطابقون بعد. احفظ ملفك الشخصي لتظهر هنا، وادعُ صديقًا ويكسب كلاكما XP.",
+  "🎁 Invite a friend": "🎁 ادعُ صديقًا",
+  "Dialect not set": "اللهجة غير محددة",
+  "View open profile": "عرض الملف المفتوح",
+  "One-to-one chats. To start one, open someone’s profile and tap Send a private message.": "محادثات فردية. للبدء بواحدة افتح ملف شخص واضغط «أرسل رسالة خاصة».",
+  "MESSAGES PAUSED": "الرسائل متوقفة",
+  "NEW MEMBER": "عضو جديد",
+  "People you haven’t chatted with yet. Nothing is shared with them until you accept.": "أشخاص لم تتحدث معهم بعد. لا يُشارَك معهم شيء حتى تقبل.",
+  "Accept": "قبول",
+  "Ignore": "تجاهل",
+  "Chats": "المحادثات",
+  "No private messages yet.": "لا توجد رسائل خاصة بعد.",
+  "You:": "أنت:",
+  "Request sent — waiting for them to accept": "أُرسل الطلب، في انتظار قبولهم",
+  "🗑 Delete chat": "🗑 احذف المحادثة",
+  "Messages are stored on the app’s server so they can be delivered. Please don’t share passwords or private details. If someone bothers you, use Block or Report on their profile or in the chat.": "تُخزَّن الرسائل على خادم التطبيق ليتم تسليمها. الرجاء ألا تشارك كلمات المرور أو التفاصيل الخاصة. إذا أزعجك أحد فاستخدم «حظر» أو «إبلاغ» من ملفه الشخصي أو من الدردشة.",
+  "‹ Back to messages": "‹ العودة إلى الرسائل",
+  "Private conversation. Only the two of you can see it.": "محادثة خاصة. لا يراها غيركما.",
+  "⚑ Report user": "⚑ أبلغ عن المستخدم",
+  "Accept to start chatting, or ignore if you don’t know them.": "اقبل لتبدأ الدردشة، أو تجاهل إن كنت لا تعرفه.",
+  "This person isn’t accepting messages from you.": "هذا الشخص لا يقبل رسائل منك.",
+  "Message request sent. You can send more once they accept.": "أُرسل طلب الرسالة. يمكنك إرسال المزيد بعد أن يقبل.",
+  "Write a private message...": "اكتب رسالة خاصة...",
+  "American English": "الإنجليزية الأمريكية",
+  "British English": "الإنجليزية البريطانية",
+  "Egyptian": "المصرية",
+  "Levantine": "الشامية",
+  "Moroccan": "المغربية",
+  "Iraqi": "العراقية",
+  "Gulf": "الخليجية",
+  "Algerian": "الجزائرية",
+  "American": "الأمريكية",
+  "British": "البريطانية",
+  "Messages": "الرسائل",
+  "Chat": "الدردشة",
+  "First conversations": "أولى المحادثات",
+  "Introducing yourself": "تقديم نفسك",
+  "Where are you from?": "من أين أنت؟",
+  "Ordering something": "طلب شيء",
+  "Finding your way": "السؤال عن الطريق",
+  "Shopping and prices": "التسوق والأسعار",
+  "Everyday conversation": "محادثة يومية",
+  "Making plans": "وضع الخطط",
+  "Private messages": "الرسائل الخاصة",
+  "Moderator sign-in": "دخول المشرفين",
+  "Moderator access": "صلاحية المشرف",
+  "Admin key": "مفتاح المشرف",
+  "Unlock moderator tools": "افتح أدوات المشرف",
+  "Moderator tools are on": "أدوات المشرف مفعّلة",
+  "Moderators can enter the admin key to remove posts, comments and messages.": "يستطيع المشرفون إدخال مفتاح المشرف لإزالة المنشورات والتعليقات والرسائل.",
+  "the Beyt Al-Lahjat team": "فريق بيت اللهجات",
+  "Lock": "قفل",
+  "You unlocked:": "فتحت:",
+  "Level": "المستوى",
+  "XP": "XP",
+  "Streak": "السلسلة",
+  "Learning Arabic": "تعلّم العربية",
+  "Back": "رجوع",
+  "Next": "التالي",
+  "Done": "تم",
+  "Yes": "نعم",
+  "No": "لا"
+};
+const AR_PATTERNS_RAW = [
+  ["{0} ({1}) means “{2}”.", "{0} ({1}) تعني «{2}»."],
+  ["What does this {0} expression mean?", "ما معنى هذا التعبير في {0}؟"],
+  ["Which {0} reply was taught in this lesson?", "ما رد {0} الذي تعلمناه في هذا الدرس؟"],
+  ["The reply taught was {0} ({1}), meaning “{2}”.", "الرد الذي تعلمناه هو {0} ({1}) ومعناه «{2}»."],
+  ["How would you say “{0}”?", "كيف تقول «{0}»؟"],
+  ["{0}h left", "بقي {0} س"],
+  ["{0}m left", "بقي {0} د"],
+  ["Invite {0} friend{1}", "ادعُ {0} من الأصدقاء"],
+  ["Win {0} quiz battles", "افز في {0} من مباريات الأسئلة"],
+  ["{0}-day streak", "سلسلة {0} يوم"],
+  ["Level {0}", "المستوى {0}"],
+  ["+{0} XP · 🔥 {1}-day streak{2}", "+{0} XP · 🔥 سلسلة {1} يوم{2}"],
+  ["{0}. Imagine yourself in this everyday situation.", "{0}. تخيّل نفسك في هذا الموقف اليومي."],
+  ["The answer is: {0}", "الإجابة هي: {0}"],
+  ["It is: {0}", "إنها: {0}"],
+  ["🎉 Level up! You reached level {0}", "🎉 ارتقيت! وصلت إلى المستوى {0}"],
+  ["Unlocked: {0}", "تم فتح: {0}"],
+  ["{0} / {1} XP · {2} XP to level {3}", "{0} / {1} XP · بقي {2} XP للمستوى {3}"],
+  ["🔥 So close! Just {0} XP to go.", "🔥 اقتربت جدًا! بقي {0} XP فقط."],
+  ["Next reward · level {0} ({1} XP away)", "المكافأة التالية · المستوى {0} (بقي {1} XP)"],
+  ["{0} · {1} lessons{2}", "{0} · {1} دروس{2}"],
+  ["{0}/{1} lessons completed{2}", "أكملت {0}/{1} من الدروس{2}"],
+  ["· best test {0}%", "· أفضل اختبار {0}%"],
+  ["⚡ Speed round{0}", "⚡ جولة السرعة{0}"],
+  ["· best {0}", "· الأفضل {0}"],
+  ["📚 Word bank · {0} words →", "📚 قائمة الكلمات · {0} كلمة ←"],
+  ["+{0} XP. When a friend joins with your link and finishes a lesson, you get +{1} XP and they get +{2} XP.", "+{0} XP. عندما ينضم صديق عبر رابطك ويُنهي درسًا، تحصل على +{1} XP ويحصل هو على +{2} XP."],
+  ["+{0} XP{1}", "+{0} XP{1}"],
+  ["(includes {0} welcome XP)", "(تشمل {0} XP ترحيبية)"],
+  ["New look unlocked: {0}. Pick it in Profile.", "تم فتح مظهر جديد: {0}. اختره من الملف الشخصي."],
+  ["Level {0} unlocks your own avatar, ring colour and badge — {1} XP to go. 🏕", "عند المستوى {0} تفتح صورتك الرمزية ولون الإطار والشارة، بقي {1} XP. 🏕️"],
+  ["Next up: {0} {1} at level {2} ({3} XP to go).", "التالي: {0} {1} عند المستوى {2} (بقي {3} XP)."],
+  ["⭐ Level {0}!", "⭐ المستوى {0}!"],
+  ["You unlocked: {0}", "فتحت: {0}"],
+  ["“{0}” You’ll post as {1}.", "«{0}» ستنشر باسم {1}."],
+  ["{0} · {1} {2} on Beyt Al-Lahjat{3}", "{0} · {1} {2} في بيت اللهجات{3}"],
+  ["· 🔥 {0}-day streak", "· 🔥 سلسلة {0} يوم"],
+  ["Is “{0}” natural {1} for “{2}”? Native speakers, how would you say it? 🙏", "هل «{0}» {1} طبيعي لقول «{2}»؟ أيها المتحدثون الأصليون، كيف تقولونها؟ 🙏"],
+  ["Is “{0}” ({1}) how you’d say “{2}” in {3}? Native speakers, please correct me or share what you’d say! 🙏", "هل «{0}» ({1}) هي طريقتكم لقول «{2}» في {3}؟ أيها المتحدثون الأصليون، صححوا لي أو شاركوني ما تقولونه! 🙏"],
+  ["Report {0}", "الإبلاغ عن {0}"],
+  ["Delete this {0}?", "حذف هذا {0}؟"],
+  ["Opened as: {0} Voices found: {1} Arabic voices: {2}", "فُتح كـ: {0} الأصوات الموجودة: {1} الأصوات العربية: {2}"],
+  ["Block {0}?", "حظر {0}؟"],
+  ["Private messages unlock for new members after a short wait, about {0}. Meanwhile you can join the chat rooms and post in the community.", "تُفتح الرسائل الخاصة للأعضاء الجدد بعد انتظار قصير، نحو {0}. في هذه الأثناء يمكنك الانضمام إلى غرف الدردشة والنشر في المجتمع."],
+  ["Do a lesson today to keep your {0}-day streak.", "أنجز درسًا اليوم لتحافظ على سلسلة {0} يوم."],
+  ["Hi, {0} 👋", "مرحبًا، {0} 👋"],
+  ["{0} / {1} XP", "{0} / {1} XP"],
+  ["Level {0} · {1} XP · ❄ {2} streak freeze{3}", "المستوى {0} · {1} XP · ❄ {2} تجميد للسلسلة{3}"],
+  ["You have {0} challenges waiting.", "لديك {0} تحديات في الانتظار."],
+  ["You’re inside another app’s browser, where installing and reminders don’t work. Open this page in {0} instead: tap the ••• menu at the top or bottom, then “Open in browser”.", "أنت داخل متصفح تطبيق آخر، حيث لا يعمل التثبيت ولا التذكيرات. افتح هذه الصفحة في {0} بدلًا من ذلك: اضغط على قائمة ••• أعلى الشاشة أو أسفلها ثم «فتح في المتصفح»."],
+  ["Invite a friend: you get +{0} XP, they get +{1} XP, and you unlock special badges and avatars.", "ادعُ صديقًا: تحصل على +{0} XP ويحصل هو على +{1} XP، وتفتح شارات وصورًا رمزية مميزة."],
+  ["Put Beyt Al-Lahjat on your home screen. It opens full-screen like any app, with no app store.{0}", "أضف بيت اللهجات إلى شاشتك الرئيسية. يفتح بملء الشاشة كأي تطبيق ودون متجر تطبيقات.{0}"],
+  ["🏕 Your first avatar unlocks at level {0} · {1} XP to go", "🏕️ تفتح صورتك الرمزية الأولى عند المستوى {0} · بقي {1} XP"],
+  ["PHRASE OF THE DAY · {0} {1}", "عبارة اليوم · {0} {1}"],
+  ["Tell us what you think and earn {0}, a free streak freeze and a Founding tester badge.", "أخبرنا برأيك واحصل على {0} وتجميد سلسلة مجاني وشارة المختبِر المؤسس."],
+  ["{0} XP", "{0} XP"],
+  ["♥ {0} likes · {1} comments", "♥ {0} إعجاب · {1} تعليق"],
+  ["{0} of {1} lessons completed", "أكملت {0} من {1} درسًا"],
+  ["Lesson {0} of {1} · {2}", "الدرس {0} من {1} · {2}"],
+  ["{0} mistake{1}.", "عدد الأخطاء: {0}."],
+  ["{0} · Step {1} of {2}", "{0} · الخطوة {1} من {2}"],
+  ["✨ +{0} XP", "✨ +{0} XP"],
+  ["⚡ SPEED ROUND · {0}", "⚡ جولة السرعة · {0}"],
+  ["{0} points", "{0} نقطة"],
+  ["{0} right · {1} wrong · best combo {2}{3}", "{0} صحيحة · {1} خاطئة · أفضل سلسلة إجابات {2}{3}"],
+  ["⚡ Scored {0} in the 60-second speed round", "⚡ حققت {0} في جولة السرعة لمدة 60 ثانية"],
+  ["+{0} XP · ❄ Streak freeze", "+{0} XP · ❄ تجميد سلسلة"],
+  ["Send and claim {0} XP", "أرسل واحصل على {0} XP"],
+  ["‹ Back to {0}", "‹ العودة إلى {0}"],
+  ["{0} / {1} correct", "{0} / {1} صحيحة"],
+  ["We’ll start you at lesson {0}: {1}. You can go back to earlier lessons any time.", "سنبدأ بك من الدرس {0}: {1}. يمكنك الرجوع إلى الدروس السابقة في أي وقت."],
+  ["Start lesson {0} →", "ابدأ الدرس {0} ←"],
+  ["QUESTION {0} OF {1}", "السؤال {0} من {1}"],
+  ["Not sure? Choose “{0}” — that’s perfectly fine.", "لست متأكدًا؟ اختر «{0}»، لا بأس بذلك إطلاقًا."],
+  ["{0}% correct", "{0}% صحيحة"],
+  ["QUESTION {0} · {1}", "السؤال {0} · {1}"],
+  ["Your answer: {0}", "إجابتك: {0}"],
+  ["Correct answer: {0}", "الإجابة الصحيحة: {0}"],
+  ["The correct answer is: {0}", "الإجابة الصحيحة هي: {0}"],
+  ["⚔ QUIZ BATTLE · QUESTION {0} OF {1}", "⚔️ مباراة أسئلة · السؤال {0} من {1}"],
+  ["⚔ {0} · vs {1}", "⚔️ {0} · ضد {1}"],
+  ["You {0} · {1} {2}", "أنت {0} · {1} {2}"],
+  ["You scored {0}/{1}. {2} has 24 hours to play. We’ll tell you the result.", "حصلت على {0}/{1}. لدى {2} 24 ساعة ليلعب. سنخبرك بالنتيجة."],
+  ["{0}Your answer: {1}", "{0}إجابتك: {1}"],
+  ["Correct: {0}", "الصحيحة: {0}"],
+  ["⚔ Challenge {0}", "⚔️ تحدَّ {0}"],
+  ["Test your dialect knowledge against another member. 🏆 Wins: {0}{1}", "اختبر معرفتك باللهجات ضد عضو آخر. 🏆 الانتصارات: {0}{1}"],
+  ["⚔ {0} challenged you", "⚔️ {0} تحداك"],
+  ["You scored {0}/{1}.", "حصلت على {0}/{1}."],
+  ["{0} vs {1}{2}", "{0} ضد {1}{2}"],
+  ["{0} · {1}–{2} · tap to review", "{0} · {1}–{2} · اضغط للمراجعة"],
+  ["{0} expired or declined challenge{1} not shown.", "لا تظهر {0} من التحديات المنتهية أو المرفوضة."],
+  ["✨ +{0} XP{1}", "✨ +{0} XP{1}"],
+  ["{0} words", "{0} كلمة"],
+  ["🧩 Practise 4 words · {0}", "🧩 تدرّب على 4 كلمات · {0}"],
+  ["{0}Word bank", "{0}قائمة الكلمات"],
+  ["{0} · extra vocabulary", "{0} · مفردات إضافية"],
+  ["No words match “{0}”.", "لا توجد كلمات تطابق «{0}»."],
+  ["When a friend joins with your link and finishes their first lesson, you get +{0} XP and they get +{1} XP. You also unlock special looks no one can buy.", "عندما ينضم صديق عبر رابطك ويُنهي درسه الأول، تحصل على +{0} XP ويحصل هو على +{1} XP. كما تفتح مظاهر مميزة لا يمكن شراؤها."],
+  ["{0} / {1} friends joined", "انضم {0} / {1} من الأصدقاء"],
+  ["{0} {1} opened your link and not finished a lesson yet.", "{0} {1} فتحوا رابطك ولم يُنهوا درسًا بعد."],
+  ["Fair play: only new people who really start learning count, and up to {0} friends. Your link contains your anonymous ID, not your name.", "اللعب النزيه: يُحتسب فقط الأشخاص الجدد الذين يبدؤون التعلم فعلًا، وحتى {0} من الأصدقاء. يحتوي رابطك على معرّفك المجهول وليس اسمك."],
+  ["There’s no delete button yet. Email us and we’ll remove your information. Please include your anonymous ID: {0}.", "لا يوجد زر حذف بعد. راسلنا وسنزيل معلوماتك. الرجاء إرفاق معرّفك المجهول: {0}."],
+  ["Questions, problems or something that doesn’t feel right? Write to {0}.", "أسئلة أو مشكلات أو شيء لا يبدو مناسبًا؟ راسل {0}."],
+  ["👀 Preview only you can see{0}", "👀 معاينة لا يراها غيرك{0}"],
+  ["· unlocks: {0}", "· يفتح: {0}"],
+  ["Next unlock: {0} {1} at level {2} · {3} XP to go", "الفتح التالي: {0} {1} عند المستوى {2} · بقي {3} XP"],
+  ["A one-minute survey. You’ll earn {0} XP, a streak freeze and a Founding tester badge, however you answer.", "استبيان من دقيقة واحدة. ستحصل على {0} XP وتجميد سلسلة وشارة المختبِر المؤسس، مهما كانت إجابتك."],
+  ["of {0} lessons", "من {0} درسًا"],
+  ["{0} · {1} XP", "{0} · {1} XP"],
+  ["Best streak: {0} days · {1} XP total", "أفضل سلسلة: {0} يوم · {1} XP إجمالًا"],
+  ["{0} {1}-day streak", "{0} سلسلة {1} يوم"],
+  ["{0} Founding tester", "{0} مختبِر مؤسس"],
+  ["Posts by {0}", "منشورات {0}"],
+  ["Messages ({0})", "الرسائل ({0})"],
+  ["Challenges ({0})", "التحديات ({0})"],
+  ["✨ Members earn avatars, ring colours and badges as they level up. You’ll see them next to names. Yours unlock at level {0}.", "✨ يكسب الأعضاء صورًا رمزية وألوان إطارات وشارات كلما ارتقوا. ستراها بجانب الأسماء. وتفتح لك عند المستوى {0}."],
+  ["{0}/500 · posting as {1}", "{0}/500 · تنشر باسم {1}"],
+  ["{0} {1} likes", "{0} {1} إعجاب"],
+  ["Discussion · {0} comments", "نقاش · {0} تعليق"],
+  ["Block {0}", "حظر {0}"],
+  ["Message requests · {0}", "طلبات الرسائل · {0}"],
+  ["{0} wants to message you", "{0} يريد مراسلتك"],
+  ["Say hello to {0}!", "قل مرحبًا لـ {0}!"],
+  ["🔒 {0} · L{1}", "🔒 {0} · م{1}"],
+  ["🔒 {0} · {1}d", "🔒 {0} · {1} يوم"],
+  ["🔒 {0} · survey", "🔒 {0} · استبيان"],
+  ["🔒 {0} · {1} friends", "🔒 {0} · {1} أصدقاء"],
+  ["🔒 {0} · {1} wins", "🔒 {0} · {1} انتصارات"],
+  ["{0}: {1}/8", "{0}: {1}/8"],
+  ["{0} · {1} lessons", "{0} · {1} دروس"],
+  ["{0} · Invite {1} friend{2}", "{0} · ادعُ {1} من الأصدقاء"],
+  ["{0} · Unlocked", "{0} · مفتوح"]
+];
+let UI_AR = false;
+const trCache = new Map();
+const noVs = t => t.replace(/️/g, '');
+const escapeRe = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const AR_LOWER = {};
+Object.keys(AR_EXACT).forEach(k => { AR_LOWER[k.toLowerCase()] = AR_EXACT[k]; });
+delete AR_LOWER.beyt;   // the BEYT in the logo stays as it is
+const AR_PATTERNS = AR_PATTERNS_RAW.map(([en, ar]) => {
+  const parts = en.split(/(\{\d+\})/);   // blanks that sit directly next to another blank only take digits
+  const re = new RegExp('^' + parts.map((t, i) => (/^\{\d+\}$/.test(t) ? (/^\{\d+\}$/.test(parts[i + 2] || '') && parts[i + 1] === '' ? '(\\d*)' : '(.*?)') : escapeRe(t))).join('') + '$', 's');
+  return { re, ar, len: en.replace(/\{\d+\}/g, '').length };
+}).sort((a, b) => b.len - a.len);
+// Whole text, or the same text with symbols around it (emoji, arrows, dots) kept as they are
+const trWhole = t => {
+  if (AR_EXACT[t]) return AR_EXACT[t];
+  if (t === t.toUpperCase() && AR_LOWER[t.toLowerCase()]) return AR_LOWER[t.toLowerCase()];
+  const m = /^([^A-Za-z]*)(.*?)([^A-Za-z]*)$/s.exec(t);
+  if (m && m[2] && (m[1] || m[3])) {
+    const core = AR_EXACT[m[2]] || (m[2] === m[2].toUpperCase() ? AR_LOWER[m[2].toLowerCase()] : null);
+    if (core) return m[1] + core + m[3];
+  }
+  return null;
+};
+const AR_WORDS = ['Community builder', 'Founding tester', '30-day streak', '7-day streak', 'Ambassador', 'Duelist', 'Scholar', 'Speaker', 'Reader', 'Master', 'Emerald', 'Violet', 'Coral', 'Gold', 'Teal', 'Rose', 'Tent', 'Beyt', 'Dallah', 'Palm', 'Camel', 'Moon', 'Palace', 'Star', 'Crown', 'Fanous']
+  .filter(w => AR_EXACT[w]).map(w => [new RegExp('\\b' + escapeRe(w) + '\\b', 'g'), AR_EXACT[w]]);
+const trPiece = g => {
+  const t = noVs((g || '').trim());
+  const whole = trWhole(t);
+  if (whole) return whole;
+  let out = g;
+  AR_WORDS.forEach(([re, ar]) => { out = out.replace(re, ar); });   // names of looks inside a longer text
+  return out;
+};
+const trString = raw => {
+  if (/\n/.test(String(raw))) {
+    // a message made of several lines: translate each line on its own
+    let any = false;
+    const lines = String(raw).split('\n').map(line => { const r = line.trim() ? trOne(line) : null; if (r !== null) any = true; return r === null ? line : r; });
+    if (any) return lines.join('\n');
+  }
+  return trOne(raw);
+};
+const trOne = raw => {
+  const s = noVs(String(raw)).replace(/\s+/g, ' ').trim();
+  if (!s || !/[A-Za-z]/.test(s)) return null;
+  if (trCache.has(s)) return trCache.get(s);
+  let out = trWhole(s);
+  if (!out) {
+    for (const p of AR_PATTERNS) {
+      const m = p.re.exec(s);
+      if (m) { out = p.ar.replace(/\{(\d+)\}/g, (_, i) => trPiece(m[+i + 1])); break; }
+    }
+  }
+  if (trCache.size > 3000) trCache.clear();
+  trCache.set(s, out || null);
+  return out || null;
+};
+const trChildren = children => {
+  if (typeof children === 'string') { const r = trString(children); return r === null ? children : r; }
+  if (!Array.isArray(children)) return children;
+  const els = [];
+  let s = '';
+  const walk = c => {
+    if (Array.isArray(c)) c.forEach(walk);
+    else if (c === null || c === undefined || typeof c === 'boolean') { /* nothing */ }
+    else if (typeof c === 'string' || typeof c === 'number') s += c;
+    else { els.push(c); s += '\u0001' + (els.length - 1) + '\u0002'; }
+  };
+  walk(children);
+  const r = trString(s);
+  if (r === null) return children;
+  if (!els.length) return r;
+  return r.split(/\u0001(\d+)\u0002/).map((part, i) => (i % 2 ? React.createElement(React.Fragment, { key: 'e' + i }, els[+part]) : part));
+};
+let CONTENT_STYLES = null;   // lesson text (phrases, sounds, meanings) is never translated
+const isContentStyle = st => {
+  if (!CONTENT_STYLES) CONTENT_STYLES = [styles.arabic, styles.translit, styles.phraseEn, styles.meaning];
+  if (!st) return false;
+  if (Array.isArray(st)) return st.some(isContentStyle);
+  return CONTENT_STYLES.includes(st);
+};
+const Text = ({ children, style, ...rest }) => (
+  <RNText style={style} {...rest}>{UI_AR && !isContentStyle(style) ? trChildren(children) : children}</RNText>
+);
+const TextInput = props => (
+  <RNTextInput {...props} placeholder={UI_AR && props.placeholder ? (trString(props.placeholder) || props.placeholder) : props.placeholder} />
+);
 
 /* ───────────── Theme ───────────── */
 const Y = '#FFE500';
@@ -502,6 +1365,11 @@ function setupPwa() {
     }
     document.documentElement.style.backgroundColor = '#080808';
     ['touchend', 'click'].forEach(ev => document.addEventListener(ev, unlockVoice, { once: true, passive: true }));
+    if (!window.__beytVoiceWake) {
+      window.__beytVoiceWake = true;
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') rearmVoice(); });
+      window.addEventListener('pageshow', rearmVoice);
+    }
     add('link', { rel: 'manifest', href: '/manifest.json' });
     // The icon is built into the app, so the home-screen picture works even if the public folder isn't served
     add('link', { rel: 'apple-touch-icon', href: APPLE_ICON });
@@ -605,6 +1473,13 @@ const pickVoice = (voices, wanted) => {
 
 // iPhone only lets a page speak after a real tap. Say a silent word on the very first tap so later automatic voices work too.
 let voiceUnlocked = false;
+const rearmVoice = () => {
+  // Coming back from the background: the phone may have put speech to sleep, so clear it and unlock again on the next tap
+  if (!hasWebSpeech()) return;
+  try { window.speechSynthesis.cancel(); } catch (e) { /* ignore */ }
+  voiceUnlocked = false;
+  ['touchend', 'click'].forEach(ev => document.addEventListener(ev, unlockVoice, { once: true, passive: true }));
+};
 const unlockVoice = () => {
   if (voiceUnlocked || !hasWebSpeech()) return;
   voiceUnlocked = true;
@@ -625,13 +1500,15 @@ const speakWeb = async (text, dialect, slow, queue) => {
       synth.cancel();
       if (isAndroidWeb()) await new Promise(r => setTimeout(r, 90)); // only Android needs the pause; iPhone loses the tap if we wait
     }
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = voice ? (voice.lang || voice.language) : wanted[0];
-    if (voice) u.voice = voice;
-    u.rate = slow ? 0.6 : 0.85;
-    u.pitch = 1;
-    u.volume = 1;
-    return await new Promise(resolve => {
+    // One attempt. A phone's speech engine can go quiet after the app was in the background: it accepts the words
+    // and never starts. So if nothing starts within 1.5 seconds we clear it and try once more without the chosen voice object.
+    const attempt = (withVoice) => new Promise(resolve => {
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = voice ? (voice.lang || voice.language) : wanted[0];
+      if (voice && withVoice) u.voice = voice;
+      u.rate = slow ? 0.6 : 0.85;
+      u.pitch = 1;
+      u.volume = 1;
       let settled = false;
       const done = r => { if (!settled) { settled = true; resolve(r); } };
       u.onstart = () => done('ok');
@@ -639,8 +1516,15 @@ const speakWeb = async (text, dialect, slow, queue) => {
       try { if (synth.paused) synth.resume(); } catch (e) { /* ignore */ }
       synth.speak(u);
       if (queue) done('ok');
-      else setTimeout(() => done('ok'), 4000); // some phones are slow to start the first time
+      else setTimeout(() => done('stalled'), 1500);
     });
+    let r = await attempt(true);
+    if (r === 'stalled' || r === 'error') {
+      try { synth.cancel(); synth.resume(); } catch (e) { /* ignore */ }
+      await new Promise(res => setTimeout(res, 200));
+      r = await attempt(false);
+    }
+    return r === 'stalled' ? 'ok' : r;
   } catch (e) {
     return 'error';
   }
@@ -779,6 +1663,7 @@ const AVATAR_MAP = Object.fromEntries(AVATARS.map(a => [a.id, a]));
 const BADGE_MAP = Object.fromEntries(BADGES.map(b => [b.id, b]));
 const RING_MAP = Object.fromEntries(RINGS.map(r => [r.id, r]));
 const unlockedBy = (item, st) => (item.tester ? !!st.tester : item.refs ? (st.refs || 0) >= item.refs : item.wins ? (st.wins || 0) >= item.wins : item.streak ? st.best >= item.streak : st.level >= item.level);
+const lockTag = item => (item.level ? 'L' + item.level : item.streak ? item.streak + 'd' : item.refs ? item.refs + ' friends' : item.wins ? item.wins + ' wins' : 'survey');
 const unlockHint = item => (item.tester ? 'Take the survey' : item.refs ? `Invite ${item.refs} friend${item.refs === 1 ? '' : 's'}` : item.wins ? `Win ${item.wins} quiz battles` : item.streak ? `${item.streak}-day streak` : `Level ${item.level}`);
 const nextUnlockAfter = lvl => [...AVATARS, ...RINGS, ...BADGES.filter(b => b.level)].filter(x => x.level > lvl).sort((a, b) => a.level - b.level)[0];
 // "🐪 Sam 🗣️": avatar before the name, badge after it (anything that isn't a known id is ignored)
@@ -1298,6 +2183,13 @@ export default function App() {
   const [modeDraft, setModeDraft] = useState(
     typeof navigator !== 'undefined' && /^ar/i.test(navigator.language || '') ? 'english' : 'arabic'
   );
+  // The whole interface turns Arabic for people learning English (and while they are choosing that on the first screen)
+  const uiAr = mode === 'english' || (!onboarded && modeDraft === 'english');
+  UI_AR = uiAr;
+  useEffect(() => {
+    if (!isWeb) return;
+    try { document.documentElement.dir = uiAr ? 'rtl' : 'ltr'; document.documentElement.lang = uiAr ? 'ar' : 'en'; } catch (e) { /* ignore */ }
+  }, [uiAr]);
   const [levels, setLevels] = useState({}); // per course: { start, label, score }
   const [placement, setPlacement] = useState(null); // { course, step: 'intro'|'quiz'|'result', qs, i, choice, answers }
   const [nameDraft, setNameDraft] = useState('');
@@ -2432,6 +3324,14 @@ export default function App() {
   const loadStats = async () => {
     try { setAdminStats(await api('/api/admin/stats', { admin: adminKey })); } catch (e) { showDialog('Couldn’t load the stats', e.message); }
   };
+  const checkReminders = async (run) => {
+    try {
+      const r = await api('/api/admin/reminders' + (run ? '?run=1' : ''), { admin: adminKey });
+      const lines = r.devices.map(d => `Device ${d.n}: ${d.verdict}`);
+      showDialog(run ? 'Reminder check ran' : 'Reminder check',
+        `Server time (UTC): ${r.server_time_utc.slice(0, 16).replace('T', ' ')}\n\n${lines.join('\n') || 'No devices are signed up.'}` + (r.ran ? `\n\nSent now: ${r.ran.sent} of ${r.ran.due} due` : ''));
+    } catch (e) { showDialog('Couldn’t check reminders', e.message); }
+  };
   const loadSurveyResults = async () => {
     try { setAdminSurvey(await api('/api/admin/survey', { admin: adminKey })); } catch (e) { /* ignore */ }
   };
@@ -2810,6 +3710,10 @@ export default function App() {
   const renderLearn = () => (
     <ScrollView contentContainerStyle={styles.content}>
       <Header title="Learn" sub={mode === 'english' ? 'Choose a course to learn English.' : 'Choose a dialect and start learning.'} />
+      <View style={[styles.rowWrap, { marginBottom: 6 }]}>
+        <Button small active={mode === 'arabic'} onPress={() => { setMode('arabic'); setCourse(null); setProfileDialect('None'); }}>I’m learning Arabic</Button>
+        <Button small active={mode === 'english'} onPress={() => { setMode('english'); setCourse(null); setProfileDialect('None'); }}>أتعلّم الإنجليزية</Button>
+      </View>
       <Card>
         <Text style={styles.sectionTitleFirst}>Your progress</Text>
         <Text style={styles.progressText}>{done} of {totalLessons} lessons completed</Text>
@@ -3672,7 +4576,7 @@ export default function App() {
             const ok = unlockedBy(a, styleState); const on = preview && preview.avatar ? preview.avatar === a.id : myStyle.avatar === a.id;
             return (
               <TouchableOpacity key={a.id} onPress={() => (ok ? chooseStyle({ avatar: a.id }) : tryOn({ avatar: a.id, need: unlockHint(a) }))} style={[styles.badge, on && styles.badgeOn, !ok && { opacity: 0.55 }]}>
-                <Text style={[styles.badgeText, on && { color: BG }]}>{ok ? a.icon : '🔒'} {a.name}{ok ? '' : ` · L${a.level}`}</Text>
+                <Text style={[styles.badgeText, on && { color: BG }]}>{ok ? a.icon : '🔒'} {a.name}{ok ? '' : ` · ${lockTag(a)}`}</Text>
               </TouchableOpacity>
             );
           })}
@@ -3684,7 +4588,7 @@ export default function App() {
             return (
               <TouchableOpacity key={r.id} onPress={() => (ok ? chooseStyle({ ring: r.id }) : tryOn({ ring: r.id, need: unlockHint(r) }))} style={[styles.badge, on && styles.badgeOn, !ok && { opacity: 0.55 }]}>
                 <Text style={[styles.badgeText, on && { color: BG }]}>
-                  <Text style={{ color: ok ? r.color : MUTED }}>●</Text> {r.name}{ok ? '' : ` · L${r.level}`}
+                  <Text style={{ color: ok ? r.color : MUTED }}>●</Text> {r.name}{ok ? '' : ` · ${lockTag(r)}`}
                 </Text>
               </TouchableOpacity>
             );
@@ -3699,7 +4603,7 @@ export default function App() {
             const ok = unlockedBy(b, styleState); const on = preview && preview.badge ? preview.badge === b.id : myStyle.badge === b.id;
             return (
               <TouchableOpacity key={b.id} onPress={() => (ok ? chooseStyle({ badge: b.id }) : tryOn({ badge: b.id, need: unlockHint(b) }))} style={[styles.badge, on && styles.badgeOn, !ok && { opacity: 0.55 }]}>
-                <Text style={[styles.badgeText, on && { color: BG }]}>{ok ? b.icon : '🔒'} {b.name}{ok ? '' : ` · ${b.level ? 'L' + b.level : b.streak ? b.streak + 'd' : 'survey'}`}</Text>
+                <Text style={[styles.badgeText, on && { color: BG }]}>{ok ? b.icon : '🔒'} {b.name}{ok ? '' : ` · ${lockTag(b)}`}</Text>
               </TouchableOpacity>
             );
           })}
@@ -4049,6 +4953,11 @@ export default function App() {
                   {st.features.map(f => <Text key={f.name} style={styles.body}>{FT[f.name] || f.name}: {f.people} {f.people === 1 ? 'person' : 'people'} <Text style={styles.tiny}>({f.total} times)</Text></Text>)}
                   {st.referrals && <Text style={styles.body}>Invite links opened: {st.referrals.opened} · friends who finished a lesson: {st.referrals.finished}</Text>}
                   <Button small onPress={loadStats}>Refresh</Button>
+                  <Text style={styles.cardTitle}>Reminders</Text>
+                  <View style={styles.rowWrap}>
+                    <Button small onPress={() => checkReminders(false)}>Check reminders</Button>
+                    <Button small onPress={() => checkReminders(true)}>Send due reminders now</Button>
+                  </View>
                 </Card>
               </>
             );
