@@ -102,7 +102,7 @@ const AR_EXACT = {
   "Match the pairs": "طابق الأزواج",
   "Listen and choose": "استمع واختر",
   "Build the sentence": "ركّب الجملة",
-  "Quick check": "اختبار سريع",
+  "Quick check": "فحص سريع",
   "YOUR PHRASE": "عبارتك",
   "A POSSIBLE REPLY": "رد محتمل",
   "🔊 Listen": "🔊 استمع",
@@ -654,6 +654,22 @@ const AR_EXACT = {
   "The voice works on this phone.": "الصوت يعمل على هذا الهاتف.",
   "Your phone is muted": "هاتفك صامت",
   "The phone isn’t playing any web sound. Turn off silent mode (the side switch), raise the volume, and make sure Bluetooth isn’t sending sound to another device. Then try again.": "لا يشغّل الهاتف أي صوت من المواقع. أوقف وضع الصامت (المفتاح الجانبي)، وارفع مستوى الصوت، وتأكد من أن البلوتوث لا يرسل الصوت إلى جهاز آخر. ثم حاول مرة أخرى.",
+  "Continue →": "متابعة ←",
+  "Which dialect do you want to learn?": "أي لهجة تريد أن تتعلّم؟",
+  "Which English do you want to learn?": "أي إنجليزية تريد أن تتعلّم؟",
+  "Tap one to hear it. You can add more later.": "اضغط على واحدة لتسمعها. يمكنك إضافة المزيد لاحقًا.",
+  "How much do you know already?": "كم تعرف حتى الآن؟",
+  "🌱 I’m new": "🌱 أنا مبتدئ",
+  "Start from the very beginning": "ابدأ من البداية تمامًا",
+  "📘 I know a little": "📘 أعرف القليل",
+  "Take a quick check to find your level": "أجرِ فحصًا سريعًا لتعرف مستواك",
+  "How much each day?": "كم تريد كل يوم؟",
+  "You can change this any time in Profile.": "يمكنك تغيير هذا في أي وقت من الملف الشخصي.",
+  "Setting up your course…": "نجهّز دورتك…",
+  "Start Lesson 1 →": "ابدأ الدرس 1 ←",
+  "Take the quick check →": "ابدأ الفحص السريع ←",
+  "Your level check is ready": "فحص مستواك جاهز",
+  "Lesson 1 is ready": "الدرس 1 جاهز",
   "Private messages": "الرسائل الخاصة",
   "Moderator sign-in": "دخول المشرفين",
   "Moderator access": "صلاحية المشرف",
@@ -804,6 +820,10 @@ const AR_PATTERNS_RAW = [
   ["🔒 {0} · {1} wins", "🔒 {0} · {1} انتصارات"],
   ["{0}: {1}/8", "{0}: {1}/8"],
   ["{0} · {1} lessons", "{0} · {1} دروس"],
+  ["Dialect: {0}", "اللهجة: {0}"],
+  ["Starting level: {0}", "مستوى البداية: {0}"],
+  ["Daily goal: {0} XP", "الهدف اليومي: {0} XP"],
+  ["{0} XP a day", "{0} XP في اليوم"],
   ["Nice to meet you, {0}!", "يسعدنا لقاؤك يا {0}!"],
   ["You’re learning {0}", "أنت تتعلّم {0}"],
   ["{0} short steps · about 2 minutes", "{0} خطوات قصيرة · نحو دقيقتين"],
@@ -2213,75 +2233,64 @@ const Bounce = ({ children, style }) => {
   }, []);
   return <Animated.View style={[{ transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [0, -6] }) }] }, style]}>{children}</Animated.View>;
 };
-const FirstIntro = ({ name, flag, course, title, steps, onStart }) => {
-  const rm = reduceMotion();
-  const [beat, setBeat] = useState(rm ? 3 : 0);
-  const fade = useRef(new Animated.Value(0)).current;
-  const pop = useRef(new Animated.Value(0)).current;
-  const wave = useRef(new Animated.Value(0)).current;
-  const bar = useRef(new Animated.Value(0)).current;
+// Fades and slides each onboarding step in
+const OnbIn = ({ children }) => {
+  const v = useRef(new Animated.Value(reduceMotion() ? 1 : 0)).current;
+  useEffect(() => { Animated.timing(v, { toValue: 1, duration: 320, useNativeDriver: false }).start(); }, []);
+  return <Animated.View style={{ opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) }] }}>{children}</Animated.View>;
+};
+// A choice card that pops when picked
+const OnbChoice = ({ selected, onPress, children, right }) => {
+  const sc = useRef(new Animated.Value(1)).current;
   useEffect(() => {
-    const running = [];
-    const go = a => { running.push(a); a.start(); };
-    fade.setValue(0); pop.setValue(0); bar.setValue(0);
-    go(Animated.timing(fade, { toValue: 1, duration: rm ? 0 : 350, useNativeDriver: false }));
-    go(Animated.spring(pop, { toValue: 1, friction: 5, tension: 120, useNativeDriver: false }));
-    if (beat === 0 && !rm) go(Animated.loop(Animated.sequence([
-      Animated.timing(wave, { toValue: 1, duration: 260, useNativeDriver: false }),
-      Animated.timing(wave, { toValue: 0, duration: 260, useNativeDriver: false })
-    ])));
-    if (beat === 2) go(Animated.timing(bar, { toValue: 1, duration: rm ? 0 : 900, useNativeDriver: false }));
-    let t;
-    if (beat < 3) t = setTimeout(() => setBeat(b => b + 1), 1200);
-    return () => { clearTimeout(t); running.forEach(a => a.stop()); };
-  }, [beat]);
-  const slide = fade.interpolate({ inputRange: [0, 1], outputRange: [16, 0] });
-  const scale = pop.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] });
-  const emoji = { fontSize: 60, marginTop: 6, textAlign: 'center' };
+    if (!selected || reduceMotion()) return;
+    Animated.sequence([
+      Animated.timing(sc, { toValue: 1.035, duration: 110, useNativeDriver: false }),
+      Animated.spring(sc, { toValue: 1, friction: 4, useNativeDriver: false })
+    ]).start();
+  }, [selected]);
   return (
-    <ScrollView contentContainerStyle={styles.content}>
-      <TouchableOpacity activeOpacity={1} onPress={() => beat < 3 && setBeat(3)}>
-        <View style={styles.hero}>
-          <View style={[styles.rowWrap, { justifyContent: 'center', marginBottom: 4 }]}>
-            {[0, 1, 2, 3].map(i => <View key={i} style={{ width: i === beat ? 22 : 8, height: 8, borderRadius: 4, marginHorizontal: 3, backgroundColor: i <= beat ? BG : 'rgba(0,0,0,0.2)' }} />)}
-          </View>
-          <Animated.View style={{ opacity: fade, transform: [{ translateY: slide }], alignItems: 'center', minHeight: 230, justifyContent: 'center' }}>
-            {beat === 0 && (
-              <>
-                <Animated.Text style={[emoji, { transform: [{ rotate: wave.interpolate({ inputRange: [0, 1], outputRange: ['-14deg', '22deg'] }) }] }]}>👋</Animated.Text>
-                <Text style={[styles.heroTitle, { textAlign: 'center' }]}>{`Nice to meet you, ${name}!`}</Text>
-              </>
-            )}
-            {beat === 1 && (
-              <>
-                <Animated.Text style={[emoji, { transform: [{ scale }] }]}>{flag || '🌍'}</Animated.Text>
-                <Text style={[styles.heroTitle, { textAlign: 'center' }]}>{`You’re learning ${course}`}</Text>
-              </>
-            )}
-            {beat === 2 && (
-              <>
-                <Text style={styles.heroEyebrow}>YOUR FIRST LESSON</Text>
-                <Text style={[styles.heroTitle, { textAlign: 'center' }]}>{title}</Text>
-                <Text style={[styles.heroText, { textAlign: 'center', marginBottom: 10 }]}>{`${steps} short steps · about 2 minutes`}</Text>
-                <View style={{ width: '80%', height: 10, borderRadius: 5, backgroundColor: 'rgba(0,0,0,0.18)', overflow: 'hidden' }}>
-                  <Animated.View style={{ height: 10, backgroundColor: BG, width: bar.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }} />
-                </View>
-              </>
-            )}
-            {beat === 3 && (
-              <>
-                <Animated.Text style={[emoji, { transform: [{ scale }] }]}>✨</Animated.Text>
-                <Text style={[styles.heroTitle, { textAlign: 'center' }]}>Ready?</Text>
-                <Text style={[styles.heroText, { textAlign: 'center' }]}>{title}</Text>
-              </>
-            )}
-          </Animated.View>
-        </View>
+    <Animated.View style={{ transform: [{ scale: sc }] }}>
+      <TouchableOpacity activeOpacity={0.85} onPress={onPress} style={[styles.onbChoice, selected && styles.onbChoiceOn]}>
+        <View style={{ flex: 1 }}>{children}</View>
+        {right}
+        <Text style={[styles.onbTick, { opacity: selected ? 1 : 0 }]}>✓</Text>
       </TouchableOpacity>
-      {beat === 3
-        ? <Bounce><Button active onPress={onStart}>Let’s go! →</Button></Bounce>
-        : <TouchableOpacity onPress={() => setBeat(3)}><Text style={[styles.tiny, { textAlign: 'center' }]}>Tap to skip</Text></TouchableOpacity>}
-    </ScrollView>
+    </Animated.View>
+  );
+};
+// Final step: the course "builds itself" tick by tick, then the start button appears
+const OnbSetup = ({ items, buttonText, onStart, onBack }) => {
+  const rm = reduceMotion();
+  const [shown, setShown] = useState(rm ? items.length : 0);
+  useEffect(() => {
+    if (shown >= items.length) return undefined;
+    const t = setTimeout(() => setShown(n => n + 1), 650);
+    return () => clearTimeout(t);
+  }, [shown]);
+  return (
+    <View style={styles.onbYellow}>
+      <ScrollView contentContainerStyle={[styles.onbContent, { justifyContent: 'center', flexGrow: 1 }]}>
+        <TouchableOpacity onPress={onBack} style={{ alignSelf: 'flex-start', marginBottom: 20 }}><Text style={[styles.back, { color: BG, fontWeight: '800' }]}>‹ Back</Text></TouchableOpacity>
+        <Text style={{ fontSize: 54, textAlign: 'center' }}>✨</Text>
+        <Text style={[styles.heroTitle, { textAlign: 'center', marginBottom: 22 }]}>Setting up your course…</Text>
+        {items.map((it, i) => (
+          <OnbRow key={i} on={i < shown}>{it}</OnbRow>
+        ))}
+        <View style={{ height: 24 }} />
+        {shown >= items.length && <Bounce><Button active onPress={onStart}>{buttonText}</Button></Bounce>}
+      </ScrollView>
+    </View>
+  );
+};
+const OnbRow = ({ on, children }) => {
+  const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => { if (on) Animated.timing(v, { toValue: 1, duration: reduceMotion() ? 0 : 300, useNativeDriver: false }).start(); }, [on]);
+  return (
+    <Animated.View style={{ opacity: v, transform: [{ translateX: v.interpolate({ inputRange: [0, 1], outputRange: [-14, 0] }) }], flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}>
+      <Text style={{ fontSize: 20, color: BG, fontWeight: '900', marginRight: 10 }}>✓</Text>
+      <Text style={{ fontSize: 17, color: BG, fontWeight: '800', flex: 1 }}>{children}</Text>
+    </Animated.View>
   );
 };
 
@@ -2329,7 +2338,11 @@ export default function App() {
   const [onboarded, setOnboarded] = useState(false);
   const [startAfterName, setStartAfterName] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
-  const introFirstRef = useRef(false); // the very first lesson after the welcome screen opens with a short intro card
+  const [onbStep, setOnbStep] = useState(0);          // 0 welcome · 1 dialect · 2 level · 3 daily goal · 4 setting up
+  const [onbDialect, setOnbDialect] = useState('');
+  const [onbLevel, setOnbLevel] = useState('');         // 'new' or 'some'
+  const [onbGoal, setOnbGoal] = useState(20);
+  const onbPlaceRef = useRef(false);
   const [mode, setMode] = useState('arabic'); // 'arabic' = learn Arabic · 'english' = learn English
   const [modeDraft, setModeDraft] = useState(
     typeof navigator !== 'undefined' && /^ar/i.test(navigator.language || '') ? 'english' : 'arabic'
@@ -2965,8 +2978,7 @@ export default function App() {
   useEffect(() => {
     if (!startAfterName || !onboarded || !hydrated) return;
     setStartAfterName(false);
-    introFirstRef.current = true;
-    continueLearning();
+    if (onbPlaceRef.current && onbDialect) startCourse(onbDialect); else continueLearning();
   }, [startAfterName, onboarded, hydrated]);
 
 
@@ -3046,15 +3058,13 @@ export default function App() {
   const beginLesson = (name, idx) => {
     let steps = buildLessonFlow(name, idx);
     if (!steps.length) return;
-    const intro = introFirstRef.current;
-    introFirstRef.current = false;
-    if (!intro) track('lesson_start'); // with the intro card, it is counted when they tap Start
+    track('lesson_start');
     setMoreOpen(false);
     setCourse(name);
     setLessonIndex(idx);
     setSelected(null);
     setPlacement(null);
-    setFlow({ course: name, idx, steps, step: 0, mistakes: 0, summary: null, intro, startXp: habitRef.current.xp, earned: 0, goal: false, toast: null, wasNew: !completed[`${name}-${idx}`] });
+    setFlow({ course: name, idx, steps, step: 0, mistakes: 0, summary: null, startXp: habitRef.current.xp, earned: 0, goal: false, toast: null, wasNew: !completed[`${name}-${idx}`] });
     setTab('Practice');
   };
   const startFlow = () => beginLesson(course, lessonIndex);
@@ -3696,48 +3706,134 @@ export default function App() {
     setTutorBusy(false);
   };
 
-  /* ───────────── Name pop-up (shown once, over the app) ───────────── */
-  const renderNamePopup = () => {
+  /* ───────────── First-visit setup: welcome → dialect → level → goal → setting up. Full page, with Back on every step ───────────── */
+  const renderOnboarding = () => {
+    const step = onbStep;
     const nameError = validateName(nameDraft);
     const shownError = nameTouched && nameDraft.length > 0 ? nameError : '';
-    const finish = () => {
+    const list = modeDraft === 'english' ? ENGLISH_COURSES : COURSES;
+    const next = () => setOnbStep(n => n + 1);
+    const back = () => setOnbStep(n => Math.max(0, n - 1));
+    const toDialects = () => {
       if (validateName(nameDraft)) { setNameTouched(true); return; }
+      track('named', true);
+      next();
+    };
+    const hear = (c, e) => { if (e && e.stopPropagation) e.stopPropagation(); say(c.lessons[0].phrase, c.name, false, true); };
+    const pickDialect = c => { setOnbDialect(c.name); say(c.lessons[0].phrase, c.name, false, true); };
+    const finish = () => {
       setProfileName(nameDraft.trim());
       setMode(modeDraft);
+      setProfileDialect(onbDialect);
+      setCourse(onbDialect);
+      setGoal(onbGoal);
+      if (onbLevel === 'new') setLevels(l => ({ ...l, [onbDialect]: { start: 0, label: 'Beginner', skipped: true } }));
+      onbPlaceRef.current = onbLevel === 'some';
       setOnboarded(true);
       setStartAfterName(true);
-      track('named', true);
     };
+    const dots = (
+      <View style={[styles.rowWrap, { justifyContent: 'center', marginBottom: 6 }]}>
+        {[0, 1, 2, 3, 4].map(i => <View key={i} style={{ width: i === step ? 22 : 8, height: 8, borderRadius: 4, marginHorizontal: 3, backgroundColor: i <= step ? Y : '#3a3a3a' }} />)}
+      </View>
+    );
+    const top = (
+      <View style={{ marginBottom: 14 }}>
+        {step > 0
+          ? <TouchableOpacity onPress={back} style={{ paddingVertical: 4 }}><Text style={[styles.back, { marginBottom: 0 }]}>‹ Back</Text></TouchableOpacity>
+          : <Text style={[styles.brand, { textAlign: 'center' }]}>BEYT <Text style={{ color: Y }}>AL-LAHJAT</Text></Text>}
+        <View style={{ height: 10 }} />
+        {dots}
+      </View>
+    );
+    if (step === 4) {
+      const lvl = onbLevel === 'new' ? 'Beginner' : 'Quick check';
+      return (
+        <View style={styles.onbFull}>
+          <OnbSetup key="setup" onBack={back} onStart={finish}
+            buttonText={onbLevel === 'some' ? 'Take the quick check →' : 'Start Lesson 1 →'}
+            items={[`Dialect: ${onbDialect}`, `Starting level: ${lvl}`, `Daily goal: ${onbGoal} XP`, onbLevel === 'some' ? 'Your level check is ready' : 'Lesson 1 is ready']} />
+        </View>
+      );
+    }
     return (
-      <Modal transparent visible animationType="fade" onRequestClose={() => {}}>
-        <KeyboardAvoidingView style={styles.modalBackdrop} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-          <View style={styles.modalBox}>
-            <Text style={styles.modalTitle}>What should we call you? 👋</Text>
-            <View style={[styles.rowWrap, { marginBottom: 6 }]}>
-              <Button small active={modeDraft === 'arabic'} onPress={() => setModeDraft('arabic')}>I’m learning Arabic</Button>
-              <Button small active={modeDraft === 'english'} onPress={() => setModeDraft('english')}>أتعلّم الإنجليزية · English</Button>
-            </View>
-            <TextInput
-              style={[styles.input, { marginTop: 10, marginBottom: 6 }]} value={nameDraft}
-              onChangeText={t => { setNameDraft(t); setNameTouched(true); }}
-              maxLength={30} placeholder="Your name" placeholderTextColor={MUTED}
-              autoFocus returnKeyType="go" onSubmitEditing={finish}
-            />
-            {!!shownError && <Text style={styles.errorText}>{shownError}</Text>}
-            <TouchableOpacity onPress={() => { setNameDraft(suggestName()); setNameTouched(true); }}>
-              <Text style={[styles.linkSmall, { marginTop: 0, marginBottom: 10 }]}>🎲 Suggest a name</Text>
-            </TouchableOpacity>
-            <Button active disabled={!!nameError} onPress={finish}>Start learning →</Button>
-            {isWeb && !installed && !inAppBrowserName() && (
-              <View style={[styles.rowWrap, { marginTop: 2, alignItems: 'center' }]}>
-                <Text style={[styles.tiny, { marginTop: 0, flex: 1 }]}>📲 Add to your home screen for one-tap access</Text>
-                <Button small onPress={doInstall}>{installEvt ? 'Install' : 'How to install'}</Button>
-              </View>
+      <View style={styles.onbFull}>
+        <ScrollView contentContainerStyle={styles.onbContent} keyboardShouldPersistTaps="handled">
+          {top}
+          <OnbIn key={step}>
+            {step === 0 && (
+              <>
+                <Text style={styles.onbTitle}>What should we call you? 👋</Text>
+                <View style={[styles.rowWrap, { marginBottom: 6 }]}>
+                  <Button small active={modeDraft === 'arabic'} onPress={() => setModeDraft('arabic')}>I’m learning Arabic</Button>
+                  <Button small active={modeDraft === 'english'} onPress={() => setModeDraft('english')}>أتعلّم الإنجليزية · English</Button>
+                </View>
+                <TextInput
+                  style={[styles.input, { marginTop: 10, marginBottom: 6 }]} value={nameDraft}
+                  onChangeText={t => { setNameDraft(t); setNameTouched(true); }}
+                  maxLength={30} placeholder="Your name" placeholderTextColor={MUTED}
+                  returnKeyType="go" onSubmitEditing={toDialects}
+                />
+                {!!shownError && <Text style={styles.errorText}>{shownError}</Text>}
+                <TouchableOpacity onPress={() => { setNameDraft(suggestName()); setNameTouched(true); }}>
+                  <Text style={[styles.linkSmall, { marginTop: 0, marginBottom: 12 }]}>🎲 Suggest a name</Text>
+                </TouchableOpacity>
+                <Button active disabled={!!nameError} onPress={toDialects}>Continue →</Button>
+                {isWeb && !installed && !inAppBrowserName() && (
+                  <View style={[styles.rowWrap, { marginTop: 4, alignItems: 'center' }]}>
+                    <Text style={[styles.tiny, { marginTop: 0, flex: 1 }]}>📲 Add to your home screen for one-tap access</Text>
+                    <Button small onPress={doInstall}>{installEvt ? 'Install' : 'How to install'}</Button>
+                  </View>
+                )}
+                <Text style={[styles.tiny, { marginTop: 10 }]}>🔒 Free. No email, password or phone number needed.</Text>
+                <Text style={styles.tiny}>Posts and chats are public, so please be kind and keep private details private.</Text>
+              </>
             )}
-            <Text style={[styles.tiny, { marginTop: 10 }]}>🔒 Free. No email, password or phone number needed.</Text>
-          </View>
-        </KeyboardAvoidingView>
-      </Modal>
+            {step === 1 && (
+              <>
+                <Text style={styles.onbTitle}>{modeDraft === 'english' ? 'Which English do you want to learn?' : 'Which dialect do you want to learn?'}</Text>
+                <Text style={[styles.muted, { marginBottom: 12 }]}>Tap one to hear it. You can add more later.</Text>
+                {list.map(c => (
+                  <OnbChoice key={c.name} selected={onbDialect === c.name} onPress={() => pickDialect(c)}
+                    right={<TouchableOpacity onPress={e => hear(c, e)} style={styles.onbHear}><Text style={{ fontSize: 18 }}>🔊</Text></TouchableOpacity>}>
+                    <Text style={styles.onbChoiceTitle}>{c.flag}  {c.name}</Text>
+                    <Text style={[styles.arabic, { fontSize: c.lang === 'ar' ? 22 : 16, textAlign: 'left', marginTop: 4 }]}>{c.lessons[0].phrase}</Text>
+                    <Text style={styles.tiny}>{c.lessons[0].meaning}</Text>
+                  </OnbChoice>
+                ))}
+                <Button active disabled={!onbDialect} onPress={next}>Continue →</Button>
+              </>
+            )}
+            {step === 2 && (
+              <>
+                <Text style={styles.onbTitle}>How much do you know already?</Text>
+                <OnbChoice selected={onbLevel === 'new'} onPress={() => setOnbLevel('new')}>
+                  <Text style={styles.onbChoiceTitle}>🌱 I’m new</Text>
+                  <Text style={styles.tiny}>Start from the very beginning</Text>
+                </OnbChoice>
+                <OnbChoice selected={onbLevel === 'some'} onPress={() => setOnbLevel('some')}>
+                  <Text style={styles.onbChoiceTitle}>📘 I know a little</Text>
+                  <Text style={styles.tiny}>Take a quick check to find your level</Text>
+                </OnbChoice>
+                <Button active disabled={!onbLevel} onPress={next}>Continue →</Button>
+              </>
+            )}
+            {step === 3 && (
+              <>
+                <Text style={styles.onbTitle}>How much each day?</Text>
+                {GOALS.map(([label, xp]) => (
+                  <OnbChoice key={label} selected={onbGoal === xp} onPress={() => setOnbGoal(xp)}>
+                    <Text style={styles.onbChoiceTitle}>{label}</Text>
+                    <Text style={styles.tiny}>{xp} XP a day</Text>
+                  </OnbChoice>
+                ))}
+                <Text style={styles.tiny}>You can change this any time in Profile.</Text>
+                <Button active onPress={next}>Continue →</Button>
+              </>
+            )}
+          </OnbIn>
+        </ScrollView>
+      </View>
     );
   };
 
@@ -4049,10 +4145,6 @@ export default function App() {
           )}
         </ScrollView>
       );
-    }
-    if (flow.intro) {
-      return <FirstIntro name={profileName} flag={c.flag} course={c.name} title={l.title} steps={flow.steps.length}
-        onStart={() => { track('lesson_start'); setFlow({ ...flow, intro: false }); }} />;
     }
     const st = flow.steps[flow.step];
     const [icon, label] = STEP_INFO[st.type];
@@ -5690,7 +5782,7 @@ export default function App() {
           </TouchableOpacity>
         ))}
       </View>
-      {!onboarded && renderNamePopup()}
+      {!onboarded && renderOnboarding()}
       <Dialog dialog={dialog} onClose={closeDialog} />
     </SafeAreaView>
   );
@@ -5716,6 +5808,15 @@ const styles = StyleSheet.create({
   muted: { fontSize: 13, color: MUTED, lineHeight: 20, marginTop: 4 },
   tiny: { fontSize: 11, color: MUTED, marginTop: 7, lineHeight: 17 },
   hero: { backgroundColor: Y, borderRadius: 18, padding: 22, marginBottom: 16 },
+  onbFull: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: BG, zIndex: 50 },
+  onbYellow: { flex: 1, backgroundColor: Y },
+  onbContent: { padding: 20, paddingTop: 28, paddingBottom: 40, maxWidth: 520, width: '100%', alignSelf: 'center' },
+  onbTitle: { fontSize: 26, fontWeight: '900', color: WHITE, marginBottom: 14, lineHeight: 32 },
+  onbChoice: { flexDirection: 'row', alignItems: 'center', backgroundColor: CARD, borderWidth: 2, borderColor: '#414141', borderRadius: 14, padding: 14, marginBottom: 10 },
+  onbChoiceOn: { borderColor: Y },
+  onbChoiceTitle: { fontSize: 17, fontWeight: '900', color: WHITE },
+  onbTick: { fontSize: 20, color: Y, fontWeight: '900', marginLeft: 10 },
+  onbHear: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#2a2a2a', alignItems: 'center', justifyContent: 'center', marginLeft: 8 },
   heroEyebrow: { fontSize: 10, fontWeight: '900', letterSpacing: 1.4, color: BG },
   heroTitle: { fontSize: 30, fontWeight: '900', color: BG, marginTop: 13, lineHeight: 35 },
   heroText: { fontSize: 14, color: '#252525', lineHeight: 22, marginTop: 10, marginBottom: 18 },
