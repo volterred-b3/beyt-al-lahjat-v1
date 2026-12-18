@@ -97,7 +97,7 @@ const AR_EXACT = {
   "Please enter at least 2 characters.": "الرجاء إدخال حرفين على الأقل.",
   "Please keep it to 30 characters or fewer.": "الرجاء ألا يزيد الاسم عن 30 حرفًا.",
   "That name is reserved. Please choose another.": "هذا الاسم محجوز. الرجاء اختيار اسم آخر.",
-  "🎯 Daily goal reached!": "🎯 تحقق الهدف اليومي!",
+  "Daily goal reached!": "تحقق الهدف اليومي!",
   "Learn it": "تعلّمها",
   "Match the pairs": "طابق الأزواج",
   "Listen and choose": "استمع واختر",
@@ -106,7 +106,7 @@ const AR_EXACT = {
   "YOUR PHRASE": "عبارتك",
   "A POSSIBLE REPLY": "رد محتمل",
   "🔊 Listen": "🔊 استمع",
-  "🐢 Slow": "🐢 ببطء",
+  "Slow": "ببطء",
   "Got it ›": "فهمت ›",
   "Tap a phrase and its meaning, in either order.": "اضغط على العبارة ومعناها بأي ترتيب.",
   "Perfect! Continue ›": "رائع! تابع ›",
@@ -121,7 +121,7 @@ const AR_EXACT = {
   "✓ Perfect!": "✓ ممتاز!",
   "LEVEL PROGRESS": "تقدّم المستوى",
   "Next level unlocks": "المكافأة التالية",
-  "You’ve unlocked every level reward. 🎉": "لقد فتحت كل مكافآت المستويات. 🎉",
+  "You’ve unlocked every level reward.": "لقد فتحت كل مكافآت المستويات.",
   "End-of-unit test →": "اختبار نهاية الوحدة ←",
   "OK": "حسنًا",
   "Feed": "المنشورات",
@@ -143,7 +143,7 @@ const AR_EXACT = {
   "On iPhone or iPad: 1. Open this page in Safari. 2. Tap the Share button (the square with an arrow). 3. Scroll down and tap “Add to Home Screen”. 4. Tap Add. Then open Beyt Al-Lahjat from your home screen. You can also turn on reminders from there.": "على iPhone أو iPad: 1. افتح هذه الصفحة في Safari. 2. اضغط على زر المشاركة (المربع الذي فيه سهم). 3. مرّر للأسفل واضغط «إضافة إلى الشاشة الرئيسية». 4. اضغط «إضافة». ثم افتح بيت اللهجات من الشاشة الرئيسية. ويمكنك تشغيل التذكيرات من هناك.",
   "Open your browser’s menu (the ⋮ or ⋯ button) and tap “Install app” or “Add to Home screen”.": "افتح قائمة المتصفح (زر ⋮ أو ⋯) واضغط «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».",
   "Add to your home screen": "أضف إلى الشاشة الرئيسية",
-  "Thanks for sharing 🎁": "شكرًا على المشاركة 🎁",
+  "Thanks for sharing": "شكرًا على المشاركة",
   "One moment": "لحظة من فضلك",
   "Your invite link is getting ready. Try again in a few seconds.": "رابط الدعوة قيد التجهيز. حاول مرة أخرى بعد ثوانٍ.",
   "I’m learning Arabic dialects on Beyt Al-Lahjat. It’s free and needs no sign-up. Join with my link and we both earn bonus XP.": "أتعلم اللهجات العربية في بيت اللهجات. التطبيق مجاني ولا يحتاج إلى تسجيل. انضم عبر رابطي ونحصل كلانا على XP إضافية.",
@@ -151,8 +151,8 @@ const AR_EXACT = {
   "Paste it anywhere to invite a friend.": "الصقه في أي مكان لدعوة صديق.",
   "Share this link": "شارك هذا الرابط",
   "Paste it in a message to a friend.": "الصقه في رسالة إلى صديق.",
-  "A friend joined you 🎉": "انضم إليك صديق 🎉",
-  "Welcome bonus 🎁": "مكافأة ترحيب 🎁",
+  "A friend joined you": "انضم إليك صديق",
+  "Welcome bonus": "مكافأة ترحيب",
   "Notifications need the installed app": "الإشعارات تحتاج إلى التطبيق المثبّت",
   "On iPhone, notifications work once Beyt Al-Lahjat is added to your home screen.": "على iPhone تعمل الإشعارات بعد إضافة بيت اللهجات إلى الشاشة الرئيسية.",
   "This browser can’t show notifications from here. Try Chrome on Android, or add the app to your home screen.": "لا يستطيع هذا المتصفح إظهار الإشعارات من هنا. جرّب Chrome على أندرويد، أو أضف التطبيق إلى شاشتك الرئيسية.",
@@ -169,7 +169,7 @@ const AR_EXACT = {
   "Couldn’t send": "تعذّر الإرسال",
   "Server not connected": "الخادم غير متصل",
   "Could not reach the community server. Check your connection and pull to refresh.": "تعذّر الوصول إلى خادم المجتمع. تحقق من اتصالك واسحب للتحديث.",
-  "You’ve unlocked everything. 🎉": "لقد فتحت كل شيء. 🎉",
+  "You’ve unlocked everything.": "لقد فتحت كل شيء.",
   "Later": "لاحقًا",
   "Preview it": "جرّبه",
   "Customize": "خصّص",
@@ -181,7 +181,7 @@ const AR_EXACT = {
   "Post to the community?": "هل تريد النشر في المجتمع؟",
   "Cancel": "إلغاء",
   "Post": "نشر",
-  "Posted! 🎉": "تم النشر! 🎉",
+  "Posted!": "تم النشر!",
   "Your post is now in the Community feed.": "أصبح منشورك الآن في صفحة المجتمع.",
   "Stay here": "ابقَ هنا",
   "See it": "شاهده",
@@ -242,13 +242,13 @@ const AR_EXACT = {
   "That’s you": "هذا أنت",
   "You can’t send a private message to yourself.": "لا يمكنك إرسال رسالة خاصة إلى نفسك.",
   "Private messages are locked for now": "الرسائل الخاصة مقفلة حاليًا",
-  "What should we call you? 👋": "بماذا نناديك؟ 👋",
-  "🔒 Free. No email, password or phone number needed.": "🔒 مجاني. لا يحتاج بريدًا إلكترونيًا ولا كلمة مرور ولا رقم هاتف.",
+  "What should we call you?": "بماذا نناديك؟",
+  "Free. No email, password or phone number needed.": "مجاني. لا يحتاج بريدًا إلكترونيًا ولا كلمة مرور ولا رقم هاتف.",
   "I’m learning Arabic": "أتعلّم العربية · Arabic",
   "أتعلّم الإنجليزية · English": "أتعلّم الإنجليزية · English",
   "Pick a name for your posts and chats. You can change it any time in Profile.": "اختر اسمًا لمنشوراتك ودردشاتك. يمكنك تغييره في أي وقت من الملف الشخصي.",
   "Your name": "اسمك",
-  "🎲 Suggest a name": "🎲 اقترح اسمًا",
+  "Suggest a name": "اقترح اسمًا",
   "Start learning →": "ابدأ التعلم ←",
   "Posts and chats are public, so please be kind and keep private details private.": "المنشورات والدردشات عامة، فكن لطيفًا واحتفظ بتفاصيلك الخاصة لنفسك.",
   "Offline. Community posts will appear when you reconnect.": "غير متصل. ستظهر منشورات المجتمع عند عودة الاتصال.",
@@ -256,7 +256,7 @@ const AR_EXACT = {
   "Goal reached. Come back tomorrow to keep your streak growing.": "تحقق الهدف. عد غدًا لتواصل سلسلتك.",
   "Finish a lesson to start your streak.": "أنهِ درسًا لتبدأ سلسلتك.",
   "A lesson is worth 10 XP and a test 15–25 XP.": "الدرس يساوي 10 XP والاختبار 15–25 XP.",
-  "Welcome 👋": "أهلًا 👋",
+  "Welcome": "أهلًا",
   "Great work today.": "عمل رائع اليوم.",
   "Ready for today’s lesson?": "هل أنت جاهز لدرس اليوم؟",
   "day streak": "يوم متتالٍ",
@@ -264,7 +264,7 @@ const AR_EXACT = {
   "Do today’s lesson →": "ابدأ درس اليوم ←",
   "Hide details ▴": "إخفاء التفاصيل ▴",
   "This week ▾": "هذا الأسبوع ▾",
-  "⚔ QUIZ BATTLE": "⚔️ مباراة أسئلة",
+  "QUIZ BATTLE": "مباراة أسئلة",
   "You have a challenge waiting.": "لديك تحدٍّ في الانتظار.",
   "See challenges": "شاهد التحديات",
   "OPEN IN YOUR BROWSER": "افتح في المتصفح",
@@ -272,11 +272,11 @@ const AR_EXACT = {
   "Chrome": "Chrome",
   "Copy link": "انسخ الرابط",
   "Got it": "فهمت",
-  "🎁 SHARE & EARN": "🎁 شارك واربح",
+  "SHARE & EARN": "شارك واربح",
   "See rewards": "شاهد المكافآت",
   "GET THE APP": "احصل على التطبيق",
   "Reminders work once it’s installed.": "تعمل التذكيرات بعد التثبيت.",
-  "🔒 Installing doesn’t give us access to your phone, contacts, camera or microphone.": "🔒 التثبيت لا يمنحنا الوصول إلى هاتفك أو جهات اتصالك أو الكاميرا أو الميكروفون.",
+  "Installing doesn’t give us access to your phone, contacts, camera or microphone.": "التثبيت لا يمنحنا الوصول إلى هاتفك أو جهات اتصالك أو الكاميرا أو الميكروفون.",
   "Install": "تثبيت",
   "How to install": "كيفية التثبيت",
   "Privacy and safety": "الخصوصية والأمان",
@@ -287,7 +287,7 @@ const AR_EXACT = {
   "Turn on": "تشغيل",
   "YOUR LOOK · LOCKED": "مظهرك · مقفل",
   "Earn avatars, ring colours and badges as you level up. Other members see them next to your name.": "اكسب صورًا رمزية وألوان إطارات وشارات كلما ارتقيت. يراها الأعضاء الآخرون بجانب اسمك.",
-  "👀 Preview what you’ll get": "👀 شاهد ما ستحصل عليه",
+  "Preview what you’ll get": "شاهد ما ستحصل عليه",
   "NEW · YOUR LOOK": "جديد · مظهرك",
   "You’ve unlocked profile customizing! Pick an avatar, ring colour and badge.": "لقد فتحت تخصيص الملف الشخصي! اختر صورة رمزية ولون إطار وشارة.",
   "Pick your look →": "اختر مظهرك ←",
@@ -318,44 +318,44 @@ const AR_EXACT = {
   "PLAY THE LESSON": "العب الدرس",
   "Learn a phrase, play a game on it, learn the reply, play more. XP pops up as you go.": "تعلّم عبارة، والعب لعبة عليها، ثم تعلّم الرد، وتابع اللعب. تظهر نقاط XP أثناء تقدمك.",
   "Finish with no mistakes for a +5 XP bonus.": "أنهِ الدرس بلا أخطاء لتحصل على +5 XP إضافية.",
-  "⚡ Speed round": "⚡ جولة السرعة",
+  "Speed round": "جولة السرعة",
   "Take the end-of-unit test →": "ابدأ اختبار نهاية الوحدة ←",
   "‹ Previous": "‹ السابق",
   "Next lesson ›": "الدرس التالي ›",
   "▶ Play this lesson": "▶ العب هذا الدرس",
   "UNIT COMPLETED": "اكتملت الوحدة",
   "LESSON COMPLETED": "اكتمل الدرس",
-  "🌟 Perfect!": "🌟 ممتاز!",
-  "👏 Well done!": "👏 أحسنت!",
+  "Perfect!": "ممتاز!",
+  "Well done!": "أحسنت!",
   "No mistakes.": "بلا أخطاء.",
-  "You finished every lesson here. Try the end-of-unit test next.": "لقد أنهيت كل الدروس هنا. جرّب اختبار نهاية الوحدة بعد ذلك.",
+  "You finished every lesson here. Try the end-of-unit test next.": "أنهيت كل الدروس هنا. جرّب اختبار نهاية الوحدة.",
   "Your progress is saved.": "تم حفظ تقدمك.",
   "(includes +5 for no mistakes)": "(تشمل +5 لعدم وجود أخطاء)",
   "Back to courses": "العودة إلى الدورات",
   "Connect": "تواصل",
   "Share how it went, or ask native speakers if you’re saying it right.": "شارك كيف سار الأمر، أو اسأل المتحدثين الأصليين إن كنت تقولها صحيحة.",
-  "📣 Share my result": "📣 شارك نتيجتي",
+  "Share my result": "شارك نتيجتي",
   "Finished": "أنهيت",
   "Completed": "أكملت",
-  "with no mistakes 🌟": "بلا أخطاء 🌟",
-  "🙋 Ask a native about this phrase": "🙋 اسأل متحدثًا أصليًا عن هذه العبارة",
-  "🎁 Invite a friend, you both earn XP": "🎁 ادعُ صديقًا ويكسب كلاكما XP",
-  "⚡ Try the speed round": "⚡ جرّب جولة السرعة",
+  "with no mistakes": "بلا أخطاء",
+  "Ask a native about this phrase": "اسأل متحدثًا أصليًا عن هذه العبارة",
+  "Invite a friend, you both earn XP": "ادعُ صديقًا ويكسب كلاكما XP",
+  "Try the speed round": "جرّب جولة السرعة",
   "Review the lesson": "راجع الدرس",
   "‹ Leave practice": "‹ اترك التدريب",
   "‹ Back to courses": "‹ العودة إلى الدورات",
-  "· 🏆 New personal best!": "· 🏆 رقم قياسي جديد!",
+  "· New personal best!": "· رقم قياسي جديد!",
   "Play again": "العب مرة أخرى",
-  "📣 Share my score": "📣 شارك نتيجتي",
+  "Share my score": "شارك نتيجتي",
   "Leave the speed round?": "هل تريد ترك جولة السرعة؟",
   "Your score for this round will be lost.": "ستضيع نتيجتك في هذه الجولة.",
   "‹ Leave": "‹ غادر",
   "3 right in a row = bonus points. Wrong answers reset your combo.": "3 إجابات صحيحة متتالية = نقاط إضافية. الإجابات الخاطئة تعيد السلسلة.",
   "‹ Back": "‹ رجوع",
-  "Thank you! 🙏": "شكرًا لك! 🙏",
+  "Thank you!": "شكرًا لك!",
   "Your answers help decide what we build next.": "إجاباتك تساعدنا في تحديد ما سنبنيه بعد ذلك.",
   "YOUR REWARD": "مكافأتك",
-  "⭐ Founding tester badge added to your profile": "⭐ أُضيفت شارة المختبِر المؤسس إلى ملفك الشخصي",
+  "Founding tester badge added to your profile": "أُضيفت شارة المختبِر المؤسس إلى ملفك الشخصي",
   "We’ll be in touch about testing new features. You can remove your contact details any time in Profile.": "سنتواصل معك بخصوص اختبار الميزات الجديدة. يمكنك حذف بيانات التواصل في أي وقت من الملف الشخصي.",
   "Back to learning": "العودة إلى التعلم",
   "Help shape the app": "ساعدنا في تطوير التطبيق",
@@ -418,18 +418,18 @@ const AR_EXACT = {
   "Couldn’t open it": "تعذّر فتحه",
   "Someone": "شخص ما",
   "No feedback until the end. Your time counts if scores tie.": "لا تظهر النتيجة حتى النهاية. يُحتسب وقتك إذا تعادلت النتائج.",
-  "✅ Your answers are in": "✅ تم تسجيل إجاباتك",
-  "🏆 You won!": "🏆 فزت!",
-  "🤝 A draw": "🤝 تعادل",
-  "💪 So close!": "💪 اقتربت جدًا!",
+  "Your answers are in": "تم تسجيل إجاباتك",
+  "You won!": "فزت!",
+  "A draw": "تعادل",
+  "So close!": "اقتربت جدًا!",
   "Tied on score, so the faster player wins.": "تعادلتما في النتيجة، لذا يفوز الأسرع.",
   "REVIEW": "المراجعة",
-  "⚔ Rematch": "⚔️ مباراة إعادة",
+  "Rematch": "مباراة إعادة",
   "‹ Back to challenges": "‹ العودة إلى التحديات",
   "Pick a dialect. You both get the same 5 questions. You play now, and they have 24 hours to answer.": "اختر لهجة. ستحصلان على الأسئلة الخمسة نفسها. تلعب أنت الآن ولديه 24 ساعة للإجابة.",
   "QUIZ BATTLES": "مباريات الأسئلة",
   "· Duelist badge unlocked": "· فُتحت شارة المبارز",
-  "· win 3 to unlock the ⚔ Duelist badge": "· افز 3 مرات لتفتح شارة ⚔️ المبارز",
+  "· win 3 to unlock the Duelist badge": "· افز 3 مرات لتفتح شارة المبارز",
   "Loading…": "جارٍ التحميل…",
   "Waiting for you": "في انتظارك",
   "Play ▶": "العب ▶",
@@ -438,14 +438,14 @@ const AR_EXACT = {
   "Waiting for them to play": "في انتظار أن يلعب",
   "You haven’t played yet": "لم تلعب بعد",
   "Results": "النتائج",
-  "🏆 Won": "🏆 فوز",
-  "🤝 Draw": "🤝 تعادل",
-  "💪 Lost": "💪 خسارة",
+  "Won": "فوز",
+  "Draw": "تعادل",
+  "Lost": "خسارة",
   "· NEW": "· جديد",
   "Start a battle": "ابدأ مباراة",
-  "Members will appear here. You can also open anyone’s profile and tap ⚔ Challenge.": "سيظهر الأعضاء هنا. ويمكنك أيضًا فتح ملف أي عضو والضغط على ⚔️ تحدَّ.",
+  "Members will appear here. You can also open anyone’s profile and tap Challenge.": "سيظهر الأعضاء هنا. ويمكنك أيضًا فتح ملف أي عضو والضغط على تحدَّ.",
   "Beyt Al-Lahjat member": "عضو في بيت اللهجات",
-  "⚔ Challenge": "⚔️ تحدَّ",
+  "Challenge": "تحدَّ",
   "Words": "الكلمات",
   "· no mistakes!": "· بلا أخطاء!",
   "Match the words": "طابق الكلمات",
@@ -461,7 +461,7 @@ const AR_EXACT = {
   "You both earn rewards.": "تحصلان كلاكما على مكافآت.",
   "friend has": "صديق",
   "friends have": "أصدقاء",
-  "📣 Share my link": "📣 شارك رابطي",
+  "Share my link": "شارك رابطي",
   "Rewards": "المكافآت",
   "Unlocked": "مفتوح",
   "← Back": "→ رجوع",
@@ -499,7 +499,7 @@ const AR_EXACT = {
   "Badge next to your name": "الشارة بجانب اسمك",
   "App and notifications": "التطبيق والإشعارات",
   "Add Beyt Al-Lahjat to your home screen so it opens like an app.": "أضف بيت اللهجات إلى شاشتك الرئيسية ليفتح كأي تطبيق.",
-  "✅ Installed on this device.": "✅ مثبّت على هذا الجهاز.",
+  "Installed on this device.": "مثبّت على هذا الجهاز.",
   "On. At most one reminder a day.": "مفعّل. تذكيرة واحدة كحد أقصى في اليوم.",
   "✓ Daily reminder": "✓ التذكير اليومي",
   "Daily reminder": "التذكير اليومي",
@@ -517,14 +517,14 @@ const AR_EXACT = {
   "On iPhone, notifications work once the app is on your home screen.": "على iPhone تعمل الإشعارات بعد إضافة التطبيق إلى الشاشة الرئيسية.",
   "This browser can’t show notifications.": "لا يستطيع هذا المتصفح إظهار الإشعارات.",
   "Turn on notifications": "شغّل الإشعارات",
-  "📣 Share the app, earn XP": "📣 شارك التطبيق واربح XP",
+  "Share the app, earn XP": "شارك التطبيق واربح XP",
   "What we keep, what we don’t, and how to reach us.": "ما نحتفظ به وما لا نحتفظ به وكيف تتواصل معنا.",
-  "🔒 Read more": "🔒 اقرأ المزيد",
+  "Read more": "اقرأ المزيد",
   "Voices": "الأصوات",
   "Not hearing the Arabic voice? See what your device has installed.": "لا تسمع الصوت العربي؟ اطّلع على ما هو مثبّت في جهازك.",
   "🔊 Check voices": "🔊 افحص الأصوات",
   "Feedback": "الملاحظات",
-  "⭐ Founding tester — thank you for helping shape the app.": "⭐ مختبِر مؤسس، شكرًا لمساعدتك في تطوير التطبيق.",
+  "Founding tester — thank you for helping shape the app.": "مختبِر مؤسس، شكرًا لمساعدتك في تطوير التطبيق.",
   "Remove my answers and contact details": "احذف إجاباتي وبيانات التواصل",
   "Blocked people": "الأشخاص المحظورون",
   "You haven’t blocked anyone. You can block someone from their profile, a chat or a post.": "لم تحظر أحدًا. يمكنك حظر شخص من ملفه الشخصي أو من دردشة أو منشور.",
@@ -535,7 +535,7 @@ const AR_EXACT = {
   "English · الإنجليزية": "English · الإنجليزية",
   "Switching only changes the courses you see. Community stays the same for everyone.": "التبديل يغيّر الدورات التي تراها فقط. يبقى المجتمع كما هو للجميع.",
   "🔥 Streak": "🔥 السلسلة",
-  "⭐ Level": "⭐ المستوى",
+  "Level": "المستوى",
   "Daily goal": "الهدف اليومي",
   "Achievements": "الإنجازات",
   "Beyt Al-Lahjat · Learn. Connect. Share.": "بيت اللهجات · تعلّم. تواصل. شارك.",
@@ -544,9 +544,8 @@ const AR_EXACT = {
   "Open community profile": "افتح ملف المجتمع",
   "Profiles are open to community members.": "الملفات الشخصية مفتوحة لأعضاء المجتمع.",
   "✉ Send a private message": "✉ أرسل رسالة خاصة",
-  "⚔ Challenge to a quiz battle": "⚔️ تحدَّه في مباراة أسئلة",
+  "Challenge to a quiz battle": "تحدَّه في مباراة أسئلة",
   "⚑ Report this user": "⚑ أبلغ عن هذا المستخدم",
-  "🚫 Block": "🚫 حظر",
   "No recent posts.": "لا توجد منشورات حديثة.",
   "A place to share, discuss and connect.": "مكان للمشاركة والنقاش والتواصل.",
   "Chat rooms": "غرف الدردشة",
@@ -562,9 +561,9 @@ const AR_EXACT = {
   "Publishing…": "جارٍ النشر…",
   "Publish post": "انشر المنشور",
   "Explore discussions": "استكشف النقاشات",
-  "🗑 Delete my post": "🗑 احذف منشوري",
+  "Delete my post": "احذف منشوري",
   "Report": "إبلاغ",
-  "🗑 Remove post": "🗑 أزل المنشور",
+  "Remove post": "أزل المنشور",
   "Delete my comment": "احذف تعليقي",
   "Remove comment": "أزل التعليق",
   "Write a comment...": "اكتب تعليقًا...",
@@ -584,7 +583,6 @@ const AR_EXACT = {
   "Find a conversation partner": "ابحث عن شريك محادثة",
   "Community members": "أعضاء المجتمع",
   "No members match yet. Save your own profile to appear here, and bring a friend along: you both earn XP.": "لا يوجد أعضاء مطابقون بعد. احفظ ملفك الشخصي لتظهر هنا، وادعُ صديقًا ويكسب كلاكما XP.",
-  "🎁 Invite a friend": "🎁 ادعُ صديقًا",
   "Dialect not set": "اللهجة غير محددة",
   "View open profile": "عرض الملف المفتوح",
   "One-to-one chats. To start one, open someone’s profile and tap Send a private message.": "محادثات فردية. للبدء بواحدة افتح ملف شخص واضغط «أرسل رسالة خاصة».",
@@ -597,7 +595,7 @@ const AR_EXACT = {
   "No private messages yet.": "لا توجد رسائل خاصة بعد.",
   "You:": "أنت:",
   "Request sent — waiting for them to accept": "أُرسل الطلب، في انتظار قبولهم",
-  "🗑 Delete chat": "🗑 احذف المحادثة",
+  "Delete chat": "احذف المحادثة",
   "Messages are stored on the app’s server so they can be delivered. Please don’t share passwords or private details. If someone bothers you, use Block or Report on their profile or in the chat.": "تُخزَّن الرسائل على خادم التطبيق ليتم تسليمها. الرجاء ألا تشارك كلمات المرور أو التفاصيل الخاصة. إذا أزعجك أحد فاستخدم «حظر» أو «إبلاغ» من ملفه الشخصي أو من الدردشة.",
   "‹ Back to messages": "‹ العودة إلى الرسائل",
   "Private conversation. Only the two of you can see it.": "محادثة خاصة. لا يراها غيركما.",
@@ -626,22 +624,22 @@ const AR_EXACT = {
   "See the results →": "شاهد النتائج ←",
   "Sending your answers…": "جارٍ إرسال إجاباتك…",
   "Not quite": "ليس تمامًا",
-  "⏱ Time’s up!": "⏱ انتهى الوقت!",
-  "+1 ✨": "+1 ✨",
-  "NICE! 👏": "جميل! 👏",
-  "BRILLIANT! ✨": "رائع! ✨",
-  "HAT-TRICK! 🎩": "ثلاثية! 🎩",
+  "Time’s up!": "انتهى الوقت!",
+  "+1": "+1",
+  "NICE!": "أحسنت!",
+  "BRILLIANT!": "رائع!",
+  "HAT-TRICK!": "ثلاثية!",
   "ON FIRE! 🔥": "مشتعل! 🔥",
-  "UNSTOPPABLE! 🚀": "لا يمكن إيقافك! 🚀",
-  "Perfect round! 🌟": "جولة مثالية! 🌟",
+  "UNSTOPPABLE!": "لا يمكن إيقافك!",
+  "Perfect round!": "جولة مثالية!",
   "Great answering!": "إجابات رائعة!",
   "Every battle makes you sharper.": "كل معركة تجعلك أمهر.",
   "GROUP BATTLE": "معركة جماعية",
   "Leave the battle?": "هل تريد ترك المعركة؟",
   "Keep playing": "تابع اللعب",
   "Answers you have already locked in stay locked. You can come back and finish it before it expires.": "الإجابات التي سجّلتها تبقى كما هي. يمكنك العودة وإنهاؤها قبل انتهاء الوقت.",
-  "The community is waiting for you 💬": "المجتمع بانتظارك 💬",
-  "⚔ How quiz battles work": "⚔️ كيف تعمل معارك الاختبارات",
+  "The community is waiting for you": "المجتمع بانتظارك",
+  "How quiz battles work": "كيف تعمل معارك الاختبارات",
   "Pick an opponent, or start a group of 3 to 10": "اختر خصمًا، أو ابدأ مجموعة من 3 إلى 10",
   "Everyone gets the same 5 questions": "يحصل الجميع على الأسئلة الخمسة نفسها",
   "You have 24 hours. No answers shown until the end": "لديك 24 ساعة. لا تظهر الإجابات حتى النهاية",
@@ -649,11 +647,11 @@ const AR_EXACT = {
   "+5 XP for playing, +10 for a 1 v 1 win, +15 for winning a group": "+5 نقاط خبرة للمشاركة، +10 للفوز في مواجهة فردية، +15 للفوز في مجموعة",
   "EXAMPLE LEADERBOARD": "مثال على لوحة الصدارة",
   "Let’s play": "هيا نلعب",
-  "⚔ 1 v 1": "⚔️ فردي",
-  "🏆 Group": "🏆 مجموعة",
-  "❓ How it works": "❓ كيف تعمل",
+  "1 v 1": "فردي",
+  "Group": "مجموعة",
+  "How it works": "كيف تعمل",
   "GROUP BATTLES": "معارك المجموعات",
-  "🏆 Start a group battle": "🏆 ابدأ معركة جماعية",
+  "Start a group battle": "ابدأ معركة جماعية",
   "Open to join": "متاحة للانضمام",
   "Your battles": "معاركك",
   "Join and play ▶": "انضم والعب ▶",
@@ -666,22 +664,19 @@ const AR_EXACT = {
   "HOW MANY PLAYERS?": "كم عدد اللاعبين؟",
   "TELL SOME MEMBERS (OPTIONAL)": "أخبر بعض الأعضاء (اختياري)",
   "PICK A DIALECT TO START": "اختر لهجة لتبدأ",
-  "💬 COMMUNITY · LIVE": "💬 المجتمع · مباشر",
-  "🏆 Quiz battles": "🏆 معارك الاختبارات",
-  "💬 Say hello": "💬 قل مرحبًا",
-  "🗣 More expressions": "🗣 تعبيرات إضافية",
+  "COMMUNITY · LIVE": "المجتمع · مباشر",
+  "Quiz battles": "معارك الاختبارات",
+  "Say hello": "قل مرحبًا",
+  "More expressions": "تعبيرات إضافية",
   "Words and expressions people use around this topic. Tap one to hear it.": "كلمات وتعبيرات يستخدمها الناس حول هذا الموضوع. اضغط على واحدة لتسمعها.",
   "No battles to join right now. Start one and let others come to you!": "لا توجد معارك للانضمام الآن. ابدأ واحدة ودع الآخرين ينضمون إليك!",
-  "💪 Well played": "💪 لعبٌ جميل",
+  "Well played": "لعبٌ جميل",
   "Everyone gets the same 5 questions. You play first, then others have 24 hours to join and play.": "يحصل الجميع على الأسئلة الخمسة نفسها. تلعب أنت أولًا، ثم أمام الآخرين 24 ساعة للانضمام واللعب.",
   "They get a notification. The battle is also listed for every member to join.": "سيصلهم إشعار. وتظهر المعركة أيضًا لكل الأعضاء للانضمام.",
   "Play to see where everyone stands.": "العب لترى أين يقف الجميع.",
   "3 to 10 people, the same 5 questions, one winner.": "من 3 إلى 10 أشخاص، الأسئلة الخمسة نفسها، وفائز واحد.",
-  "💬 Community": "💬 المجتمع",
   "NATIVE SPEAKER": "متحدّث أصلي",
-  "⚔ Quiz battles": "⚔️ معارك الاختبارات",
   "Post, ask natives, challenge friends. Example shown.": "انشر واسأل المتحدثين الأصليين وتحدَّ أصدقاءك. هذا مثال توضيحي.",
-  "🔄 Exchange": "🔄 التبادل",
   "Find speakers of your dialect": "اعثر على متحدثين بلهجتك",
   "Send a message to start a chat": "أرسل رسالة لتبدأ محادثة",
   "Practise together, both earn XP": "تدرّبا معًا واكسبا نقاط الخبرة",
@@ -693,10 +688,10 @@ const AR_EXACT = {
   "Shopping and prices": "التسوق والأسعار",
   "Everyday conversation": "محادثة يومية",
   "Making plans": "وضع الخطط",
-  "📲 Add to your home screen for one-tap access": "📲 أضف التطبيق إلى شاشتك الرئيسية للوصول بنقرة واحدة",
+  "Add to your home screen for one-tap access": "أضف التطبيق إلى شاشتك الرئيسية للوصول بنقرة واحدة",
   "More ▾": "المزيد ▾",
   "Less ▴": "أقل ▴",
-  "💬 SAY IT TO THE COMMUNITY": "💬 قلها للمجتمع",
+  "SAY IT TO THE COMMUNITY": "قلها للمجتمع",
   "Post it": "انشرها",
   "Share how it went.": "شارك كيف سار الدرس.",
   "Posts are public. Please be kind and keep private details private.": "المنشورات عامة. من فضلك كن لطيفًا ولا تشارك تفاصيل خاصة.",
@@ -708,7 +703,6 @@ const AR_EXACT = {
   "Tap to skip": "اضغط للتخطي",
   "Ready?": "جاهز؟",
   "Let’s go! →": "هيا بنا! ←",
-  "Add to your home screen for one-tap access": "أضف التطبيق إلى شاشتك الرئيسية للوصول بنقرة واحدة",
   "No sound played": "لم يُسمع أي صوت",
   "Your phone didn’t start the voice. Check the volume and the side silent switch, then try the sound check.": "لم يبدأ هاتفك تشغيل الصوت. تحقق من مستوى الصوت ومفتاح الصامت الجانبي، ثم جرّب فحص الصوت.",
   "Sound check": "فحص الصوت",
@@ -717,7 +711,7 @@ const AR_EXACT = {
   "Did you hear the Arabic voice?": "هل سمعت الصوت العربي؟",
   "Yes": "نعم",
   "No": "لا",
-  "All good ✅": "كل شيء بخير ✅",
+  "All good": "كل شيء بخير",
   "The voice works on this phone.": "الصوت يعمل على هذا الهاتف.",
   "Your phone is muted": "هاتفك صامت",
   "The phone isn’t playing any web sound. Turn off silent mode (the side switch), raise the volume, and make sure Bluetooth isn’t sending sound to another device. Then try again.": "لا يشغّل الهاتف أي صوت من المواقع. أوقف وضع الصامت (المفتاح الجانبي)، وارفع مستوى الصوت، وتأكد من أن البلوتوث لا يرسل الصوت إلى جهاز آخر. ثم حاول مرة أخرى.",
@@ -726,9 +720,9 @@ const AR_EXACT = {
   "Which English do you want to learn?": "أي إنجليزية تريد أن تتعلّم؟",
   "Tap one to hear it. You can add more later.": "اضغط على واحدة لتسمعها. يمكنك إضافة المزيد لاحقًا.",
   "How much do you know already?": "كم تعرف حتى الآن؟",
-  "🌱 I’m new": "🌱 أنا مبتدئ",
+  "I’m new": "أنا مبتدئ",
   "Start from the very beginning": "ابدأ من البداية تمامًا",
-  "📘 I know a little": "📘 أعرف القليل",
+  "I know a little": "أعرف القليل",
   "Take a quick check to find your level": "أجرِ فحصًا سريعًا لتعرف مستواك",
   "How much each day?": "كم تريد كل يوم؟",
   "You can change this any time in Profile.": "يمكنك تغيير هذا في أي وقت من الملف الشخصي.",
@@ -747,13 +741,28 @@ const AR_EXACT = {
   "the Beyt Al-Lahjat team": "فريق بيت اللهجات",
   "Lock": "قفل",
   "You unlocked:": "فتحت:",
-  "Level": "المستوى",
   "XP": "XP",
   "Streak": "السلسلة",
   "Learning Arabic": "تعلّم العربية",
   "Back": "رجوع",
   "Next": "التالي",
-  "Done": "تم"
+  "Done": "تم",
+  "Continue": "تابع",
+  "Reset": "إعادة",
+  "Correct": "صحيح",
+  "Perfect": "ممتاز",
+  "Well done": "أحسنت",
+  "LESSON COMPLETE": "اكتمل الدرس",
+  "UNIT COMPLETE": "اكتملت الوحدة",
+  "LEARN IT": "تعلّمها",
+  "MORE EXPRESSIONS": "تعابير إضافية",
+  "MATCH THE PAIRS": "طابق الأزواج",
+  "LISTEN AND CHOOSE": "استمع واختر",
+  "BUILD THE SENTENCE": "ركّب الجملة",
+  "QUICK CHECK": "اختبار سريع",
+  "LESSON": "الدرس",
+  "No mistakes. ": "بلا أخطاء. ",
+  "Includes +5 for no mistakes": "يشمل +5 لعدم وجود أخطاء"
 };
 const AR_PATTERNS_RAW = [
   ["{0} ({1}) means “{2}”.", "{0} ({1}) تعني «{2}»."],
@@ -771,7 +780,7 @@ const AR_PATTERNS_RAW = [
   ["{0}. Imagine yourself in this everyday situation.", "{0}. تخيّل نفسك في هذا الموقف اليومي."],
   ["The answer is: {0}", "الإجابة هي: {0}"],
   ["It is: {0}", "إنها: {0}"],
-  ["🎉 Level up! You reached level {0}", "🎉 ارتقيت! وصلت إلى المستوى {0}"],
+  ["Level up! You reached level {0}", "ارتقيت! وصلت إلى المستوى {0}"],
   ["Unlocked: {0}", "تم فتح: {0}"],
   ["{0} / {1} XP · {2} XP to level {3}", "{0} / {1} XP · بقي {2} XP للمستوى {3}"],
   ["🔥 So close! Just {0} XP to go.", "🔥 اقتربت جدًا! بقي {0} XP فقط."],
@@ -779,36 +788,36 @@ const AR_PATTERNS_RAW = [
   ["{0} · {1} lessons{2}", "{0} · {1} دروس{2}"],
   ["{0}/{1} lessons completed{2}", "أكملت {0}/{1} من الدروس{2}"],
   ["· best test {0}%", "· أفضل اختبار {0}%"],
-  ["⚡ Speed round{0}", "⚡ جولة السرعة{0}"],
+  ["Speed round{0}", "جولة السرعة{0}"],
   ["· best {0}", "· الأفضل {0}"],
-  ["📚 Word bank · {0} words →", "📚 قائمة الكلمات · {0} كلمة ←"],
+  ["Word bank · {0} words →", "قائمة الكلمات · {0} كلمة ←"],
   ["+{0} XP. When a friend joins with your link and finishes a lesson, you get +{1} XP and they get +{2} XP.", "+{0} XP. عندما ينضم صديق عبر رابطك ويُنهي درسًا، تحصل على +{1} XP ويحصل هو على +{2} XP."],
   ["+{0} XP{1}", "+{0} XP{1}"],
   ["(includes {0} welcome XP)", "(تشمل {0} XP ترحيبية)"],
   ["New look unlocked: {0}. Pick it in Profile.", "تم فتح مظهر جديد: {0}. اختره من الملف الشخصي."],
-  ["Level {0} unlocks your own avatar, ring colour and badge — {1} XP to go. 🏕", "عند المستوى {0} تفتح صورتك الرمزية ولون الإطار والشارة، بقي {1} XP. 🏕️"],
+  ["Level {0} unlocks your own avatar, ring colour and badge — {1} XP to go.", "عند المستوى {0} تفتح صورتك الرمزية ولون الإطار والشارة، بقي {1} XP."],
   ["Next up: {0} {1} at level {2} ({3} XP to go).", "التالي: {0} {1} عند المستوى {2} (بقي {3} XP)."],
-  ["⭐ Level {0}!", "⭐ المستوى {0}!"],
+  ["Level {0}!", "المستوى {0}!"],
   ["You unlocked: {0}", "فتحت: {0}"],
   ["“{0}” You’ll post as {1}.", "«{0}» ستنشر باسم {1}."],
   ["{0} · {1} {2} on Beyt Al-Lahjat{3}", "{0} · {1} {2} في بيت اللهجات{3}"],
   ["· 🔥 {0}-day streak", "· 🔥 سلسلة {0} يوم"],
-  ["Is “{0}” natural {1} for “{2}”? Native speakers, how would you say it? 🙏", "هل «{0}» {1} طبيعي لقول «{2}»؟ أيها المتحدثون الأصليون، كيف تقولونها؟ 🙏"],
-  ["Is “{0}” ({1}) how you’d say “{2}” in {3}? Native speakers, please correct me or share what you’d say! 🙏", "هل «{0}» ({1}) هي طريقتكم لقول «{2}» في {3}؟ أيها المتحدثون الأصليون، صححوا لي أو شاركوني ما تقولونه! 🙏"],
+  ["Is “{0}” natural {1} for “{2}”? Native speakers, how would you say it?", "هل «{0}» {1} طبيعي لقول «{2}»؟ أيها المتحدثون الأصليون، كيف تقولونها؟"],
+  ["Is “{0}” ({1}) how you’d say “{2}” in {3}? Native speakers, please correct me or share what you’d say!", "هل «{0}» ({1}) هي طريقتكم لقول «{2}» في {3}؟ أيها المتحدثون الأصليون، صححوا لي أو شاركوني ما تقولونه!"],
   ["Report {0}", "الإبلاغ عن {0}"],
   ["Delete this {0}?", "حذف هذا {0}؟"],
   ["Opened as: {0} Voices found: {1} Arabic voices: {2}", "فُتح كـ: {0} الأصوات الموجودة: {1} الأصوات العربية: {2}"],
   ["Block {0}?", "حظر {0}؟"],
   ["Private messages unlock for new members after a short wait, about {0}. Meanwhile you can join the chat rooms and post in the community.", "تُفتح الرسائل الخاصة للأعضاء الجدد بعد انتظار قصير، نحو {0}. في هذه الأثناء يمكنك الانضمام إلى غرف الدردشة والنشر في المجتمع."],
   ["Do a lesson today to keep your {0}-day streak.", "أنجز درسًا اليوم لتحافظ على سلسلة {0} يوم."],
-  ["Hi, {0} 👋", "مرحبًا، {0} 👋"],
+  ["Hi, {0}", "مرحبًا، {0}"],
   ["{0} / {1} XP", "{0} / {1} XP"],
   ["Level {0} · {1} XP · ❄ {2} streak freeze{3}", "المستوى {0} · {1} XP · ❄ {2} تجميد للسلسلة{3}"],
   ["You have {0} challenges waiting.", "لديك {0} تحديات في الانتظار."],
   ["You’re inside another app’s browser, where installing and reminders don’t work. Open this page in {0} instead: tap the ••• menu at the top or bottom, then “Open in browser”.", "أنت داخل متصفح تطبيق آخر، حيث لا يعمل التثبيت ولا التذكيرات. افتح هذه الصفحة في {0} بدلًا من ذلك: اضغط على قائمة ••• أعلى الشاشة أو أسفلها ثم «فتح في المتصفح»."],
   ["Invite a friend: you get +{0} XP, they get +{1} XP, and you unlock special badges and avatars.", "ادعُ صديقًا: تحصل على +{0} XP ويحصل هو على +{1} XP، وتفتح شارات وصورًا رمزية مميزة."],
   ["Put Beyt Al-Lahjat on your home screen. It opens full-screen like any app, with no app store.{0}", "أضف بيت اللهجات إلى شاشتك الرئيسية. يفتح بملء الشاشة كأي تطبيق ودون متجر تطبيقات.{0}"],
-  ["🏕 Your first avatar unlocks at level {0} · {1} XP to go", "🏕️ تفتح صورتك الرمزية الأولى عند المستوى {0} · بقي {1} XP"],
+  ["Your first avatar unlocks at level {0} · {1} XP to go", "تفتح صورتك الرمزية الأولى عند المستوى {0} · بقي {1} XP"],
   ["PHRASE OF THE DAY · {0} {1}", "عبارة اليوم · {0} {1}"],
   ["Tell us what you think and earn {0}, a free streak freeze and a Founding tester badge.", "أخبرنا برأيك واحصل على {0} وتجميد سلسلة مجاني وشارة المختبِر المؤسس."],
   ["{0} XP", "{0} XP"],
@@ -817,11 +826,11 @@ const AR_PATTERNS_RAW = [
   ["Lesson {0} of {1} · {2}", "الدرس {0} من {1} · {2}"],
   ["{0} mistake{1}.", "عدد الأخطاء: {0}."],
   ["{0} · Step {1} of {2}", "{0} · الخطوة {1} من {2}"],
-  ["✨ +{0} XP", "✨ +{0} XP"],
-  ["⚡ SPEED ROUND · {0}", "⚡ جولة السرعة · {0}"],
+  ["+{0} XP", "+{0} XP"],
+  ["SPEED ROUND · {0}", "جولة السرعة · {0}"],
   ["{0} points", "{0} نقطة"],
   ["{0} right · {1} wrong · best combo {2}{3}", "{0} صحيحة · {1} خاطئة · أفضل سلسلة إجابات {2}{3}"],
-  ["⚡ Scored {0} in the 60-second speed round", "⚡ حققت {0} في جولة السرعة لمدة 60 ثانية"],
+  ["Scored {0} in the 60-second speed round", "حققت {0} في جولة السرعة لمدة 60 ثانية"],
   ["+{0} XP · ❄ Streak freeze", "+{0} XP · ❄ تجميد سلسلة"],
   ["Send and claim {0} XP", "أرسل واحصل على {0} XP"],
   ["‹ Back to {0}", "‹ العودة إلى {0}"],
@@ -835,22 +844,21 @@ const AR_PATTERNS_RAW = [
   ["Your answer: {0}", "إجابتك: {0}"],
   ["Correct answer: {0}", "الإجابة الصحيحة: {0}"],
   ["The correct answer is: {0}", "الإجابة الصحيحة هي: {0}"],
-  ["⚔ QUIZ BATTLE · QUESTION {0} OF {1}", "⚔️ مباراة أسئلة · السؤال {0} من {1}"],
-  ["⚔ {0} · vs {1}", "⚔️ {0} · ضد {1}"],
+  ["QUIZ BATTLE · QUESTION {0} OF {1}", "مباراة أسئلة · السؤال {0} من {1}"],
+  ["{0} · vs {1}", "{0} · ضد {1}"],
   ["You {0} · {1} {2}", "أنت {0} · {1} {2}"],
   ["You scored {0}/{1}. {2} has 24 hours to play. We’ll tell you the result.", "حصلت على {0}/{1}. لدى {2} 24 ساعة ليلعب. سنخبرك بالنتيجة."],
   ["{0}Your answer: {1}", "{0}إجابتك: {1}"],
   ["Correct: {0}", "الصحيحة: {0}"],
-  ["⚔ Challenge {0}", "⚔️ تحدَّ {0}"],
-  ["Test your dialect knowledge against another member. 🏆 Wins: {0}{1}", "اختبر معرفتك باللهجات ضد عضو آخر. 🏆 الانتصارات: {0}{1}"],
-  ["⚔ {0} challenged you", "⚔️ {0} تحداك"],
+  ["Challenge {0}", "تحدَّ {0}"],
+  ["Test your dialect knowledge against another member. Wins: {0}{1}", "اختبر معرفتك باللهجات ضد عضو آخر. الانتصارات: {0}{1}"],
+  ["{0} challenged you", "{0} تحداك"],
   ["You scored {0}/{1}.", "حصلت على {0}/{1}."],
   ["{0} vs {1}{2}", "{0} ضد {1}{2}"],
   ["{0} · {1}–{2} · tap to review", "{0} · {1}–{2} · اضغط للمراجعة"],
   ["{0} expired or declined challenge{1} not shown.", "لا تظهر {0} من التحديات المنتهية أو المرفوضة."],
-  ["✨ +{0} XP{1}", "✨ +{0} XP{1}"],
   ["{0} words", "{0} كلمة"],
-  ["🧩 Practise 4 words · {0}", "🧩 تدرّب على 4 كلمات · {0}"],
+  ["Practise 4 words · {0}", "تدرّب على 4 كلمات · {0}"],
   ["{0}Word bank", "{0}قائمة الكلمات"],
   ["{0} · extra vocabulary", "{0} · مفردات إضافية"],
   ["No words match “{0}”.", "لا توجد كلمات تطابق «{0}»."],
@@ -860,7 +868,7 @@ const AR_PATTERNS_RAW = [
   ["Fair play: only new people who really start learning count, and up to {0} friends. Your link contains your anonymous ID, not your name.", "اللعب النزيه: يُحتسب فقط الأشخاص الجدد الذين يبدؤون التعلم فعلًا، وحتى {0} من الأصدقاء. يحتوي رابطك على معرّفك المجهول وليس اسمك."],
   ["There’s no delete button yet. Email us and we’ll remove your information. Please include your anonymous ID: {0}.", "لا يوجد زر حذف بعد. راسلنا وسنزيل معلوماتك. الرجاء إرفاق معرّفك المجهول: {0}."],
   ["Questions, problems or something that doesn’t feel right? Write to {0}.", "أسئلة أو مشكلات أو شيء لا يبدو مناسبًا؟ راسل {0}."],
-  ["👀 Preview only you can see{0}", "👀 معاينة لا يراها غيرك{0}"],
+  ["Preview only you can see{0}", "معاينة لا يراها غيرك{0}"],
   ["· unlocks: {0}", "· يفتح: {0}"],
   ["Next unlock: {0} {1} at level {2} · {3} XP to go", "الفتح التالي: {0} {1} عند المستوى {2} · بقي {3} XP"],
   ["A one-minute survey. You’ll earn {0} XP, a streak freeze and a Founding tester badge, however you answer.", "استبيان من دقيقة واحدة. ستحصل على {0} XP وتجميد سلسلة وشارة المختبِر المؤسس، مهما كانت إجابتك."],
@@ -872,7 +880,7 @@ const AR_PATTERNS_RAW = [
   ["Posts by {0}", "منشورات {0}"],
   ["Messages ({0})", "الرسائل ({0})"],
   ["Challenges ({0})", "التحديات ({0})"],
-  ["✨ Members earn avatars, ring colours and badges as they level up. You’ll see them next to names. Yours unlock at level {0}.", "✨ يكسب الأعضاء صورًا رمزية وألوان إطارات وشارات كلما ارتقوا. ستراها بجانب الأسماء. وتفتح لك عند المستوى {0}."],
+  ["Members earn avatars, ring colours and badges as they level up. You’ll see them next to names. Yours unlock at level {0}.", "يكسب الأعضاء صورًا رمزية وألوان إطارات وشارات كلما ارتقوا. ستراها بجانب الأسماء. وتفتح لك عند المستوى {0}."],
   ["{0}/500 · posting as {1}", "{0}/500 · تنشر باسم {1}"],
   ["{0} {1} likes", "{0} {1} إعجاب"],
   ["Discussion · {0} comments", "نقاش · {0} تعليق"],
@@ -880,11 +888,11 @@ const AR_PATTERNS_RAW = [
   ["Message requests · {0}", "طلبات الرسائل · {0}"],
   ["{0} wants to message you", "{0} يريد مراسلتك"],
   ["Say hello to {0}!", "قل مرحبًا لـ {0}!"],
-  ["🔒 {0} · L{1}", "🔒 {0} · م{1}"],
-  ["🔒 {0} · {1}d", "🔒 {0} · {1} يوم"],
-  ["🔒 {0} · survey", "🔒 {0} · استبيان"],
-  ["🔒 {0} · {1} friends", "🔒 {0} · {1} أصدقاء"],
-  ["🔒 {0} · {1} wins", "🔒 {0} · {1} انتصارات"],
+  ["{0} · L{1}", "{0} · م{1}"],
+  ["{0} · {1}d", "{0} · {1} يوم"],
+  ["{0} · survey", "{0} · استبيان"],
+  ["{0} · {1} friends", "{0} · {1} أصدقاء"],
+  ["{0} · {1} wins", "{0} · {1} انتصارات"],
   ["{0}: {1}/8", "{0}: {1}/8"],
   ["{0} · {1} lessons", "{0} · {1} دروس"],
   ["Dialect: {0}", "اللهجة: {0}"],
@@ -894,7 +902,7 @@ const AR_PATTERNS_RAW = [
   ["Nice to meet you, {0}!", "يسعدنا لقاؤك يا {0}!"],
   ["You’re learning {0}", "أنت تتعلّم {0}"],
   ["{0} short steps · about 2 minutes", "{0} خطوات قصيرة · نحو دقيقتين"],
-  ["Welcome, {0}! 👋", "أهلًا، {0}! 👋"],
+  ["Welcome, {0}!", "أهلًا، {0}!"],
   ["{0} short steps, about 2 minutes. Learn a phrase, then play a quick game with it.", "{0} خطوات قصيرة، نحو دقيقتين. تعلّم عبارة ثم العب بها لعبة سريعة."],
   ["Post “{0}” and native speakers will tell you if it sounds right.", "انشر «{0}» وسيخبرك المتحدثون الأصليون إن كانت صحيحة."],
   ["{0} · Invite {1} friend{2}", "{0} · ادعُ {1} من الأصدقاء"],
@@ -1956,7 +1964,7 @@ const suggestName = () => {
   return `${pick(NAME_ADJ)} ${pick(NAME_NOUN)} ${10 + Math.floor(Math.random() * 90)}`;
 };
 
-const rewardText = r => `+${r.xp} XP · 🔥 ${r.streak}-day streak${r.reachedGoal ? '\n🎯 Daily goal reached!' : ''}`;
+const rewardText = r => `+${r.xp} XP · 🔥 ${r.streak}-day streak${r.reachedGoal ? '\nDaily goal reached!' : ''}`;
 
 /* ───────────── Small presentational components (defined outside App) ───────────── */
 const Button = ({ children, onPress, active = false, small = false, disabled = false }) => (
@@ -2066,12 +2074,12 @@ const gameXp = (steps, i, isNew) => {
   return stepXp(isNew ? 10 : 3, games, k);
 };
 const STEP_INFO = {
-  teach: ['📖', 'Learn it'],
-  words: ['🗣', 'More expressions'],
-  match: ['🧩', 'Match the pairs'],
-  listen: ['🎧', 'Listen and choose'],
-  build: ['🧱', 'Build the sentence'],
-  check: ['✅', 'Quick check']
+  teach: ['', 'Learn it'],
+  words: ['', 'More expressions'],
+  match: ['', 'Match the pairs'],
+  listen: ['', 'Listen and choose'],
+  build: ['', 'Build the sentence'],
+  check: ['', 'Quick check']
 };
 
 const TileButton = ({ children, onPress, style, textStyle, disabled }) => (
@@ -2088,15 +2096,17 @@ const TeachStep = ({ step, lesson, course, autoVoice, onSay, onDone }) => {
   return (
     <View>
       {isPhrase && <Text style={styles.muted}>{lesson.title}. Imagine yourself in this everyday situation.</Text>}
-      <Text style={[styles.eyebrow, { marginTop: 10 }]}>{isPhrase ? 'YOUR PHRASE' : 'A POSSIBLE REPLY'}</Text>
-      <Text style={en ? styles.phraseEn : styles.arabic}>{text}</Text>
-      <Text style={styles.translit}>{isPhrase ? lesson.latin : lesson.replyLatin}</Text>
-      <Text style={styles.meaning}>{isPhrase ? lesson.meaning : lesson.replyMeaning}</Text>
+      <OnbPop delay={80} style={[styles.phraseBox, { marginTop: 12 }]}>
+        <Text style={[styles.eyebrow, { marginBottom: 0 }]}>{isPhrase ? 'YOUR PHRASE' : 'A POSSIBLE REPLY'}</Text>
+        <Text style={en ? styles.phraseEn : styles.arabic}>{text}</Text>
+        <Text style={styles.translit}>{isPhrase ? lesson.latin : lesson.replyLatin}</Text>
+      </OnbPop>
+      <OnbPop delay={350}><Text style={styles.meaning}>{isPhrase ? lesson.meaning : lesson.replyMeaning}</Text></OnbPop>
       <View style={[styles.rowWrap, { marginTop: 12 }]}>
         <Button small onPress={() => onSay(text)}>🔊 Listen</Button>
-        <Button small onPress={() => onSay(text, true)}>🐢 Slow</Button>
+        <Button small onPress={() => onSay(text, true)}>Slow</Button>
       </View>
-      <Button active onPress={onDone}>Got it ›</Button>
+      <Button active onPress={onDone}>Got it</Button>
     </View>
   );
 };
@@ -2120,7 +2130,7 @@ const WordsStep = ({ step, onSay, onDone }) => (
   </View>
 );
 
-const MatchStep = ({ step, onSay, onDone }) => {
+const MatchStep = ({ step, onSay, onDone, onFx }) => {
   const [left] = useState(() => shuffle(step.pairs));
   const [right] = useState(() => shuffle(step.pairs));
   const [sel, setSel] = useState(null); // { side: 'L' | 'R', id } - you can start from either column
@@ -2133,8 +2143,9 @@ const MatchStep = ({ step, onSay, onDone }) => {
     if (done[p.id]) return;
     if (side === 'L') onSay(p.left, false, true);
     if (!sel || sel.side === side) { setSel({ side, id: p.id }); return; } // first tap, or changed your mind within the same column
-    if (sel.id === p.id) { setDone(d => ({ ...d, [p.id]: true })); setSel(null); } // matched
+    if (sel.id === p.id) { setDone(d => ({ ...d, [p.id]: true })); setSel(null); if (onFx) onFx('pair'); } // matched
     else {
+      if (onFx) onFx('miss');
       setMistakes(m => m + 1);
       setBad(`${side}${p.id}`);
       setSel(null);
@@ -2165,12 +2176,13 @@ const MatchStep = ({ step, onSay, onDone }) => {
   );
 };
 
-const PickStep = ({ step, kind, autoVoice, onSay, onDone }) => {
+const PickStep = ({ step, kind, autoVoice, onSay, onDone, onFx }) => {
   const [choice, setChoice] = useState(null);
   const [sent, setSent] = useState(false);
   useEffect(() => { if (kind === 'listen' && autoVoice) onSay(step.text, false, true); }, []);
   const answered = choice !== null;
   const ok = choice === step.correct;
+  const choose = option => { if (answered) return; setChoice(option); if (onFx) onFx(option === step.correct ? 'right' : 'wrong'); };
   return (
     <View>
       {kind === 'listen' ? (
@@ -2178,36 +2190,26 @@ const PickStep = ({ step, kind, autoVoice, onSay, onDone }) => {
           <Text style={styles.body}>Listen, then choose what it means.</Text>
           <View style={[styles.rowWrap, { justifyContent: 'center', marginTop: 10 }]}>
             <Button active onPress={() => onSay(step.text)}>🔊 Play</Button>
-            <Button onPress={() => onSay(step.text, true)}>🐢 Slow</Button>
+            <Button onPress={() => onSay(step.text, true)}>Slow</Button>
           </View>
           {answered && <Text style={AR_RE.test(step.text) ? styles.arabic : styles.phraseEn}>{step.text}</Text>}
         </View>
       ) : (
-        <Text style={styles.body}>{step.question}</Text>
+        <Text style={styles.stepQuestion}>{step.question}</Text>
       )}
-      {step.options.map(option => {
-        const chosen = choice === option;
-        return (
-          <TouchableOpacity key={option} activeOpacity={0.8} onPress={() => { if (!answered) setChoice(option); }}
-            style={[styles.option, answered && option === step.correct && styles.optionCorrect, chosen && !ok && styles.optionWrong]}>
-            <Text style={[styles.optionText, AR_RE.test(option) && styles.rtlText]}>{option}</Text>
-            {answered && option === step.correct && <Text style={styles.optionMark}>✓</Text>}
-            {chosen && !ok && <Text style={styles.optionMark}>✕</Text>}
-          </TouchableOpacity>
-        );
-      })}
-      {answered && (
-        <View style={[styles.feedbackBox, ok ? styles.feedbackCorrect : styles.feedbackWrong]}>
-          <Text style={[styles.feedbackTitle, { color: ok ? GOOD : BAD }]}>{ok ? '✓ Correct!' : '✕ Not quite'}</Text>
-          {!ok && <Text style={styles.feedbackText}>The answer is: {step.correct}</Text>}
-        </View>
-      )}
-      {answered && !sent && <Button active onPress={() => { setSent(true); onDone(ok ? 0 : 1); }}>Continue ›</Button>}
+      <View style={{ marginTop: 14 }}>
+        {step.options.map((option, k) => (
+          <AnswerTile key={option} idx={k} text={option} onPress={() => choose(option)} disabled={answered}
+            status={!answered ? 'idle' : option === step.correct ? 'right' : option === choice ? 'wrong' : 'dim'} />
+        ))}
+      </View>
+      {answered && !ok && <Text style={styles.feedbackText}>The answer is: {step.correct}</Text>}
+      {answered && !sent && <Button active onPress={() => { setSent(true); onDone(ok ? 0 : 1); }}>Continue</Button>}
     </View>
   );
 };
 
-const BuildStep = ({ step, rtl, onSay, onDone }) => {
+const BuildStep = ({ step, rtl, onSay, onDone, onFx }) => {
   const [placed, setPlaced] = useState([]); // tile ids in the order tapped
   const [result, setResult] = useState(null); // null | 'ok' | 'bad'
   const [sent, setSent] = useState(false);
@@ -2217,7 +2219,9 @@ const BuildStep = ({ step, rtl, onSay, onDone }) => {
     const next = [...placed, id];
     setPlaced(next);
     if (next.length === step.words.length) {
-      setResult(next.map(i => byId(i).text).join(' ') === step.words.join(' ') ? 'ok' : 'bad');
+      const good = next.map(i => byId(i).text).join(' ') === step.words.join(' ');
+      setResult(good ? 'ok' : 'bad');
+      if (onFx) onFx(good ? 'right' : 'wrong');
     }
   };
   const remove = id => { if (!result) setPlaced(p => p.filter(x => x !== id)); };
@@ -2235,7 +2239,7 @@ const BuildStep = ({ step, rtl, onSay, onDone }) => {
           ? <View key={t.id} style={[styles.gameChip, styles.gameChipGhost]}><Text style={styles.gameTileText}>{t.text}</Text></View>
           : <TileButton key={t.id} onPress={() => add(t.id)} style={styles.gameChip} textStyle={AR_RE.test(t.text) ? styles.gameTileAr : null}>{t.text}</TileButton>))}
       </View>
-      {!result && placed.length > 0 && <Button small onPress={() => setPlaced([])}>↺ Reset</Button>}
+      {!result && placed.length > 0 && <Button small onPress={() => setPlaced([])}>Reset</Button>}
       {!!result && (
         <View style={[styles.feedbackBox, result === 'ok' ? styles.feedbackCorrect : styles.feedbackWrong]}>
           <Text style={[styles.feedbackTitle, { color: result === 'ok' ? GOOD : BAD }]}>{result === 'ok' ? '✓ Perfect!' : '✕ Not quite'}</Text>
@@ -2279,7 +2283,7 @@ const LevelProgress = ({ before, after }) => {
       <Text style={styles.eyebrow}>LEVEL PROGRESS</Text>
       {lvAfter > lvBefore && (
         <View style={styles.levelUpBanner}>
-          <Text style={styles.levelUpText}>🎉 Level up! You reached level {lvAfter}</Text>
+          <Text style={styles.levelUpText}>Level up! You reached level {lvAfter}</Text>
           {gotNow.length > 0 && <Text style={styles.levelUpSub}>Unlocked: {gotNow.map(x => `${x.icon} ${x.name}`).join(' · ')}</Text>}
         </View>
       )}
@@ -2296,7 +2300,7 @@ const LevelProgress = ({ before, after }) => {
           <Text style={styles.rewardList}>{rewards.map(x => `${x.icon} ${x.name}`).join('   ')}</Text>
         </View>
       ) : (
-        <Text style={styles.tiny}>You’ve unlocked every level reward. 🎉</Text>
+        <Text style={styles.tiny}>You’ve unlocked every level reward.</Text>
       )}
     </Card>
   );
@@ -2320,10 +2324,10 @@ const CourseCard = ({ item, completed, best, speedBest, level, onOpen, onTest, o
       </TouchableOpacity>
       <View style={[styles.testLink, styles.row]}>
         <TouchableOpacity onPress={onTest}><Text style={styles.testLinkText}>End-of-unit test →</Text></TouchableOpacity>
-        <TouchableOpacity onPress={onSpeed}><Text style={styles.testLinkText}>⚡ Speed round{speedBest ? ` · best ${speedBest}` : ''}</Text></TouchableOpacity>
+        <TouchableOpacity onPress={onSpeed}><Text style={styles.testLinkText}>Speed round{speedBest ? ` · best ${speedBest}` : ''}</Text></TouchableOpacity>
       </View>
       {!!onWords && (
-        <TouchableOpacity onPress={onWords} style={{ marginTop: 10 }}><Text style={styles.testLinkText}>📚 Word bank · {item.wordCount} words →</Text></TouchableOpacity>
+        <TouchableOpacity onPress={onWords} style={{ marginTop: 10 }}><Text style={styles.testLinkText}>Word bank · {item.wordCount} words →</Text></TouchableOpacity>
       )}
     </View>
   );
@@ -2455,7 +2459,6 @@ const OnbSetup = ({ items, buttonText, onStart, onBack }) => {
     <View style={styles.onbYellow}>
       <ScrollView contentContainerStyle={[styles.onbContent, { justifyContent: 'center', flexGrow: 1 }]}>
         <TouchableOpacity onPress={onBack} style={{ alignSelf: 'flex-start', marginBottom: 20 }}><Text style={[styles.back, { color: BG, fontWeight: '800' }]}>‹ Back</Text></TouchableOpacity>
-        <Text style={{ fontSize: 54, textAlign: 'center' }}>✨</Text>
         <Text style={[styles.heroTitle, { textAlign: 'center', marginBottom: 22 }]}>Setting up your course…</Text>
         {items.map((it, i) => (
           <OnbRow key={i} on={i < shown}>{it}</OnbRow>
@@ -2496,27 +2499,27 @@ const TabIntro = ({ kind, phrase, meaning, onClose }) => {
   const bubble = { borderRadius: 16, padding: 12, marginBottom: 10, maxWidth: '88%' };
   const community = (
     <View>
-      <Text style={styles.onbTitle}>💬 Community</Text>
+      <Text style={styles.onbTitle}>Community</Text>
       <OnbPop delay={250} style={[bubble, { alignSelf: 'flex-end', backgroundColor: Y }]}>
         <Text style={{ color: BG, fontWeight: '800' }}>{`How do you say “${meaning}” like a local?`}</Text>
       </OnbPop>
       <OnbPop delay={1000} style={[bubble, { alignSelf: 'flex-start', backgroundColor: '#222' }]}>
         <Text style={styles.tiny}>NATIVE SPEAKER</Text>
-        <Text style={{ color: '#fff', fontWeight: '800' }}>{phrase} 🙌</Text>
+        <Text style={{ color: '#fff', fontWeight: '800' }}>{phrase}</Text>
       </OnbPop>
       <OnbPop delay={1700} style={{ flexDirection: 'row', marginBottom: 10 }}>
         <Text style={{ color: '#fff', fontWeight: '800', marginRight: 16 }}>❤️ 3</Text>
-        <Text style={{ color: '#fff', fontWeight: '800' }}>⚔️ Quiz battles</Text>
+        <Text style={{ color: '#fff', fontWeight: '800' }}>Quiz battles</Text>
       </OnbPop>
       <Text style={styles.tiny}>Post, ask natives, challenge friends. Example shown.</Text>
     </View>
   );
   const exchange = (
     <View>
-      <Text style={styles.onbTitle}>🔄 Exchange</Text>
-      {[['🌍', 'Find speakers of your dialect', 250], ['💌', 'Send a message to start a chat', 950], ['🤝', 'Practise together, both earn XP', 1650]].map(([e, t, d]) => (
+      <Text style={styles.onbTitle}>Exchange</Text>
+      {[['', 'Find speakers of your dialect', 250], ['', 'Send a message to start a chat', 950], ['', 'Practise together, both earn XP', 1650]].map(([e, t, d], k) => (
         <OnbPop key={t} delay={d} style={[styles.onbChoice, { marginBottom: 10 }]}>
-          <Text style={{ fontSize: 26, marginRight: 12 }}>{e}</Text>
+          <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: Y, alignItems: 'center', justifyContent: 'center', marginRight: 12 }}><Text style={{ fontSize: 16, color: BG, fontWeight: '900' }}>{k + 1}</Text></View>
           <Text style={[styles.onbChoiceTitle, { flex: 1 }]}>{t}</Text>
         </OnbPop>
       ))}
@@ -2560,28 +2563,28 @@ const BattleHow = ({ onClose }) => {
   const sheet = useRef(new Animated.Value(reduceMotion() ? 1 : 0)).current;
   useEffect(() => { Animated.spring(sheet, { toValue: 1, friction: 8, tension: 70, useNativeDriver: false }).start(); }, []);
   const steps = [
-    ['⚔️', 'Pick an opponent, or start a group of 3 to 10'],
-    ['📝', 'Everyone gets the same 5 questions'],
-    ['⏱', 'You have 24 hours. No answers shown until the end'],
-    ['🏆', 'Highest score wins. A tie? The faster player wins'],
-    ['✨', '+5 XP for playing, +10 for a 1 v 1 win, +15 for winning a group']
+    ['', 'Pick an opponent, or start a group of 3 to 10'],
+    ['', 'Everyone gets the same 5 questions'],
+    ['', 'You have 24 hours. No answers shown until the end'],
+    ['', 'Highest score wins. A tie? The faster player wins'],
+    ['', '+5 XP for playing, +10 for a 1 v 1 win, +15 for winning a group']
   ];
   return (
     <View style={styles.tabIntroBack}>
       <Animated.View style={[styles.tabIntroSheet, { opacity: sheet, transform: [{ translateY: sheet.interpolate({ inputRange: [0, 1], outputRange: [60, 0] }) }] }]}>
         <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: 24 }}>
-          <Text style={styles.onbTitle}>⚔️ How quiz battles work</Text>
+          <Text style={styles.onbTitle}>How quiz battles work</Text>
           {steps.map(([e, t], k) => (
             <OnbPop key={t} delay={200 + k * 420} style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 10 }}>
-              <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: Y, alignItems: 'center', justifyContent: 'center', marginRight: 12 }}><Text style={{ fontSize: 16 }}>{e}</Text></View>
+              <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: Y, alignItems: 'center', justifyContent: 'center', marginRight: 12 }}><Text style={{ fontSize: 16, color: BG, fontWeight: '900' }}>{k + 1}</Text></View>
               <Text style={[styles.body, { flex: 1, marginBottom: 0 }]}>{t}</Text>
             </OnbPop>
           ))}
           <View style={{ marginTop: 6, marginBottom: 12 }}>
             <Text style={[styles.tiny, { marginBottom: 6 }]}>EXAMPLE LEADERBOARD</Text>
-            <OnbBar label="🥇 You" pct={100} value="5" color={Y} delay={2400} />
-            <OnbBar label="🥈 Sara" pct={80} value="4" color="#8a8a8a" delay={2700} />
-            <OnbBar label="🥉 Omar" pct={60} value="3" color="#6b4a2b" delay={3000} />
+            <OnbBar label="You" pct={100} value="5" color={Y} delay={2400} />
+            <OnbBar label="Sara" pct={80} value="4" color="#8a8a8a" delay={2700} />
+            <OnbBar label="Omar" pct={60} value="3" color="#6b4a2b" delay={3000} />
           </View>
           <Button active onPress={onClose}>Let’s play</Button>
         </ScrollView>
@@ -2626,7 +2629,7 @@ const Confetti = ({ count = 34 }) => {
   );
 };
 
-// Text that pops in big, floats up and fades (rewards like "+1 ✨")
+// Text that pops in big, floats up and fades (rewards like "+1")
 const FloatUp = ({ children, color = '#fff', size = 34 }) => {
   const v = useRef(new Animated.Value(reduceMotion() ? 1 : 0)).current;
   useEffect(() => { Animated.timing(v, { toValue: 1, duration: 1100, useNativeDriver: false }).start(); }, []);
@@ -2664,7 +2667,7 @@ const AnswerTile = ({ idx, text, status, onPress, disabled }) => {
   );
 };
 
-const praise = n => (n >= 5 ? 'UNSTOPPABLE! 🚀' : n === 4 ? 'ON FIRE! 🔥' : n === 3 ? 'HAT-TRICK! 🎩' : n === 2 ? 'BRILLIANT! ✨' : 'NICE! 👏');
+const praise = n => (n >= 5 ? 'UNSTOPPABLE!' : n === 4 ? 'ON FIRE! 🔥' : n === 3 ? 'HAT-TRICK!' : n === 2 ? 'BRILLIANT!' : 'NICE!');
 
 const BattleGame = ({ kind, active, flag, youName, info, check, say, sfxOff, onToggleSfx, onDone, onExit }) => {
   const qs = active.questions;
@@ -2775,7 +2778,7 @@ const BattleGame = ({ kind, active, flag, youName, info, check, say, sfxOff, onT
     const slide = (dir) => ({ opacity: entry, transform: [{ translateX: entry.interpolate({ inputRange: [0, 1], outputRange: [dir * 160, 0] }) }] });
     body = kind === 'group' ? (
       <View style={{ alignItems: 'center' }}>
-        <Bounce><Text style={{ fontSize: 76 }}>🏆</Text></Bounce>
+        <Medal glyph="★" size={92} />
         <Animated.Text style={[big, { fontSize: 34, marginTop: 8, opacity: entry }]}>GROUP BATTLE</Animated.Text>
         <Text style={[big, { fontSize: 16, color: Y, marginTop: 4 }]}>{info.host ? `${info.host}’s battle` : ''}{info.max ? ` · up to ${info.max} players` : ''}</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', marginTop: 22 }}>
@@ -2789,7 +2792,7 @@ const BattleGame = ({ kind, active, flag, youName, info, check, say, sfxOff, onT
     ) : (
       <View style={{ alignItems: 'center' }}>
         <Animated.View style={[{ alignSelf: 'stretch', alignItems: 'flex-start' }, slide(-1)]}><Text style={[big, { fontSize: 30, color: Y }]}>{youName}</Text></Animated.View>
-        <Bounce><Text style={{ fontSize: 84, marginVertical: 14 }}>⚔️</Text></Bounce>
+        <Bounce><Text style={{ fontSize: 64, marginVertical: 14, color: Y, fontWeight: '900', letterSpacing: 2 }}>VS</Text></Bounce>
         <Animated.View style={[{ alignSelf: 'stretch', alignItems: 'flex-end' }, slide(1)]}><Text style={[big, { fontSize: 30 }]}>{(info && info.otherName) || 'Opponent'}</Text></Animated.View>
       </View>
     );
@@ -2811,7 +2814,7 @@ const BattleGame = ({ kind, active, flag, youName, info, check, say, sfxOff, onT
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
         <Animated.View style={{ alignItems: 'center', transform: [{ scale: pop }] }}>
           <Text style={[big, { fontSize: 20, letterSpacing: 3, color: Y }]}>{isLast ? 'FINAL QUESTION' : 'QUESTION'}</Text>
-          <Text style={[big, { fontSize: 130 }]}>{isLast ? '⚡' : i + 1}</Text>
+          <Text style={[big, { fontSize: 130 }]}>{isLast ? '!' : i + 1}</Text>
           <Text style={[big, { fontSize: 16, opacity: 0.85 }]}>of {qs.length}</Text>
         </Animated.View>
       </View>
@@ -2846,8 +2849,8 @@ const BattleGame = ({ kind, active, flag, youName, info, check, say, sfxOff, onT
           {!!q.ar && <TouchableOpacity onPress={() => say(q.ar, active.course)} style={{ alignSelf: 'center', marginTop: 8, backgroundColor: '#2a2a2a', borderRadius: 18, paddingVertical: 6, paddingHorizontal: 14 }}><Text style={{ color: '#fff', fontWeight: '800' }}>🔊 Listen</Text></TouchableOpacity>}
         </View>
         <View>
-          {revealed && res && res.correct && <FloatUp key={`up${i}`} color={Y}>{combo >= 2 ? praise(combo) : '+1 ✨'}</FloatUp>}
-          {revealed && res && !res.correct && <FloatUp key={`no${i}`} color="#ffd8d8" size={26}>{picked === -1 ? '⏱ Time’s up!' : 'Not quite'}</FloatUp>}
+          {revealed && res && res.correct && <FloatUp key={`up${i}`} color={Y}>{combo >= 2 ? praise(combo) : '+1'}</FloatUp>}
+          {revealed && res && !res.correct && <FloatUp key={`no${i}`} color="#ffd8d8" size={26}>{picked === -1 ? 'Time’s up!' : 'Not quite'}</FloatUp>}
           <View style={{ height: 44 }} />
           {q.options.map((o, k) => <AnswerTile key={`${i}-${k}`} idx={k} text={o} status={statusOf(k)} disabled={phase !== 'q'} onPress={() => submit(k)} />)}
         </View>
@@ -2856,10 +2859,10 @@ const BattleGame = ({ kind, active, flag, youName, info, check, say, sfxOff, onT
   } else {
     body = (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-        <Bounce><Text style={{ fontSize: 80 }}>{score >= 4 ? '🏆' : score >= 2 ? '🎉' : '💪'}</Text></Bounce>
+        <Medal glyph={score >= 4 ? '★' : '✓'} size={92} />
         <Text style={[big, { fontSize: 22, letterSpacing: 3, color: Y, marginTop: 8 }]}>LOCKED IN!</Text>
         <Text style={[big, { fontSize: 110, color: Y }]}>{shown}<Text style={{ fontSize: 40, color: '#fff', opacity: 0.7 }}>/{qs.length}</Text></Text>
-        <Text style={[big, { fontSize: 16, opacity: 0.85, marginTop: 4 }]}>{score >= qs.length ? 'Perfect round! 🌟' : score >= 3 ? 'Great answering!' : 'Every battle makes you sharper.'}</Text>
+        <Text style={[big, { fontSize: 16, opacity: 0.85, marginTop: 4 }]}>{score >= qs.length ? 'Perfect round!' : score >= 3 ? 'Great answering!' : 'Every battle makes you sharper.'}</Text>
         <View style={{ height: 24 }} />
         {sending ? <Text style={[big, { fontSize: 14, opacity: 0.8 }]}>Sending your answers…</Text> : <Button active onPress={finishNow}>See the results →</Button>}
       </View>
@@ -2873,6 +2876,112 @@ const BattleGame = ({ kind, active, flag, youName, info, check, say, sfxOff, onT
       </ScrollView>
       {phase === 'finish' && score >= 3 && <Confetti />}
       {(phase === 'reveal' && res && res.correct) && <Confetti key={`cf${i}`} count={18} />}
+    </View>
+  );
+};
+
+// A clean badge mark (instead of decorative emoji): a yellow disc with a bold glyph
+const Medal = ({ glyph = '✓', size = 76, bounce = true }) => {
+  const mark = (
+    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: Y, alignItems: 'center', justifyContent: 'center', borderWidth: 4, borderColor: '#B89F00' }}>
+      <Text style={{ fontSize: size * 0.5, color: BG, fontWeight: '900', lineHeight: size * 0.6 }}>{glyph}</Text>
+    </View>
+  );
+  return bounce ? <Bounce>{mark}</Bounce> : mark;
+};
+
+// Lesson game screen: full-screen, a title card, sounds, instant reveals, confetti and combo praise
+const LessonStage = ({ flow, c, l, say, autoVoice, sfxOff, onToggleSfx, onLeave, onNext }) => {
+  const [intro, setIntro] = useState(true);
+  const [fx, setFx] = useState(null);
+  const combo = useRef(0);
+  const pop = useRef(new Animated.Value(reduceMotion() ? 1 : 0.4)).current;
+  useEffect(() => { sfxMuted = !!sfxOff; }, [sfxOff]);
+  useEffect(() => {
+    wakeAudio(); sfxCtx(); playSfx('whoosh');
+    Animated.spring(pop, { toValue: 1, friction: 6, tension: 110, useNativeDriver: false }).start();
+    const t = setTimeout(() => setIntro(false), 1600);
+    return () => clearTimeout(t);
+  }, []);
+  const st = flow.steps[flow.step];
+  const stepSfx = useRef(true);
+  useEffect(() => { if (stepSfx.current) { stepSfx.current = false; return; } playSfx('whoosh'); }, [flow.step]);
+  const onFx = kind => {
+    if (kind === 'right') {
+      combo.current += 1;
+      playSfx('correct'); if (combo.current >= 3) playSfx('combo', Math.min(combo.current, 5));
+      setFx({ kind, id: Date.now(), n: combo.current });
+    } else if (kind === 'wrong') { combo.current = 0; playSfx('wrong'); setFx({ kind, id: Date.now() }); }
+    else if (kind === 'pair') playSfx('correct');
+    else if (kind === 'miss') playSfx('wrong');
+  };
+  const sayC = (t, slow, quiet) => say(t, c.name, slow, quiet);
+  const STEP_LABEL = { teach: 'LEARN IT', words: 'MORE EXPRESSIONS', match: 'MATCH THE PAIRS', listen: 'LISTEN AND CHOOSE', build: 'BUILD THE SENTENCE', check: 'QUICK CHECK' };
+  const big = { color: '#fff', fontWeight: '900', textAlign: 'center' };
+  return (
+    <View style={styles.stageFull}>
+      <ScrollView contentContainerStyle={{ flexGrow: 1, padding: 18, paddingTop: 28, maxWidth: 560, width: '100%', alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+          <TouchableOpacity onPress={onLeave} style={{ padding: 8 }}><Text style={{ color: '#fff', fontSize: 20, fontWeight: '900' }}>✕</Text></TouchableOpacity>
+          <View style={{ flexDirection: 'row' }}>
+            {flow.steps.map((_, k) => <View key={k} style={{ width: k === flow.step && !intro ? 22 : 10, height: 10, borderRadius: 5, marginHorizontal: 3, backgroundColor: k < flow.step ? Y : k === flow.step && !intro ? '#fff' : '#3a3a3a' }} />)}
+          </View>
+          <TouchableOpacity onPress={onToggleSfx} style={{ padding: 8 }}><Text style={{ fontSize: 20 }}>{sfxOff ? '🔇' : '🔊'}</Text></TouchableOpacity>
+        </View>
+        {intro ? (
+          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 420 }}>
+            <Animated.View style={{ alignItems: 'center', transform: [{ scale: pop }], opacity: pop.interpolate({ inputRange: [0.4, 1], outputRange: [0, 1] }) }}>
+              <Text style={[big, { fontSize: 18, letterSpacing: 3, color: Y }]}>LESSON {flow.idx + 1}</Text>
+              <Text style={[big, { fontSize: 36, marginTop: 10, lineHeight: 42 }]}>{l.title}</Text>
+              <Text style={[big, { fontSize: 16, marginTop: 14, opacity: 0.8 }]}>{c.flag}  {c.name}</Text>
+            </Animated.View>
+          </View>
+        ) : (
+          <OnbIn key={flow.step}>
+            <Text style={[styles.eyebrow, { marginTop: 6 }]}>{STEP_LABEL[st.type] || ''}</Text>
+            <View style={{ height: 36, justifyContent: 'center' }}>
+              {!!flow.toast && <FloatUp key={`xp${flow.toast.id}`} color={Y} size={24}>{`+${flow.toast.amt} XP`}</FloatUp>}
+              {fx && fx.kind === 'right' && <FloatUp key={`fx${fx.id}`} color="#fff" size={26}>{fx.n >= 2 ? praise(fx.n) : 'Correct'}</FloatUp>}
+              {fx && fx.kind === 'wrong' && <FloatUp key={`fx${fx.id}`} color="#ffd8d8" size={22}>Not quite</FloatUp>}
+            </View>
+            <View style={styles.stageCard}>
+              {st.type === 'teach' && <TeachStep key={flow.step} step={st} lesson={l} course={c} autoVoice={autoVoice} onSay={sayC} onDone={() => onNext(0)} />}
+              {st.type === 'words' && <WordsStep key={flow.step} step={st} onSay={sayC} onDone={() => onNext(0)} />}
+              {st.type === 'match' && <MatchStep key={flow.step} step={st} onSay={sayC} onDone={onNext} onFx={onFx} />}
+              {(st.type === 'listen' || st.type === 'check') && <PickStep key={flow.step} step={st} kind={st.type} autoVoice={autoVoice} onSay={sayC} onDone={onNext} onFx={onFx} />}
+              {st.type === 'build' && <BuildStep key={flow.step} step={st} rtl={c.lang === 'ar'} onSay={t => say(t, c.name)} onDone={onNext} onFx={onFx} />}
+            </View>
+          </OnbIn>
+        )}
+      </ScrollView>
+      {fx && fx.kind === 'right' && <Confetti key={`cf${fx.id}`} count={16} />}
+    </View>
+  );
+};
+
+// Lesson finished: a badge mark, the XP counting up, confetti and a fanfare
+const FinishHero = ({ sm, mistakes, sfxOff }) => {
+  const [shown, setShown] = useState(0);
+  useEffect(() => {
+    sfxMuted = !!sfxOff; wakeAudio(); playSfx('win');
+    const total = sm.reward.xp;
+    if (!total) return undefined;
+    let n = 0;
+    const step = Math.max(1, Math.ceil(total / 18));
+    const iv = setInterval(() => { n = Math.min(total, n + step); setShown(n); if (n >= total) clearInterval(iv); }, 60);
+    return () => clearInterval(iv);
+  }, []);
+  return (
+    <View style={{ alignItems: 'center', paddingVertical: 18 }}>
+      <Medal glyph={sm.perfect ? '★' : '✓'} size={92} />
+      <Text style={[styles.eyebrow, { marginTop: 18, marginBottom: 4 }]}>{sm.last ? 'UNIT COMPLETE' : 'LESSON COMPLETE'}</Text>
+      <Text style={{ color: '#fff', fontSize: 34, fontWeight: '900', textAlign: 'center' }}>{sm.perfect ? 'Perfect' : 'Well done'}</Text>
+      <Text style={{ color: Y, fontSize: 56, fontWeight: '900', marginTop: 6 }}>+{shown} XP</Text>
+      <Text style={[styles.muted, { textAlign: 'center' }]}>
+        {sm.perfect ? 'No mistakes. ' : `${mistakes} mistake${mistakes === 1 ? '' : 's'}. `}
+        {sm.last ? 'You finished every lesson here. Try the end-of-unit test next.' : 'Your progress is saved.'}
+      </Text>
+      {sm.perfect && <Text style={styles.tiny}>Includes +5 for no mistakes</Text>}
     </View>
   );
 };
@@ -3198,7 +3307,7 @@ export default function App() {
     if (shareBonus) return;
     setShareBonus(true);
     award(FIRST_SHARE_XP);
-    showDialog('Thanks for sharing 🎁', `+${FIRST_SHARE_XP} XP. When a friend joins with your link and finishes a lesson, you get +${REF_XP} XP and they get +${WELCOME_XP} XP.`);
+    showDialog('Thanks for sharing', `+${FIRST_SHARE_XP} XP. When a friend joins with your link and finishes a lesson, you get +${REF_XP} XP and they get +${WELCOME_XP} XP.`);
   };
   const shareApp = async () => {
     if (!isWeb) return;
@@ -3238,7 +3347,7 @@ export default function App() {
       const xp = fresh * REF_XP + (welcome ? WELCOME_XP : 0);
       award(xp);
       const got = [...BADGES, ...RINGS, ...AVATARS].filter(it => it.refs && it.refs > before && it.refs <= credited).map(it => `${it.icon} ${it.name}`);
-      showDialog(fresh > 0 ? 'A friend joined you 🎉' : 'Welcome bonus 🎁',
+      showDialog(fresh > 0 ? 'A friend joined you' : 'Welcome bonus',
         `+${xp} XP${welcome && fresh > 0 ? ` (includes ${WELCOME_XP} welcome XP)` : ''}` + (got.length ? `\n\nNew look unlocked: ${got.join(', ')}. Pick it in Profile.` : ''));
     } catch (e) { /* try again next time */ }
   };
@@ -3412,9 +3521,9 @@ export default function App() {
     const nx = nextUnlockAfter(level);
     const toGo = lvl => Math.max(0, xpForLevel(lvl) - habit.xp);
     const first = level < PROFILE_FROM
-      ? `Level ${PROFILE_FROM} unlocks your own avatar, ring colour and badge — ${toGo(PROFILE_FROM)} XP to go. 🏕️`
-      : nx ? `Next up: ${nx.icon} ${nx.name} at level ${nx.level} (${toGo(nx.level)} XP to go).` : 'You’ve unlocked everything. 🎉';
-    showDialog(`⭐ Level ${level}!`, `${fresh.length ? `You unlocked:\n${fresh.map(x => `${x.icon} ${x.name}`).join('\n')}\n\n` : ''}${first}`, [
+      ? `Level ${PROFILE_FROM} unlocks your own avatar, ring colour and badge — ${toGo(PROFILE_FROM)} XP to go.`
+      : nx ? `Next up: ${nx.icon} ${nx.name} at level ${nx.level} (${toGo(nx.level)} XP to go).` : 'You’ve unlocked everything.';
+    showDialog(`Level ${level}!`, `${fresh.length ? `You unlocked:\n${fresh.map(x => `${x.icon} ${x.name}`).join('\n')}\n\n` : ''}${first}`, [
       { text: 'Later' },
       { text: level < PROFILE_FROM ? 'Preview it' : 'Customize', primary: true, onPress: () => setTab('Profile') }
     ]);
@@ -3710,7 +3819,7 @@ export default function App() {
             const r = await api('/api/posts', { method: 'POST', body: { text, tag, dialect, name: profileName } });
             setPosts(p => [mapPost(r.post), ...p]);
             setHints(h => ({ ...h, postedOnce: true }));
-            showDialog('Posted! 🎉', `Your post is now in the Community feed.\n${notif.on ? 'We’ll alert you when someone replies.' : 'Turn on notifications in Profile to hear when someone replies.'}`, [
+            showDialog('Posted!', `Your post is now in the Community feed.\n${notif.on ? 'We’ll alert you when someone replies.' : 'Turn on notifications in Profile to hear when someone replies.'}`, [
               { text: 'Stay here' },
               { text: 'See it', primary: true, onPress: () => { setCommunityView('Feed'); setTab('Community'); } }
             ]);
@@ -3730,8 +3839,8 @@ export default function App() {
   const askNative = (courseName, l) => {
     const c = ALL_COURSES.find(x => x.name === courseName);
     const text = c && c.lang === 'en'
-      ? `Is “${l.phrase}” natural ${courseName} for “${l.meaning}”? Native speakers, how would you say it? 🙏`
-      : `Is “${l.phrase}” (${l.latin}) how you’d say “${l.meaning}” in ${courseName}? Native speakers, please correct me or share what you’d say! 🙏`;
+      ? `Is “${l.phrase}” natural ${courseName} for “${l.meaning}”? Native speakers, how would you say it?`
+      : `Is “${l.phrase}” (${l.latin}) how you’d say “${l.meaning}” in ${courseName}? Native speakers, please correct me or share what you’d say!`;
     postQuick(text, 'Question', courseName);
   };
 
@@ -4090,7 +4199,7 @@ export default function App() {
       const info = {};
       speakText(c.lessons[0].phrase, c.name, false, false, info).then(res => {
         const heard = (yes) => {
-          if (yes) { showDialog('All good ✅', 'The voice works on this phone.'); return; }
+          if (yes) { showDialog('All good', 'The voice works on this phone.'); return; }
           const started = info.startMs != null;
           showDialog(started ? 'The phone started the voice, but you heard nothing' : 'The phone never started the voice',
             `Result: ${res}\nVoice used: ${info.voice || 'none'}\nStarted after: ${started ? info.startMs + ' ms' : 'never'}\n\n` +
@@ -4341,7 +4450,7 @@ export default function App() {
         <View style={styles.onbFull}>
           <OnbSetup key="setup" onBack={back} onStart={finish}
             buttonText={onbLevel === 'some' ? 'Take the quick check →' : 'Start Lesson 1 →'}
-            items={[`Dialect: ${onbDialect}`, `Starting level: ${lvl}`, `Daily goal: ${onbGoal} XP`, onbLevel === 'some' ? 'Your level check is ready' : 'Lesson 1 is ready', 'The community is waiting for you 💬']} />
+            items={[`Dialect: ${onbDialect}`, `Starting level: ${lvl}`, `Daily goal: ${onbGoal} XP`, onbLevel === 'some' ? 'Your level check is ready' : 'Lesson 1 is ready', 'The community is waiting for you']} />
         </View>
       );
     }
@@ -4352,7 +4461,7 @@ export default function App() {
           <OnbIn key={step}>
             {step === 0 && (
               <>
-                <Text style={styles.onbTitle}>What should we call you? 👋</Text>
+                <Text style={styles.onbTitle}>What should we call you?</Text>
                 <View style={[styles.rowWrap, { marginBottom: 6 }]}>
                   <Button small active={modeDraft === 'arabic'} onPress={() => setModeDraft('arabic')}>I’m learning Arabic</Button>
                   <Button small active={modeDraft === 'english'} onPress={() => setModeDraft('english')}>أتعلّم الإنجليزية · English</Button>
@@ -4365,16 +4474,16 @@ export default function App() {
                 />
                 {!!shownError && <Text style={styles.errorText}>{shownError}</Text>}
                 <TouchableOpacity onPress={() => { setNameDraft(suggestName()); setNameTouched(true); }}>
-                  <Text style={[styles.linkSmall, { marginTop: 0, marginBottom: 12 }]}>🎲 Suggest a name</Text>
+                  <Text style={[styles.linkSmall, { marginTop: 0, marginBottom: 12 }]}>Suggest a name</Text>
                 </TouchableOpacity>
                 <Button active disabled={!!nameError} onPress={toDialects}>Continue →</Button>
                 {isWeb && !installed && !inAppBrowserName() && (
                   <View style={[styles.rowWrap, { marginTop: 4, alignItems: 'center' }]}>
-                    <Text style={[styles.tiny, { marginTop: 0, flex: 1 }]}>📲 Add to your home screen for one-tap access</Text>
+                    <Text style={[styles.tiny, { marginTop: 0, flex: 1 }]}>Add to your home screen for one-tap access</Text>
                     <Button small onPress={doInstall}>{installEvt ? 'Install' : 'How to install'}</Button>
                   </View>
                 )}
-                <Text style={[styles.tiny, { marginTop: 10 }]}>🔒 Free. No email, password or phone number needed.</Text>
+                <Text style={[styles.tiny, { marginTop: 10 }]}>Free. No email, password or phone number needed.</Text>
                 <Text style={styles.tiny}>Posts and chats are public, so please be kind and keep private details private.</Text>
               </>
             )}
@@ -4397,11 +4506,11 @@ export default function App() {
               <>
                 <Text style={styles.onbTitle}>How much do you know already?</Text>
                 <OnbChoice selected={onbLevel === 'new'} onPress={() => setOnbLevel('new')}>
-                  <Text style={styles.onbChoiceTitle}>🌱 I’m new</Text>
+                  <Text style={styles.onbChoiceTitle}>I’m new</Text>
                   <Text style={styles.tiny}>Start from the very beginning</Text>
                 </OnbChoice>
                 <OnbChoice selected={onbLevel === 'some'} onPress={() => setOnbLevel('some')}>
-                  <Text style={styles.onbChoiceTitle}>📘 I know a little</Text>
+                  <Text style={styles.onbChoiceTitle}>I know a little</Text>
                   <Text style={styles.tiny}>Take a quick check to find your level</Text>
                 </OnbChoice>
                 <Button active disabled={!onbLevel} onPress={next}>Continue →</Button>
@@ -4449,7 +4558,7 @@ export default function App() {
           : 'A lesson is worth 10 XP and a test 15–25 XP.';
     return (
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.greeting}>{onboarded ? `Hi, ${profileName} 👋` : 'Welcome 👋'}</Text>
+        <Text style={styles.greeting}>{onboarded ? `Hi, ${profileName}` : 'Welcome'}</Text>
         <Text style={[styles.muted, { marginBottom: 16 }]}>{goalReached ? 'Great work today.' : 'Ready for today’s lesson?'}</Text>
 
         <Card style={styles.todayCard}>
@@ -4480,10 +4589,9 @@ export default function App() {
         {onboarded && (
           <OnbIn key="home-community">
             <Card style={styles.todayCard}>
-              <Text style={styles.eyebrow}>💬 COMMUNITY · LIVE</Text>
+              <Text style={styles.eyebrow}>COMMUNITY · LIVE</Text>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                {grp.open.length > 0 ? <Bounce><Text style={{ fontSize: 26, marginRight: 10 }}>🏆</Text></Bounce> : <Text style={{ fontSize: 26, marginRight: 10 }}>👥</Text>}
-                <Text style={[styles.body, { flex: 1, marginBottom: 0 }]}>
+                                <Text style={[styles.body, { flex: 1, marginBottom: 0 }]}>
                   {grp.open.length > 0
                     ? `${grp.open.length} group quiz battle${grp.open.length === 1 ? ' is' : 's are'} open. Jump in and compete!`
                     : feedPosts[0]
@@ -4492,8 +4600,8 @@ export default function App() {
                 </Text>
               </View>
               <View style={[styles.rowWrap, { marginTop: 10 }]}>
-                <Button small active onPress={openGroupBattles}>🏆 Quiz battles</Button>
-                <Button small onPress={() => goTab('Community')}>💬 Say hello</Button>
+                <Button small active onPress={openGroupBattles}>Quiz battles</Button>
+                <Button small onPress={() => goTab('Community')}>Say hello</Button>
               </View>
             </Card>
           </OnbIn>
@@ -4501,7 +4609,7 @@ export default function App() {
 
         {pendingChal > 0 && (
           <Card style={styles.todayCard}>
-            <Text style={styles.eyebrow}>⚔️ QUIZ BATTLE</Text>
+            <Text style={styles.eyebrow}>QUIZ BATTLE</Text>
             <Text style={styles.body}>{pendingChal === 1 ? 'You have a challenge waiting.' : `You have ${pendingChal} challenges waiting.`}</Text>
             <View style={[styles.rowWrap, { marginTop: 8 }]}><Button small active onPress={() => openChallenges(null)}>See challenges</Button></View>
           </Card>
@@ -4520,7 +4628,7 @@ export default function App() {
 
         {isWeb && done >= 1 && !hints.invite && (
           <Card style={styles.todayCard}>
-            <Text style={styles.eyebrow}>🎁 SHARE & EARN</Text>
+            <Text style={styles.eyebrow}>SHARE & EARN</Text>
             <Text style={styles.body}>Invite a friend: you get +{REF_XP} XP, they get +{WELCOME_XP} XP, and you unlock special badges and avatars.</Text>
             <View style={[styles.rowWrap, { marginTop: 8 }]}>
               <Button small active onPress={() => setTab('Invite')}>See rewards</Button>
@@ -4533,7 +4641,7 @@ export default function App() {
           <Card style={styles.todayCard}>
             <Text style={styles.eyebrow}>GET THE APP</Text>
             <Text style={styles.body}>Put Beyt Al-Lahjat on your home screen. It opens full-screen like any app, with no app store.{isIOSWeb() ? ' Reminders work once it’s installed.' : ''}</Text>
-            <Text style={styles.tiny}>🔒 Installing doesn’t give us access to your phone, contacts, camera or microphone.</Text>
+            <Text style={styles.tiny}>Installing doesn’t give us access to your phone, contacts, camera or microphone.</Text>
             <View style={[styles.rowWrap, { marginTop: 10 }]}>
               <Button small active onPress={doInstall}>{installEvt ? 'Install' : 'How to install'}</Button>
               <Button small onPress={() => setTab('Privacy')}>Privacy and safety</Button>
@@ -4557,14 +4665,14 @@ export default function App() {
           <Card>
             <Text style={styles.eyebrow}>YOUR LOOK · LOCKED</Text>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <View style={{ marginRight: 14 }}><Avatar id="" size={58} fallback="🔒" /></View>
+              <View style={{ marginRight: 14 }}><Avatar id="" size={58} fallback="🌍" /></View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.body}>Earn avatars, ring colours and badges as you level up. Other members see them next to your name.</Text>
               </View>
             </View>
             <ProgressBar value={habit.xp / xpForLevel(PROFILE_FROM)} />
-            <Text style={styles.tiny}>🏕️ Your first avatar unlocks at level {PROFILE_FROM} · {Math.max(0, xpForLevel(PROFILE_FROM) - habit.xp)} XP to go</Text>
-            <View style={[styles.rowWrap, { marginTop: 10 }]}><Button small onPress={() => setTab('Profile')}>👀 Preview what you’ll get</Button></View>
+            <Text style={styles.tiny}>Your first avatar unlocks at level {PROFILE_FROM} · {Math.max(0, xpForLevel(PROFILE_FROM) - habit.xp)} XP to go</Text>
+            <View style={[styles.rowWrap, { marginTop: 10 }]}><Button small onPress={() => setTab('Profile')}>Preview what you’ll get</Button></View>
           </Card>
         ) : !myStyle.avatar ? (
           <Card style={styles.todayCard}>
@@ -4675,7 +4783,7 @@ export default function App() {
           <Text style={styles.meaning}>{lesson.meaning}</Text>
           <View style={[styles.rowWrap, { marginTop: 12 }]}>
             <Button small onPress={() => say(lesson.phrase, current.name)}>🔊 Listen</Button>
-            <Button small onPress={() => say(lesson.phrase, current.name, true)}>🐢 Slow</Button>
+            <Button small onPress={() => say(lesson.phrase, current.name, true)}>Slow</Button>
           </View>
         </View>
         <Card>
@@ -4692,7 +4800,7 @@ export default function App() {
           <Text style={styles.muted}>Finish with no mistakes for a +5 XP bonus.</Text>
         </Card>
 
-        <Button onPress={() => startSpeed(course)}>⚡ Speed round</Button>
+        <Button onPress={() => startSpeed(course)}>Speed round</Button>
         <Button onPress={() => startTest(course)}>Take the end-of-unit test →</Button>
         <View style={styles.row}>
           <Button small disabled={lessonIndex === 0} onPress={() => changeLesson(lessonIndex - 1)}>‹ Previous</Button>
@@ -4713,29 +4821,21 @@ export default function App() {
     if (flow.summary) {
       const sm = flow.summary;
       return (
-        <ScrollView contentContainerStyle={styles.content}>
-          <View style={styles.hero}>
-            <Text style={styles.heroEyebrow}>{sm.last ? 'UNIT COMPLETED' : 'LESSON COMPLETED'}</Text>
-            <Text style={styles.heroTitle}>{sm.perfect ? '🌟 Perfect!' : '👏 Well done!'}</Text>
-            <Text style={styles.heroText}>
-              {sm.perfect ? 'No mistakes. ' : `${flow.mistakes} mistake${flow.mistakes === 1 ? '' : 's'}. `}
-              {sm.last ? 'You finished every lesson here. Try the end-of-unit test next.' : 'Your progress is saved.'}
-            </Text>
-            <Text style={[styles.body, { color: BG, fontWeight: '900' }]}>{rewardText(sm.reward)}{sm.perfect ? ' (includes +5 for no mistakes)' : ''}</Text>
-          </View>
+        <View style={styles.stageFull}>
+        <ScrollView contentContainerStyle={[styles.content, { maxWidth: 560, width: '100%', alignSelf: 'center', paddingTop: 28 }]}>
+          <FinishHero sm={sm} mistakes={flow.mistakes} sfxOff={!!hints.sfxOff} />
           <LevelProgress key={`${flow.course}-${flow.idx}-${sm.before}`} before={sm.before} after={sm.after} />
           {sm.last
             ? <Button active onPress={() => { setFlow(null); setCourse(null); setTab('Learn'); }}>Back to courses</Button>
             : <Button active onPress={() => beginLesson(flow.course, flow.idx + 1)}>Next lesson ›</Button>}
           <Card style={styles.todayCard}>
-            <Text style={styles.eyebrow}>💬 SAY IT TO THE COMMUNITY</Text>
+            <Text style={styles.eyebrow}>SAY IT TO THE COMMUNITY</Text>
             <Text style={styles.body}>{`Post “${l.phrase}” and native speakers will tell you if it sounds right.`}</Text>
             <Button small active onPress={() => askNative(flow.course, l)}>Post it</Button>
           </Card>
           {isWeb && !installed && !hints.install && !inAppBrowserName() && (
             <Card style={styles.todayCard}>
               <View style={[styles.rowWrap, { alignItems: 'center' }]}>
-                <Bounce><Text style={styles.body}>📲</Text></Bounce>
                 <Text style={[styles.body, { flex: 1 }]}>Add to your home screen for one-tap access</Text>
                 <Button small active onPress={doInstall}>{installEvt ? 'Install' : 'How to install'}</Button>
                 <Button small onPress={() => setHints(h => ({ ...h, install: true }))}>Not now</Button>
@@ -4747,40 +4847,19 @@ export default function App() {
             <>
               <Card>
                 <Text style={styles.body}>Share how it went.</Text>
-                <Button small onPress={() => shareResult(flow.course, `${sm.perfect ? 'Finished' : 'Completed'} “${l.title}”${sm.perfect ? ' with no mistakes 🌟' : ''}`)}>📣 Share my result</Button>
-                {isWeb && <Button small onPress={() => setTab('Invite')}>🎁 Invite a friend, you both earn XP</Button>}
+                <Button small onPress={() => shareResult(flow.course, `${sm.perfect ? 'Finished' : 'Completed'} “${l.title}”${sm.perfect ? ' with no mistakes' : ''}`)}>Share my result</Button>
+                {isWeb && <Button small onPress={() => setTab('Invite')}>Invite a friend, you both earn XP</Button>}
               </Card>
-              <Button onPress={() => startSpeed(flow.course)}>⚡ Try the speed round</Button>
+              <Button onPress={() => startSpeed(flow.course)}>Try the speed round</Button>
               <Button onPress={() => { setFlow(null); setTab('Lesson'); }}>Review the lesson</Button>
             </>
           )}
         </ScrollView>
+        <Confetti />
+        </View>
       );
     }
-    const st = flow.steps[flow.step];
-    const [icon, label] = STEP_INFO[st.type];
-    return (
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <TouchableOpacity onPress={leaveFlow}><Text style={styles.back}>‹ Leave practice</Text></TouchableOpacity>
-        <Header title={c.name} sub={`${l.title} · Step ${flow.step + 1} of ${flow.steps.length}`} />
-        <ProgressBar value={(flow.step + 1) / flow.steps.length} />
-        {!!flow.toast && (
-          <View style={styles.xpToast}><Text style={styles.xpToastText}>✨ +{flow.toast.amt} XP</Text></View>
-        )}
-        <Card style={{ marginTop: 14 }}>
-          <Text style={styles.eyebrow}>{icon} {label.toUpperCase()}</Text>
-          {st.type === 'teach' && (
-            <TeachStep key={flow.step} step={st} lesson={l} course={c} autoVoice={autoVoice} onSay={(t, slow, quiet) => say(t, c.name, slow, quiet)} onDone={() => flowNext(0)} />
-          )}
-          {st.type === 'words' && <WordsStep key={flow.step} step={st} onSay={(t, slow, quiet) => say(t, c.name, slow, quiet)} onDone={() => flowNext(0)} />}
-          {st.type === 'match' && <MatchStep key={flow.step} step={st} onSay={(t, slow, quiet) => say(t, c.name, slow, quiet)} onDone={flowNext} />}
-          {(st.type === 'listen' || st.type === 'check') && (
-            <PickStep key={flow.step} step={st} kind={st.type} autoVoice={autoVoice} onSay={(t, slow, quiet) => say(t, c.name, slow, quiet)} onDone={flowNext} />
-          )}
-          {st.type === 'build' && <BuildStep key={flow.step} step={st} rtl={c.lang === 'ar'} onSay={t => say(t, c.name)} onDone={flowNext} />}
-        </Card>
-      </ScrollView>
-    );
+    return <View />; // the lesson itself is drawn full-screen by LessonStage
   };
 
   const renderSpeed = () => {
@@ -4791,14 +4870,14 @@ export default function App() {
         <ScrollView contentContainerStyle={styles.content}>
           <TouchableOpacity onPress={() => setTab('Learn')}><Text style={styles.back}>‹ Back to courses</Text></TouchableOpacity>
           <View style={styles.hero}>
-            <Text style={styles.heroEyebrow}>⚡ SPEED ROUND · {c.name.toUpperCase()}</Text>
+            <Text style={styles.heroEyebrow}>SPEED ROUND · {c.name.toUpperCase()}</Text>
             <Text style={styles.heroTitle}>{speed.score} points</Text>
-            <Text style={styles.heroText}>{speed.right} right · {speed.wrong} wrong · best combo {speed.bestCombo}{speed.isBest ? ' · 🏆 New personal best!' : ''}</Text>
+            <Text style={styles.heroText}>{speed.right} right · {speed.wrong} wrong · best combo {speed.bestCombo}{speed.isBest ? ' · New personal best!' : ''}</Text>
             {!!speed.reward && <Text style={[styles.body, { color: BG, fontWeight: '900' }]}>{rewardText(speed.reward)}</Text>}
           </View>
           {speed.after != null && <LevelProgress key={`speed-${speed.before}`} before={speed.before} after={speed.after} />}
           <Button active onPress={() => startSpeed(speed.course)}>Play again</Button>
-          <Button onPress={() => shareResult(speed.course, `⚡ Scored ${speed.score} in the 60-second speed round`)}>📣 Share my score</Button>
+          <Button onPress={() => shareResult(speed.course, `Scored ${speed.score} in the 60-second speed round`)}>Share my score</Button>
           <Button onPress={() => setTab('Learn')}>Back to courses</Button>
         </ScrollView>
       );
@@ -4810,8 +4889,8 @@ export default function App() {
           <Text style={styles.back}>‹ Leave</Text>
         </TouchableOpacity>
         <View style={styles.row}>
-          <Text style={styles.cardTitle}>⏱ {Math.max(0, speed.left)}s</Text>
-          <Text style={styles.cardTitle}>⭐ {speed.score}</Text>
+          <Text style={styles.cardTitle}>{Math.max(0, speed.left)}s</Text>
+          <Text style={styles.cardTitle}>{speed.score}</Text>
           <Text style={[styles.cardTitle, { color: speed.combo >= 3 ? Y : MUTED }]}>🔥 x{speed.combo}</Text>
         </View>
         <ProgressBar value={Math.max(0, speed.left) / 60} />
@@ -4820,15 +4899,13 @@ export default function App() {
           {!!q.arabic && <Text style={c.lang === 'en' ? styles.phraseEn : styles.arabic}>{q.arabic}</Text>}
           {!!q.transliteration && <Text style={styles.translit}>{q.transliteration}</Text>}
           {!!q.context && <Text style={styles.meaning}>{q.context}</Text>}
-          {q.options.map(option => {
-            const locked = speed.picked !== null;
-            return (
-              <TouchableOpacity key={option} activeOpacity={0.8} onPress={() => speedAnswer(option)}
-                style={[styles.option, locked && option === q.correct && styles.optionCorrect, speed.picked === option && option !== q.correct && styles.optionWrong]}>
-                <Text style={[styles.optionText, AR_RE.test(option) && styles.rtlText]}>{option}</Text>
-              </TouchableOpacity>
-            );
-          })}
+          <View style={{ marginTop: 10 }}>
+            {q.options.map((option, k) => {
+              const locked = speed.picked !== null;
+              return <AnswerTile key={`${speed.i}-${option}`} idx={k} text={option} disabled={locked} onPress={() => speedAnswer(option)}
+                status={!locked ? 'idle' : option === q.correct ? 'right' : speed.picked === option ? 'wrong' : 'dim'} />;
+            })}
+          </View>
         </Card>
         <Text style={[styles.tiny, { textAlign: 'center' }]}>3 right in a row = bonus points. Wrong answers reset your combo.</Text>
       </ScrollView>
@@ -4842,11 +4919,11 @@ export default function App() {
     if (svThanks) {
       return (
         <ScrollView contentContainerStyle={styles.content}>
-          <Header title="Thank you! 🙏" sub="Your answers help decide what we build next." />
+          <Header title="Thank you!" sub="Your answers help decide what we build next." />
           <View style={styles.hero}>
             <Text style={styles.heroEyebrow}>YOUR REWARD</Text>
             <Text style={styles.heroTitle}>+{SURVEY_REWARD_XP} XP · ❄ Streak freeze</Text>
-            <Text style={styles.heroText}>⭐ Founding tester badge added to your profile</Text>
+            <Text style={styles.heroText}>Founding tester badge added to your profile</Text>
           </View>
           {survey.tester && <Text style={styles.body}>We’ll be in touch about testing new features. You can remove your contact details any time in Profile.</Text>}
           <Button active onPress={() => setTab('Home')}>Back to learning</Button>
@@ -4978,15 +5055,11 @@ export default function App() {
           {!!q.phrase && <Text style={en ? styles.phraseEn : styles.arabic}>{q.phrase}</Text>}
           {!!q.phrase && !en && <TouchableOpacity onPress={() => say(q.phrase, c.name, false, true)} style={[styles.onbHear, { alignSelf: 'center', marginLeft: 0 }]}><Text style={{ fontSize: 18 }}>🔊</Text></TouchableOpacity>}
           {!!q.latin && <Text style={styles.translit}>{q.latin}</Text>}
-          {options.map(option => (
-            <TouchableOpacity
-              key={option} activeOpacity={0.8}
-              onPress={() => setPlacement({ ...pl, choice: option })}
-              style={[styles.option, pl.choice === option && styles.optionSelected]}
-            >
-              <Text style={styles.optionText}>{option}</Text>
-            </TouchableOpacity>
-          ))}
+          <View style={{ marginTop: 10 }}>
+            {options.map((option, k) => (
+              <AnswerTile key={`${pl.i}-${option}`} idx={k} text={option} status={pl.choice === option ? 'picked' : 'idle'} onPress={() => setPlacement({ ...pl, choice: option })} />
+            ))}
+          </View>
           <Button active={pl.choice !== null} disabled={pl.choice === null} onPress={nextPlacement}>
             {pl.i === pl.qs.length - 1 ? 'See my level' : 'Next →'}
           </Button>
@@ -5068,25 +5141,13 @@ export default function App() {
           {!!q.arabic && <Button small onPress={() => say(q.arabic, course)}>🔊 Listen</Button>}
           {!!q.transliteration && <Text style={styles.translit}>{q.transliteration}</Text>}
           {!!q.context && <Text style={styles.meaning}>{q.context}</Text>}
-          {q.options.map(option => {
-            const chosen = testChoice === option;
-            const locked = testChoice !== null;
-            return (
-              <TouchableOpacity
-                key={option}
-                activeOpacity={0.8}
-                onPress={() => { if (!locked) setTestChoice(option); }}
-                style={[
-                  styles.option,
-                  locked && option === q.correct && styles.optionCorrect,
-                  chosen && option !== q.correct && styles.optionWrong,
-                  !locked && chosen && styles.optionSelected
-                ]}
-              >
-                <Text style={[styles.optionText, q.arabic === undefined && /[\u0600-\u06FF]/.test(option) && styles.arabicOption]}>{option}</Text>
-              </TouchableOpacity>
-            );
-          })}
+          <View style={{ marginTop: 10 }}>
+            {q.options.map((option, k) => {
+              const locked = testChoice !== null;
+              return <AnswerTile key={`${testIndex}-${option}`} idx={k} text={option} disabled={locked} onPress={() => { if (!locked) { setTestChoice(option); playSfx(option === q.correct ? 'correct' : 'wrong'); } }}
+                status={!locked ? 'idle' : option === q.correct ? 'right' : option === testChoice ? 'wrong' : 'dim'} />;
+            })}
+          </View>
           {testChoice !== null && (
             <View style={[styles.feedbackBox, testChoice === q.correct ? styles.feedbackCorrect : styles.feedbackWrong]}>
               <Text style={[styles.feedbackTitle, { color: testChoice === q.correct ? GOOD : BAD }]}>
@@ -5273,9 +5334,9 @@ export default function App() {
 
   const battleModeBar = (
     <View style={[styles.rowWrap, { marginBottom: 10 }]}>
-      <Button small active={grp.mode === 'solo'} onPress={() => setGrp(g => ({ ...g, mode: 'solo', view: 'list' }))}>⚔️ 1 v 1</Button>
-      <Button small active={grp.mode === 'group'} onPress={() => { setGrp(g => ({ ...g, mode: 'group', view: 'list' })); setChal(c => ({ ...c, view: 'list' })); }}>🏆 Group</Button>
-      <Button small onPress={() => setHowOpen(true)}>❓ How it works</Button>
+      <Button small active={grp.mode === 'solo'} onPress={() => setGrp(g => ({ ...g, mode: 'solo', view: 'list' }))}>1 v 1</Button>
+      <Button small active={grp.mode === 'group'} onPress={() => { setGrp(g => ({ ...g, mode: 'group', view: 'list' })); setChal(c => ({ ...c, view: 'list' })); }}>Group</Button>
+      <Button small onPress={() => setHowOpen(true)}>How it works</Button>
     </View>
   );
 
@@ -5286,9 +5347,9 @@ export default function App() {
     if (view === 'play' && active) return <View style={{ height: 200 }} />;
     if (view === 'board' && detail) {
       const d = detail;
-      const medal = r => (r === 1 ? '🥇' : r === 2 ? '🥈' : r === 3 ? '🥉' : `${r}.`);
+      const medal = r => `${r}.`;
       const finished = d.status === 'done';
-      const headline = !d.my_done ? '🏆 Group battle' : finished ? (d.i_won ? '🏆 You won!' : d.my_rank <= 3 && d.played >= 3 ? `${medal(d.my_rank)} Top three!` : '💪 Well played') : '✅ Your answers are in';
+      const headline = !d.my_done ? 'Group battle' : finished ? (d.i_won ? 'You won!' : d.my_rank <= 3 && d.played >= 3 ? `${medal(d.my_rank)} Top three!` : 'Well played') : 'Your answers are in';
       return (
         <View>
           <View style={styles.hero}>
@@ -5298,7 +5359,7 @@ export default function App() {
               {d.my_done ? `You scored ${d.my_score}/${d.total}${d.my_rank ? ` · rank ${d.my_rank} of ${d.played}` : ''}.` : 'Play to see where everyone stands.'}
               {!finished ? `\n${timeLeft(d.expires_at - nowS)}. Players can still join until it is full or time runs out.` : d.winner ? `\nWinner: ${d.winner}` : ''}
             </Text>
-            {!!d.xp && <Text style={styles.heroText}>✨ +{d.xp} XP</Text>}
+            {!!d.xp && <Text style={styles.heroText}>+{d.xp} XP</Text>}
           </View>
           <Card>
             <Text style={styles.eyebrow}>LEADERBOARD</Text>
@@ -5343,7 +5404,7 @@ export default function App() {
         <View>
           <TouchableOpacity onPress={backList}><Text style={styles.back}>‹ Back</Text></TouchableOpacity>
           <Card>
-            <Text style={styles.sectionTitleFirst}>🏆 Start a group battle</Text>
+            <Text style={styles.sectionTitleFirst}>Start a group battle</Text>
             <Text style={styles.muted}>Everyone gets the same 5 questions. You play first, then others have 24 hours to join and play.</Text>
             <Text style={[styles.eyebrow, { marginTop: 12 }]}>HOW MANY PLAYERS?</Text>
             <View style={styles.rowWrap}>
@@ -5380,14 +5441,14 @@ export default function App() {
         {battleModeBar}
         <Card>
           <Text style={styles.eyebrow}>GROUP BATTLES</Text>
-          <Text style={styles.body}>3 to 10 people, the same 5 questions, one winner. 🏆 Group wins: {grp.wins}</Text>
-          <View style={[styles.rowWrap, { marginTop: 8 }]}><Button small active onPress={() => setGrp(g => ({ ...g, view: 'new', invite: [] }))}>🏆 Start a group battle</Button></View>
+          <Text style={styles.body}>3 to 10 people, the same 5 questions, one winner. Group wins: {grp.wins}</Text>
+          <View style={[styles.rowWrap, { marginTop: 8 }]}><Button small active onPress={() => setGrp(g => ({ ...g, view: 'new', invite: [] }))}>Start a group battle</Button></View>
         </Card>
         {!grp.loaded && <Text style={styles.muted}>Loading…</Text>}
         {open.length > 0 && <Text style={styles.sectionTitle}>Open to join</Text>}
         {open.map(g => (
           <Card key={g.id}>
-            <Text style={styles.postMeta}>🏆 {g.host.name}’s battle · {g.course}</Text>
+            <Text style={styles.postMeta}>{g.host.name}’s battle · {g.course}</Text>
             <Text style={styles.muted}>{g.joined} of {g.max_players} players · {timeLeft(g.expires_at - nowS)}</Text>
             <View style={styles.rowWrap}><Button small active disabled={busy} onPress={() => startGroupPlay(g.id)}>Join and play ▶</Button></View>
           </Card>
@@ -5396,7 +5457,7 @@ export default function App() {
         {myOpen.length > 0 && <Text style={styles.sectionTitle}>Your battles</Text>}
         {myOpen.map(g => (
           <Card key={g.id}>
-            <Text style={styles.postMeta}>🏆 {g.i_am_host ? 'Your' : `${g.host.name}’s`} battle · {g.course}</Text>
+            <Text style={styles.postMeta}>{g.i_am_host ? 'Your' : `${g.host.name}’s`} battle · {g.course}</Text>
             <Text style={styles.muted}>{g.joined} of {g.max_players} players · {g.played} played · {timeLeft(g.expires_at - nowS)}</Text>
             <View style={styles.rowWrap}>
               {!g.my_done && <Button small active disabled={busy} onPress={() => startGroupPlay(g.id)}>Play ▶</Button>}
@@ -5407,7 +5468,7 @@ export default function App() {
         {myDone.length > 0 && <Text style={styles.sectionTitle}>Results</Text>}
         {myDone.map(g => (
           <TouchableOpacity key={g.id} activeOpacity={0.8} onPress={() => openGroup(g.id)} style={styles.courseCard}>
-            <Text style={styles.postMeta}>{g.i_won ? '🏆 Won' : g.my_done ? `${g.my_rank ? `Finished ${g.my_rank} of ${g.played}` : 'Played'}` : 'Did not play'} · {g.course}{g.my_done && !g.seen ? '  · NEW' : ''}</Text>
+            <Text style={styles.postMeta}>{g.i_won ? 'Won' : g.my_done ? `${g.my_rank ? `Finished ${g.my_rank} of ${g.played}` : 'Played'}` : 'Did not play'} · {g.course}{g.my_done && !g.seen ? '  · NEW' : ''}</Text>
             <Text style={styles.muted}>{g.joined} players · tap for the leaderboard</Text>
           </TouchableOpacity>
         ))}
@@ -5423,17 +5484,17 @@ export default function App() {
     if (view === 'play' && active) return <View style={{ height: 200 }} />;
     if (view === 'result' && result) {
       const r = result;
-      const headline = r.status !== 'done' ? '✅ Your answers are in' : r.result === 'win' ? '🏆 You won!' : r.result === 'draw' ? '🤝 A draw' : '💪 So close!';
+      const headline = r.status !== 'done' ? 'Your answers are in' : r.result === 'win' ? 'You won!' : r.result === 'draw' ? 'A draw' : 'So close!';
       return (
         <View>
           <View style={styles.hero}>
-            <Text style={styles.heroEyebrow}>⚔️ {r.course.toUpperCase()} · vs {names(r).toUpperCase()}</Text>
+            <Text style={styles.heroEyebrow}>{r.course.toUpperCase()} · vs {names(r).toUpperCase()}</Text>
             <Text style={styles.heroTitle}>{headline}</Text>
             <Text style={styles.heroText}>
               {r.status === 'done' ? `You ${r.my_score} · ${names(r)} ${r.opp_score}` : `You scored ${r.my_score}/${r.total}. ${names(r)} has 24 hours to play. We’ll tell you the result.`}
               {r.status === 'done' && r.my_score === r.opp_score ? '\nTied on score, so the faster player wins.' : ''}
             </Text>
-            {!!r.xp && <Text style={styles.heroText}>✨ +{r.xp} XP</Text>}
+            {!!r.xp && <Text style={styles.heroText}>+{r.xp} XP</Text>}
           </View>
           {!!r.review && (
             <Card>
@@ -5447,7 +5508,7 @@ export default function App() {
               ))}
             </Card>
           )}
-          {r.status === 'done' && r.other.id && <Button active onPress={() => setChal(c => ({ ...c, view: 'new', target: { id: r.other.id, name: r.other.name }, result: null }))}>⚔️ Rematch</Button>}
+          {r.status === 'done' && r.other.id && <Button active onPress={() => setChal(c => ({ ...c, view: 'new', target: { id: r.other.id, name: r.other.name }, result: null }))}>Rematch</Button>}
           <Button onPress={back}>‹ Back to challenges</Button>
         </View>
       );
@@ -5459,7 +5520,7 @@ export default function App() {
         <View>
           <TouchableOpacity onPress={back}><Text style={styles.back}>‹ Back</Text></TouchableOpacity>
           <Card>
-            <Text style={styles.sectionTitleFirst}>⚔️ Challenge {target.name}</Text>
+            <Text style={styles.sectionTitleFirst}>Challenge {target.name}</Text>
             <Text style={styles.muted}>Pick a dialect. You both get the same 5 questions. You play now, and they have 24 hours to answer.</Text>
           </Card>
           {courses.map(c => (
@@ -5487,13 +5548,13 @@ export default function App() {
         {battleModeBar}
         <Card>
           <Text style={styles.eyebrow}>QUIZ BATTLES</Text>
-          <Text style={styles.body}>Test your dialect knowledge against another member. 🏆 Wins: {duelWins}{duelWins >= 3 ? ' · Duelist badge unlocked' : ' · win 3 to unlock the ⚔️ Duelist badge'}</Text>
+          <Text style={styles.body}>Test your dialect knowledge against another member. Wins: {duelWins}{duelWins >= 3 ? ' · Duelist badge unlocked' : ' · win 3 to unlock the Duelist badge'}</Text>
         </Card>
         {!chal.loaded && <Text style={styles.muted}>Loading…</Text>}
         {forMe.length > 0 && <Text style={styles.sectionTitle}>Waiting for you</Text>}
         {forMe.map(c => (
           <Card key={c.id}>
-            <Text style={styles.postMeta}>⚔️ {names(c)} challenged you</Text>
+            <Text style={styles.postMeta}>{names(c)} challenged you</Text>
             <Text style={styles.muted}>{c.course} · {timeLeft(c.expires_at - nowS)}</Text>
             <View style={styles.rowWrap}>
               <Button small active disabled={busy} onPress={() => startChallengePlay(c.id)}>Play ▶</Button>
@@ -5512,17 +5573,17 @@ export default function App() {
         {finished.length > 0 && <Text style={styles.sectionTitle}>Results</Text>}
         {finished.map(c => (
           <TouchableOpacity key={c.id} activeOpacity={0.8} onPress={() => viewChallengeResult(c)} style={styles.courseCard}>
-            <Text style={styles.postMeta}>{c.result === 'win' ? '🏆 Won' : c.result === 'draw' ? '🤝 Draw' : '💪 Lost'} vs {names(c)}{!c.seen ? '  · NEW' : ''}</Text>
+            <Text style={styles.postMeta}>{c.result === 'win' ? 'Won' : c.result === 'draw' ? 'Draw' : 'Lost'} vs {names(c)}{!c.seen ? '  · NEW' : ''}</Text>
             <Text style={styles.muted}>{c.course} · {c.my_score}–{c.opp_score} · tap to review</Text>
           </TouchableOpacity>
         ))}
         <Text style={styles.sectionTitle}>Start a battle</Text>
-        {people.length === 0 && <Text style={styles.muted}>Members will appear here. You can also open anyone’s profile and tap ⚔️ Challenge.</Text>}
+        {people.length === 0 && <Text style={styles.muted}>Members will appear here. You can also open anyone’s profile and tap Challenge.</Text>}
         {people.map(m => (
           <Card key={m.user_id}>
             <Text style={styles.postMeta}>{deco(m.name, m)}</Text>
             <Text style={styles.muted}>{m.dialect || 'Beyt Al-Lahjat member'}</Text>
-            <View style={styles.rowWrap}><Button small onPress={() => setChal(c => ({ ...c, view: 'new', target: { id: m.user_id, name: m.name } }))}>⚔️ Challenge</Button></View>
+            <View style={styles.rowWrap}><Button small onPress={() => setChal(c => ({ ...c, view: 'new', target: { id: m.user_id, name: m.name } }))}>Challenge</Button></View>
           </Card>
         ))}
         {closed.length > 0 && <Text style={styles.tiny}>{closed.length} expired or declined challenge{closed.length === 1 ? '' : 's'} not shown.</Text>}
@@ -5550,7 +5611,7 @@ export default function App() {
     track('words');
     const r = award(first ? 5 : 1);
     if (first) setWordsDone(d => ({ ...d, [gid]: true }));
-    setWb(x => ({ ...x, practice: null, msg: `✨ +${r.xp} XP${mistakes === 0 ? ' · no mistakes!' : ''}` }));
+    setWb(x => ({ ...x, practice: null, msg: `+${r.xp} XP${mistakes === 0 ? ' · no mistakes!' : ''}` }));
     setTimeout(() => setWb(x => ({ ...x, msg: '' })), 2500);
   };
   const renderWords = () => {
@@ -5585,7 +5646,7 @@ export default function App() {
           <Header title={group.title} sub={`${group.words.length} words`} />
           {!!wb.msg && <View style={styles.xpToast}><Text style={styles.xpToastText}>{wb.msg}</Text></View>}
           {!!group.tip && <Card><Text style={styles.eyebrow}>TIP</Text><Text style={styles.body}>{group.tip}</Text></Card>}
-          {canPlay && <Button active onPress={() => startWordPractice(group)}>🧩 Practise 4 words · {wordsDone[group.id] ? '+1 XP' : '+5 XP'}</Button>}
+          {canPlay && <Button active onPress={() => startWordPractice(group)}>Practise 4 words · {wordsDone[group.id] ? '+1 XP' : '+5 XP'}</Button>}
           <Card>{group.words.map(w => <Row key={w.id} w={w} />)}</Card>
         </ScrollView>
       );
@@ -5630,7 +5691,7 @@ export default function App() {
           <ProgressBar value={have / REF_CAP} />
           {refInfo.pending > 0 && <Text style={styles.tiny}>{refInfo.pending} {refInfo.pending === 1 ? 'friend has' : 'friends have'} opened your link and not finished a lesson yet.</Text>}
           <View style={[styles.rowWrap, { marginTop: 10 }]}>
-            <Button active onPress={shareApp}>📣 Share my link</Button>
+            <Button active onPress={shareApp}>Share my link</Button>
             <Button small onPress={copyInvite}>Copy link</Button>
           </View>
         </Card>
@@ -5708,11 +5769,11 @@ export default function App() {
           const shown = { ...myStyle, ...(preview || {}) };
           return (
             <View style={{ marginVertical: 6 }}>
-              <Avatar id={shown.avatar} ring={shown.ring} size={72} fallback="🔒" />
+              <Avatar id={shown.avatar} ring={shown.ring} size={72} fallback="🌍" />
               <Text style={[styles.cardTitle, { textAlign: 'center' }]}>{deco(profileName, shown)}</Text>
               {preview ? (
                 <>
-                  <Text style={[styles.tiny, { textAlign: 'center', color: Y }]}>👀 Preview only you can see{preview.need ? ` · unlocks: ${preview.need}` : ''}</Text>
+                  <Text style={[styles.tiny, { textAlign: 'center', color: Y }]}>Preview only you can see{preview.need ? ` · unlocks: ${preview.need}` : ''}</Text>
                   <View style={{ alignItems: 'center' }}><Button small onPress={() => setPreview(null)}>Stop previewing</Button></View>
                 </>
               ) : null}
@@ -5760,7 +5821,7 @@ export default function App() {
         </View>
         {(() => {
           const next = [...AVATARS, ...RINGS, ...BADGES.filter(b => b.level)].filter(x => x.level > level).sort((a, b) => a.level - b.level)[0];
-          if (!next) return <Text style={styles.tiny}>You’ve unlocked every level reward. 🎉</Text>;
+          if (!next) return <Text style={styles.tiny}>You’ve unlocked every level reward.</Text>;
           return <Text style={styles.tiny}>Next unlock: {next.icon} {next.name} at level {next.level} · {Math.max(0, xpForLevel(next.level) - habit.xp)} XP to go</Text>;
         })()}
       </Card>
@@ -5773,7 +5834,7 @@ export default function App() {
               <Text style={styles.muted}>Add Beyt Al-Lahjat to your home screen so it opens like an app.</Text>
               <View style={styles.rowWrap}><Button small active onPress={doInstall}>{installEvt ? 'Install' : 'How to install'}</Button></View>
             </>
-          ) : <Text style={styles.muted}>✅ Installed on this device.</Text>}
+          ) : <Text style={styles.muted}>Installed on this device.</Text>}
           <Text style={[styles.label, { marginTop: 14 }]}>Notifications</Text>
           {notif.on ? (
             <>
@@ -5803,14 +5864,14 @@ export default function App() {
               <View style={styles.rowWrap}><Button small active={pushSupported()} disabled={notifBusy} onPress={enableNotifications}>{notifBusy ? 'Turning on…' : 'Turn on notifications'}</Button></View>
             </>
           )}
-          <View style={[styles.rowWrap, { marginTop: 12 }]}><Button small onPress={() => setTab('Invite')}>📣 Share the app, earn XP</Button></View>
+          <View style={[styles.rowWrap, { marginTop: 12 }]}><Button small onPress={() => setTab('Invite')}>Share the app, earn XP</Button></View>
         </Card>
       )}
 
       <Card>
         <Text style={styles.sectionTitleFirst}>Privacy and safety</Text>
         <Text style={styles.muted}>What we keep, what we don’t, and how to reach us.</Text>
-        <View style={styles.rowWrap}><Button small onPress={() => setTab('Privacy')}>🔒 Read more</Button></View>
+        <View style={styles.rowWrap}><Button small onPress={() => setTab('Privacy')}>Read more</Button></View>
       </Card>
 
       <Card>
@@ -5823,7 +5884,7 @@ export default function App() {
         <Text style={styles.sectionTitleFirst}>Feedback</Text>
         {survey.done ? (
           <>
-            <Text style={styles.body}>⭐ Founding tester — thank you for helping shape the app.</Text>
+            <Text style={styles.body}>Founding tester — thank you for helping shape the app.</Text>
             {!survey.removed && <TouchableOpacity onPress={deleteSurveyData}><Text style={styles.reportText}>Remove my answers and contact details</Text></TouchableOpacity>}
           </>
         ) : (
@@ -5858,7 +5919,7 @@ export default function App() {
         <Text style={styles.sectionTitleFirst}>Your progress</Text>
         <View style={styles.stats}>
           <View style={styles.stat}><Text style={styles.statNumber}>{streak}</Text><Text style={styles.tiny}>🔥 Streak</Text></View>
-          <View style={styles.stat}><Text style={styles.statNumber}>{level}</Text><Text style={styles.tiny}>⭐ Level</Text></View>
+          <View style={styles.stat}><Text style={styles.statNumber}>{level}</Text><Text style={styles.tiny}>Level</Text></View>
           <View style={styles.stat}><Text style={styles.statNumber}>{done}</Text><Text style={styles.tiny}>of {totalLessons} lessons</Text></View>
         </View>
         <ProgressBar value={done / totalLessons} />
@@ -5940,12 +6001,12 @@ export default function App() {
           {viewing.id ? (
             <>
               <Button active onPress={() => openDm({ id: viewing.id, name: viewing.name })}>✉ Send a private message</Button>
-              <Button onPress={() => openChallenges({ id: viewing.id, name: viewing.name })}>⚔️ Challenge to a quiz battle</Button>
+              <Button onPress={() => openChallenges({ id: viewing.id, name: viewing.name })}>Challenge to a quiz battle</Button>
               <View style={styles.rowWrap}>
                 <Button small onPress={() => reportUser({ id: viewing.id, name: viewing.name })}>⚑ Report this user</Button>
                 {safety.blocked.includes(viewing.id)
                   ? <Button small onPress={() => unblockPerson(viewing.id)}>Unblock</Button>
-                  : <Button small onPress={() => blockPerson({ id: viewing.id, name: viewing.name })}>🚫 Block</Button>}
+                  : <Button small onPress={() => blockPerson({ id: viewing.id, name: viewing.name })}>Block</Button>}
               </View>
             </>
           ) : null}
@@ -6149,7 +6210,7 @@ export default function App() {
 
         {cv === 'Feed' && !hints.feed && (
           <Card style={styles.todayCard}>
-            <Text style={styles.body}>✨ Members earn avatars, ring colours and badges as they level up. You’ll see them next to names. Yours unlock at level {PROFILE_FROM}.</Text>
+            <Text style={styles.body}>Members earn avatars, ring colours and badges as they level up. You’ll see them next to names. Yours unlock at level {PROFILE_FROM}.</Text>
             <View style={[styles.rowWrap, { marginTop: 8 }]}><Button small onPress={() => setHints(h => ({ ...h, feed: true }))}>Got it</Button></View>
           </Card>
         )}
@@ -6211,7 +6272,7 @@ export default function App() {
                   </TouchableOpacity>
                   {p.authorId && p.authorId === myId ? (
                     <TouchableOpacity onPress={() => deleteOwn('post', `/api/posts/${p.id}/delete`, () => setPosts(old => old.filter(x => x.id !== p.id)))}>
-                      <Text style={styles.reportText}>🗑 Delete my post</Text>
+                      <Text style={styles.reportText}>Delete my post</Text>
                     </TouchableOpacity>
                   ) : (
                     <View style={{ flexDirection: 'row' }}>
@@ -6227,7 +6288,7 @@ export default function App() {
                   )}
                 </View>
                 {isAdmin && (
-                  <Button small onPress={() => adminRemove('post', p.id, () => setPosts(old => old.filter(x => x.id !== p.id)))}>🗑 Remove post</Button>
+                  <Button small onPress={() => adminRemove('post', p.id, () => setPosts(old => old.filter(x => x.id !== p.id)))}>Remove post</Button>
                 )}
                 <Text style={styles.label}>Discussion · {p.comments.length} comments</Text>
                 {p.comments.map(c => (
@@ -6322,7 +6383,7 @@ export default function App() {
                     <Text style={styles.reportText}>⚑ Report</Text>
                   </TouchableOpacity>
                   <TouchableOpacity onPress={() => blockPerson({ id: m.user_id, name: m.user_name })} style={{ marginLeft: 16 }}>
-                    <Text style={styles.reportText}>🚫 Block</Text>
+                    <Text style={styles.reportText}>Block</Text>
                   </TouchableOpacity>
                 </View>
               )}
@@ -6377,7 +6438,7 @@ export default function App() {
         {real.length === 0 && (
           <Card>
             <Text style={styles.body}>No members match yet. Save your own profile to appear here, and bring a friend along: you both earn XP.</Text>
-            <Button small active onPress={() => setTab('Invite')}>🎁 Invite a friend</Button>
+            <Button small active onPress={() => setTab('Invite')}>Invite a friend</Button>
           </Card>
         )}
         {real.map(m => {
@@ -6429,7 +6490,7 @@ export default function App() {
                   <View style={styles.rowWrap}>
                     <Button small active onPress={() => answerRequest(o, 'accept', () => openDm(o))}>Accept</Button>
                     <Button small onPress={() => answerRequest(o, 'ignore')}>Ignore</Button>
-                    <Button small onPress={() => blockPerson(o, () => loadInbox())}>🚫 Block</Button>
+                    <Button small onPress={() => blockPerson(o, () => loadInbox())}>Block</Button>
                     <Button small onPress={() => reportUser(o)}>⚑ Report</Button>
                   </View>
                 </Card>
@@ -6457,7 +6518,7 @@ export default function App() {
                 </View>
               </TouchableOpacity>
               <TouchableOpacity onPress={() => clearChat(o)}>
-                <Text style={styles.reportText}>🗑 Delete chat</Text>
+                <Text style={styles.reportText}>Delete chat</Text>
               </TouchableOpacity>
             </View>
           );
@@ -6477,9 +6538,9 @@ export default function App() {
           </TouchableOpacity>
           <Header title={dmPeer.name} sub="Private conversation. Only the two of you can see it." />
           <View style={styles.rowWrap}>
-            <Button small onPress={() => clearChat(dmPeer, () => { setDmMessages([]); setCommunityView('Messages'); setTab('Community'); })}>🗑 Delete chat</Button>
+            <Button small onPress={() => clearChat(dmPeer, () => { setDmMessages([]); setCommunityView('Messages'); setTab('Community'); })}>Delete chat</Button>
             <Button small onPress={() => reportUser(dmPeer)}>⚑ Report user</Button>
-            <Button small onPress={() => blockPerson(dmPeer, () => { setDmMessages([]); setCommunityView('Messages'); setTab('Community'); })}>🚫 Block</Button>
+            <Button small onPress={() => blockPerson(dmPeer, () => { setDmMessages([]); setCommunityView('Messages'); setTab('Community'); })}>Block</Button>
           </View>
           {dmInfo && dmInfo.status === 'pending' && dmInfo.initiator !== myId && (
             <Card>
@@ -6573,7 +6634,7 @@ export default function App() {
 
   /* ───────────── Screen routing ───────────── */
   const screens = {
-    Home: renderHome, Survey: renderSurvey, Learn: renderLearn, Placement: renderPlacement, Lesson: renderLesson, Practice: renderPractice, Speed: renderSpeed, Test: renderTest,
+    Home: renderHome, Survey: renderSurvey, Learn: renderLearn, Placement: renderPlacement, Lesson: renderLesson, Practice: () => (flow ? <View /> : renderLesson()), Speed: renderSpeed, Test: renderTest,
     Community: renderCommunity, Chat: renderChat, DM: renderDM, Tutor: renderTutor, Exchange: renderExchange,
     ProfileView: renderProfileView, Profile: renderProfile, Privacy: renderPrivacy, Words: renderWords, Stats: renderStats, Invite: renderInvite
   };
@@ -6604,16 +6665,23 @@ export default function App() {
           </TouchableOpacity>
         ))}
       </View>
+      {onboarded && tab === 'Practice' && flow && (flow.summary
+        ? renderPractice()
+        : (() => {
+          const fc = ALL_COURSES.find(x => x.name === flow.course);
+          return <LessonStage key={`${flow.course}-${flow.idx}`} flow={flow} c={fc} l={fc.lessons[flow.idx]} say={say} autoVoice={autoVoice} sfxOff={!!hints.sfxOff}
+            onToggleSfx={() => setHints(h => ({ ...h, sfxOff: !h.sfxOff }))} onLeave={leaveFlow} onNext={flowNext} />;
+        })())}
       {!onboarded && renderOnboarding()}
       {onboarded && tab === 'Community' && chal.view === 'play' && chal.active && (
-        <BattleGame key={`c${chal.active.id}`} kind="solo" active={chal.active} flag={(ALL_COURSES.find(c => c.name === chal.active.course) || {}).flag || '⚔️'}
+        <BattleGame key={`c${chal.active.id}`} kind="solo" active={chal.active} flag={(ALL_COURSES.find(c => c.name === chal.active.course) || {}).flag || ''}
           youName={profileName || 'You'} info={chal.active.info || {}} say={say} sfxOff={!!hints.sfxOff} onToggleSfx={() => setHints(h => ({ ...h, sfxOff: !h.sfxOff }))}
           check={(q, pick) => api(`/api/challenges/${chal.active.id}/check`, { method: 'POST', body: { q, pick } })}
           onDone={answers => submitChallenge(chal.active, answers)}
           onExit={() => showDialog('Leave the battle?', 'Answers you have already locked in stay locked. You can come back and finish it before it expires.', [{ text: 'Keep playing' }, { text: 'Leave', onPress: () => setChal(c => ({ ...c, view: 'list', active: null })) }])} />
       )}
       {onboarded && tab === 'Community' && grp.view === 'play' && grp.active && (
-        <BattleGame key={`g${grp.active.id}`} kind="group" active={grp.active} flag={(ALL_COURSES.find(c => c.name === grp.active.course) || {}).flag || '🏆'}
+        <BattleGame key={`g${grp.active.id}`} kind="group" active={grp.active} flag={(ALL_COURSES.find(c => c.name === grp.active.course) || {}).flag || ''}
           youName={profileName || 'You'} info={grp.active.info || {}} say={say} sfxOff={!!hints.sfxOff} onToggleSfx={() => setHints(h => ({ ...h, sfxOff: !h.sfxOff }))}
           check={(q, pick) => api(`/api/groups/${grp.active.id}/check`, { method: 'POST', body: { q, pick } })}
           onDone={answers => submitGroup(grp.active, answers)}
@@ -6645,7 +6713,10 @@ const styles = StyleSheet.create({
   xpToastText: { color: BG, fontWeight: '900', fontSize: 15 },
   stickyBar: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 18, paddingTop: 8, paddingBottom: 8, backgroundColor: BG, borderTopWidth: 1, borderTopColor: '#2a2a2a' },
   header: { marginBottom: 20 },
-  heading: { fontSize: 29, fontWeight: '900', color: WHITE, marginTop: 4 },
+  heading: { fontSize: 32, fontWeight: '900', color: WHITE, marginTop: 4, letterSpacing: -0.5 },
+  stepQuestion: { fontSize: 20, fontWeight: '900', color: WHITE, lineHeight: 27, marginTop: 4 },
+  stageFull: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 55, backgroundColor: BG },
+  stageCard: { backgroundColor: CARD, borderRadius: 16, borderWidth: 1, borderColor: '#292929', padding: 16 },
   muted: { fontSize: 13, color: MUTED, lineHeight: 20, marginTop: 4 },
   tiny: { fontSize: 11, color: MUTED, marginTop: 7, lineHeight: 17 },
   hero: { backgroundColor: Y, borderRadius: 18, padding: 22, marginBottom: 16 },
@@ -6663,27 +6734,27 @@ const styles = StyleSheet.create({
   heroEyebrow: { fontSize: 10, fontWeight: '900', letterSpacing: 1.4, color: BG },
   heroTitle: { fontSize: 30, fontWeight: '900', color: BG, marginTop: 13, lineHeight: 35 },
   heroText: { fontSize: 14, color: '#252525', lineHeight: 22, marginTop: 10, marginBottom: 18 },
-  button: { backgroundColor: '#292929', paddingVertical: 13, paddingHorizontal: 16, borderRadius: 10, alignItems: 'center', marginTop: 9, marginRight: 7 },
-  smallButton: { paddingVertical: 8, paddingHorizontal: 12 },
-  activeButton: { backgroundColor: Y },
+  button: { backgroundColor: '#242424', paddingVertical: 14, paddingHorizontal: 16, borderRadius: 14, alignItems: 'center', marginTop: 9, marginRight: 7, borderWidth: 1, borderColor: '#3a3a3a', borderBottomWidth: 3 },
+  smallButton: { paddingVertical: 8, paddingHorizontal: 12, borderRadius: 12 },
+  activeButton: { backgroundColor: Y, borderColor: '#B89F00' },
   disabledButton: { opacity: 0.4 },
-  buttonText: { color: WHITE, fontWeight: '800', fontSize: 13 },
+  buttonText: { color: WHITE, fontWeight: '900', fontSize: 14 },
   stats: { flexDirection: 'row', marginBottom: 22 },
   stat: { flex: 1, backgroundColor: CARD, padding: 13, borderRadius: 12, alignItems: 'center', marginRight: 9 },
   statNumber: { fontSize: 25, fontWeight: '900', color: Y },
   sectionTitle: { fontSize: 19, fontWeight: '900', color: WHITE, marginTop: 17, marginBottom: 10 },
   sectionTitleFirst: { fontSize: 19, fontWeight: '900', color: WHITE, marginBottom: 6 },
-  card: { backgroundColor: CARD, borderRadius: 14, padding: 16, marginBottom: 12, borderWidth: 1, borderColor: '#292929' },
+  card: { backgroundColor: CARD, borderRadius: 16, padding: 16, marginBottom: 12, borderWidth: 1, borderColor: '#292929' },
   courseCard: { backgroundColor: CARD, borderRadius: 14, padding: 15, marginBottom: 10, borderWidth: 1, borderColor: '#292929' },
   courseTop: { flexDirection: 'row', alignItems: 'center' },
   flag: { fontSize: 29, marginRight: 12 },
   cardTitle: { fontSize: 16, fontWeight: '800', color: WHITE },
   arrow: { fontSize: 28, color: Y },
-  progressTrack: { height: 6, backgroundColor: '#373737', borderRadius: 10, overflow: 'hidden', marginTop: 13 },
-  progressFill: { height: 6, backgroundColor: Y, borderRadius: 10 },
+  progressTrack: { height: 10, backgroundColor: '#2a2a2a', borderRadius: 10, overflow: 'hidden', marginTop: 13 },
+  progressFill: { height: 10, backgroundColor: Y, borderRadius: 10 },
   progressText: { fontSize: 13, color: WHITE },
   back: { fontSize: 14, color: Y, marginBottom: 12 },
-  eyebrow: { fontSize: 10, color: Y, fontWeight: '900', letterSpacing: 1.5, marginBottom: 10 },
+  eyebrow: { fontSize: 11, color: Y, fontWeight: '900', letterSpacing: 2, marginBottom: 10 },
   phraseBox: { backgroundColor: '#242000', borderWidth: 1, borderColor: Y, borderRadius: 16, padding: 20, marginBottom: 12, alignItems: 'center' },
   arabic: { fontSize: 34, color: WHITE, textAlign: 'center', marginVertical: 10, writingDirection: 'rtl' },
   phraseEn: { fontSize: 30, fontWeight: '800', color: WHITE, textAlign: 'center', marginVertical: 10 },
