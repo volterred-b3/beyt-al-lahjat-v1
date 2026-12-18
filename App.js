@@ -2978,7 +2978,7 @@ export default function App() {
   useEffect(() => {
     if (!startAfterName || !onboarded || !hydrated) return;
     setStartAfterName(false);
-    if (onbPlaceRef.current && onbDialect) startCourse(onbDialect); else continueLearning();
+    if (onbPlaceRef.current && onbDialect) startCourse(onbDialect, true); else continueLearning();
   }, [startAfterName, onboarded, hydrated]);
 
 
@@ -3004,12 +3004,12 @@ export default function App() {
   };
 
   /* ── Learning ── */
-  const startCourse = name => {
+  const startCourse = (name, direct) => {
     const c = ALL_COURSES.find(x => x.name === name);
     const started = levels[name] || (c && c.lessons.some((_, i) => completed[`${name}-${i}`]));
     if (!started) { // first time in this course: offer the level test
       setCourse(name);
-      setPlacement({ course: name, step: 'intro', qs: [], i: 0, choice: null, answers: [] });
+      setPlacement(direct ? { course: name, step: 'quiz', qs: buildPlacement(name), i: 0, choice: null, answers: [] } : { course: name, step: 'intro', qs: [], i: 0, choice: null, answers: [] });
       setTab('Placement');
       return;
     }
