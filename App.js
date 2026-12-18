@@ -618,6 +618,14 @@ const AR_EXACT = {
   "British": "البريطانية",
   "Messages": "الرسائل",
   "Chat": "الدردشة",
+  "💬 Community": "💬 المجتمع",
+  "NATIVE SPEAKER": "متحدّث أصلي",
+  "⚔ Quiz battles": "⚔️ معارك الاختبارات",
+  "Post, ask natives, challenge friends. Example shown.": "انشر واسأل المتحدثين الأصليين وتحدَّ أصدقاءك. هذا مثال توضيحي.",
+  "🔄 Exchange": "🔄 التبادل",
+  "Find speakers of your dialect": "اعثر على متحدثين بلهجتك",
+  "Send a message to start a chat": "أرسل رسالة لتبدأ محادثة",
+  "Practise together, both earn XP": "تدرّبا معًا واكسبا نقاط الخبرة",
   "First conversations": "أولى المحادثات",
   "Introducing yourself": "تقديم نفسك",
   "Where are you from?": "من أين أنت؟",
@@ -831,7 +839,8 @@ const AR_PATTERNS_RAW = [
   ["{0} short steps, about 2 minutes. Learn a phrase, then play a quick game with it.", "{0} خطوات قصيرة، نحو دقيقتين. تعلّم عبارة ثم العب بها لعبة سريعة."],
   ["Post “{0}” and native speakers will tell you if it sounds right.", "انشر «{0}» وسيخبرك المتحدثون الأصليون إن كانت صحيحة."],
   ["{0} · Invite {1} friend{2}", "{0} · ادعُ {1} من الأصدقاء"],
-  ["{0} · Unlocked", "{0} · مفتوح"]
+  ["{0} · Unlocked", "{0} · مفتوح"],
+  ["How do you say “{0}” like a local?", "كيف تقول «{0}» مثل أهل البلد؟"]
 ];
 let UI_AR = false;
 const trCache = new Map();
@@ -2291,6 +2300,64 @@ const OnbRow = ({ on, children }) => {
       <Text style={{ fontSize: 20, color: BG, fontWeight: '900', marginRight: 10 }}>✓</Text>
       <Text style={{ fontSize: 17, color: BG, fontWeight: '800', flex: 1 }}>{children}</Text>
     </Animated.View>
+  );
+};
+
+
+// Pops a child in (scale + slide) after a delay
+const OnbPop = ({ delay = 0, children, style }) => {
+  const v = useRef(new Animated.Value(reduceMotion() ? 1 : 0)).current;
+  useEffect(() => {
+    if (reduceMotion()) return undefined;
+    const a = Animated.sequence([Animated.delay(delay), Animated.spring(v, { toValue: 1, friction: 6, tension: 90, useNativeDriver: false })]);
+    a.start();
+    return () => a.stop();
+  }, []);
+  return <Animated.View style={[{ opacity: v.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1] }), transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] }) }, { translateY: v.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }] }, style]}>{children}</Animated.View>;
+};
+// First time someone opens Community or Exchange: a short animated sheet showing what it is for
+const TabIntro = ({ kind, phrase, meaning, onClose }) => {
+  const sheet = useRef(new Animated.Value(reduceMotion() ? 1 : 0)).current;
+  useEffect(() => { Animated.spring(sheet, { toValue: 1, friction: 8, tension: 70, useNativeDriver: false }).start(); }, []);
+  const bubble = { borderRadius: 16, padding: 12, marginBottom: 10, maxWidth: '88%' };
+  const community = (
+    <View>
+      <Text style={styles.onbTitle}>💬 Community</Text>
+      <OnbPop delay={250} style={[bubble, { alignSelf: 'flex-end', backgroundColor: Y }]}>
+        <Text style={{ color: BG, fontWeight: '800' }}>{`How do you say “${meaning}” like a local?`}</Text>
+      </OnbPop>
+      <OnbPop delay={1000} style={[bubble, { alignSelf: 'flex-start', backgroundColor: '#222' }]}>
+        <Text style={styles.tiny}>NATIVE SPEAKER</Text>
+        <Text style={{ color: '#fff', fontWeight: '800' }}>{phrase} 🙌</Text>
+      </OnbPop>
+      <OnbPop delay={1700} style={{ flexDirection: 'row', marginBottom: 10 }}>
+        <Text style={{ color: '#fff', fontWeight: '800', marginRight: 16 }}>❤️ 3</Text>
+        <Text style={{ color: '#fff', fontWeight: '800' }}>⚔️ Quiz battles</Text>
+      </OnbPop>
+      <Text style={styles.tiny}>Post, ask natives, challenge friends. Example shown.</Text>
+    </View>
+  );
+  const exchange = (
+    <View>
+      <Text style={styles.onbTitle}>🔄 Exchange</Text>
+      {[['🌍', 'Find speakers of your dialect', 250], ['💌', 'Send a message to start a chat', 950], ['🤝', 'Practise together, both earn XP', 1650]].map(([e, t, d]) => (
+        <OnbPop key={t} delay={d} style={[styles.onbChoice, { marginBottom: 10 }]}>
+          <Text style={{ fontSize: 26, marginRight: 12 }}>{e}</Text>
+          <Text style={[styles.onbChoiceTitle, { flex: 1 }]}>{t}</Text>
+        </OnbPop>
+      ))}
+    </View>
+  );
+  return (
+    <TouchableOpacity activeOpacity={1} onPress={onClose} style={styles.tabIntroBack}>
+      <Animated.View style={[styles.tabIntroSheet, { opacity: sheet, transform: [{ translateY: sheet.interpolate({ inputRange: [0, 1], outputRange: [60, 0] }) }] }]}>
+        <TouchableOpacity activeOpacity={1}>
+          {kind === 'Community' ? community : exchange}
+          <View style={{ height: 8 }} />
+          <Button active onPress={onClose}>Got it</Button>
+        </TouchableOpacity>
+      </Animated.View>
+    </TouchableOpacity>
   );
 };
 
@@ -4345,16 +4412,26 @@ export default function App() {
     const q = pl.qs[pl.i];
     const options = [...q.options, NOT_SURE];
     return (
-      <ScrollView contentContainerStyle={styles.content}>
-        <TouchableOpacity onPress={() => skipPlacement(c.name)}>
-          <Text style={styles.back}>Skip — I’m a beginner ›</Text>
-        </TouchableOpacity>
+      <ScrollView key={`pq${pl.i}`} contentContainerStyle={styles.content}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <TouchableOpacity onPress={() => {
+            if (pl.i > 0) setPlacement({ ...pl, i: pl.i - 1, choice: pl.answers[pl.i - 1] != null ? pl.answers[pl.i - 1] : null, answers: pl.answers.slice(0, pl.i - 1) });
+            else if (onbPlaceRef.current) { setPlacement(null); setOnbStep(2); setOnboarded(false); }
+            else { setPlacement(null); setTab('Learn'); }
+          }}>
+            <Text style={styles.back}>‹ Back</Text>
+          </TouchableOpacity>
+          <TouchableOpacity onPress={() => skipPlacement(c.name)}>
+            <Text style={styles.back}>Skip — I’m a beginner ›</Text>
+          </TouchableOpacity>
+        </View>
         <Header title="Test your level" sub={c.name} />
         <Card>
           <Text style={styles.tiny}>QUESTION {pl.i + 1} OF {pl.qs.length}</Text>
           <ProgressBar value={(pl.i + 1) / pl.qs.length} />
           <Text style={[styles.body, { marginTop: 14 }]}>{q.prompt}</Text>
           {!!q.phrase && <Text style={en ? styles.phraseEn : styles.arabic}>{q.phrase}</Text>}
+          {!!q.phrase && !en && <TouchableOpacity onPress={() => say(q.phrase, c.name, false, true)} style={[styles.onbHear, { alignSelf: 'center', marginLeft: 0 }]}><Text style={{ fontSize: 18 }}>🔊</Text></TouchableOpacity>}
           {!!q.latin && <Text style={styles.translit}>{q.latin}</Text>}
           {options.map(option => (
             <TouchableOpacity
@@ -5783,6 +5860,10 @@ export default function App() {
         ))}
       </View>
       {!onboarded && renderOnboarding()}
+      {onboarded && (tab === 'Community' || tab === 'Exchange') && !hints['tour' + tab] && (() => {
+        const cc = ALL_COURSES.find(c => c.name === (profileDialect || course)) || ALL_COURSES[0];
+        return <TabIntro key={tab} kind={tab} phrase={cc.lessons[0].phrase} meaning={cc.lessons[0].meaning} onClose={() => setHints(h => ({ ...h, ['tour' + tab]: true }))} />;
+      })()}
       <Dialog dialog={dialog} onClose={closeDialog} />
     </SafeAreaView>
   );
@@ -5816,6 +5897,8 @@ const styles = StyleSheet.create({
   onbChoiceOn: { borderColor: Y },
   onbChoiceTitle: { fontSize: 17, fontWeight: '900', color: WHITE },
   onbTick: { fontSize: 20, color: Y, fontWeight: '900', marginLeft: 10 },
+  tabIntroBack: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 40, backgroundColor: 'rgba(0,0,0,0.72)', justifyContent: 'flex-end' },
+  tabIntroSheet: { backgroundColor: '#141414', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingBottom: 28, borderWidth: 1, borderColor: '#2a2a2a' },
   onbHear: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#2a2a2a', alignItems: 'center', justifyContent: 'center', marginLeft: 8 },
   heroEyebrow: { fontSize: 10, fontWeight: '900', letterSpacing: 1.4, color: BG },
   heroTitle: { fontSize: 30, fontWeight: '900', color: BG, marginTop: 13, lineHeight: 35 },
