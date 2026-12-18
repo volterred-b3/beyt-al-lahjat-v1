@@ -627,6 +627,14 @@ const AR_EXACT = {
   "Everyday conversation": "محادثة يومية",
   "Making plans": "وضع الخطط",
   "📲 Add to your home screen for one-tap access": "📲 أضف التطبيق إلى شاشتك الرئيسية للوصول بنقرة واحدة",
+  "More ▾": "المزيد ▾",
+  "Less ▴": "أقل ▴",
+  "💬 SAY IT TO THE COMMUNITY": "💬 قلها للمجتمع",
+  "Post it": "انشرها",
+  "Share how it went.": "شارك كيف سار الدرس.",
+  "Posts are public. Please be kind and keep private details private.": "المنشورات عامة. من فضلك كن لطيفًا ولا تشارك تفاصيل خاصة.",
+  "We’ll alert you when someone replies.": "سننبهك عندما يردّ أحدهم.",
+  "Turn on notifications in Profile to hear when someone replies.": "فعّل الإشعارات من الملف الشخصي لتعرف عندما يردّ أحدهم.",
   "Private messages": "الرسائل الخاصة",
   "Moderator sign-in": "دخول المشرفين",
   "Moderator access": "صلاحية المشرف",
@@ -779,6 +787,7 @@ const AR_PATTERNS_RAW = [
   ["🔒 {0} · {1} wins", "🔒 {0} · {1} انتصارات"],
   ["{0}: {1}/8", "{0}: {1}/8"],
   ["{0} · {1} lessons", "{0} · {1} دروس"],
+  ["Post “{0}” and native speakers will tell you if it sounds right.", "انشر «{0}» وسيخبرك المتحدثون الأصليون إن كانت صحيحة."],
   ["{0} · Invite {1} friend{2}", "{0} · ادعُ {1} من الأصدقاء"],
   ["{0} · Unlocked", "{0} · مفتوح"]
 ];
@@ -2181,6 +2190,7 @@ export default function App() {
   const [showIntro, setShowIntro] = useState(true);
   const [onboarded, setOnboarded] = useState(false);
   const [startAfterName, setStartAfterName] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const shortFirstRef = useRef(false); // the very first lesson after the welcome screen is shortened
   const [mode, setMode] = useState('arabic'); // 'arabic' = learn Arabic · 'english' = learn English
   const [modeDraft, setModeDraft] = useState(
@@ -2902,6 +2912,7 @@ export default function App() {
       if (short.length >= 2) steps = short;
     }
     track('lesson_start');
+    setMoreOpen(false);
     setCourse(name);
     setLessonIndex(idx);
     setSelected(null);
@@ -2954,7 +2965,7 @@ export default function App() {
   // Post something to the community feed (after the person confirms the wording)
   const postQuick = (text, tag, dialect) => {
     if (!requireServer()) return;
-    showDialog('Post to the community?', `“${text}”\n\nYou’ll post as ${profileName}.`, [
+    showDialog('Post to the community?', `“${text}”\n\nYou’ll post as ${profileName}.${hints.postedOnce ? '' : '\nPosts are public. Please be kind and keep private details private.'}`, [
       { text: 'Cancel' },
       {
         text: 'Post', primary: true,
@@ -2962,7 +2973,8 @@ export default function App() {
           try {
             const r = await api('/api/posts', { method: 'POST', body: { text, tag, dialect, name: profileName } });
             setPosts(p => [mapPost(r.post), ...p]);
-            showDialog('Posted! 🎉', 'Your post is now in the Community feed.', [
+            setHints(h => ({ ...h, postedOnce: true }));
+            showDialog('Posted! 🎉', `Your post is now in the Community feed.\n${notif.on ? 'We’ll alert you when someone replies.' : 'Turn on notifications in Profile to hear when someone replies.'}`, [
               { text: 'Stay here' },
               { text: 'See it', primary: true, onPress: () => { setCommunityView('Feed'); setTab('Community'); } }
             ]);
@@ -3543,30 +3555,28 @@ export default function App() {
         <KeyboardAvoidingView style={styles.modalBackdrop} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <View style={styles.modalBox}>
             <Text style={styles.modalTitle}>What should we call you? 👋</Text>
-            <Text style={[styles.tiny, { marginTop: 0, marginBottom: 8 }]}>🔒 Free. No email, password or phone number needed.</Text>
             <View style={[styles.rowWrap, { marginBottom: 6 }]}>
               <Button small active={modeDraft === 'arabic'} onPress={() => setModeDraft('arabic')}>I’m learning Arabic</Button>
               <Button small active={modeDraft === 'english'} onPress={() => setModeDraft('english')}>أتعلّم الإنجليزية · English</Button>
             </View>
-            <Text style={styles.muted}>Pick a name for your posts and chats. You can change it any time in Profile.</Text>
             <TextInput
-              style={[styles.input, { marginTop: 14, marginBottom: 8 }]} value={nameDraft}
+              style={[styles.input, { marginTop: 10, marginBottom: 6 }]} value={nameDraft}
               onChangeText={t => { setNameDraft(t); setNameTouched(true); }}
               maxLength={30} placeholder="Your name" placeholderTextColor={MUTED}
               autoFocus returnKeyType="go" onSubmitEditing={finish}
             />
             {!!shownError && <Text style={styles.errorText}>{shownError}</Text>}
             <TouchableOpacity onPress={() => { setNameDraft(suggestName()); setNameTouched(true); }}>
-              <Text style={[styles.linkSmall, { marginTop: 2 }]}>🎲 Suggest a name</Text>
+              <Text style={[styles.linkSmall, { marginTop: 0, marginBottom: 10 }]}>🎲 Suggest a name</Text>
             </TouchableOpacity>
             <Button active disabled={!!nameError} onPress={finish}>Start learning →</Button>
             {isWeb && !installed && !inAppBrowserName() && (
-              <View style={[styles.rowWrap, { marginTop: 4, alignItems: 'center' }]}>
+              <View style={[styles.rowWrap, { marginTop: 2, alignItems: 'center' }]}>
                 <Text style={[styles.tiny, { marginTop: 0, flex: 1 }]}>📲 Add to your home screen for one-tap access</Text>
                 <Button small onPress={doInstall}>{installEvt ? 'Install' : 'How to install'}</Button>
               </View>
             )}
-            <Text style={styles.tiny}>Posts and chats are public, so please be kind and keep private details private.</Text>
+            <Text style={[styles.tiny, { marginTop: 10 }]}>🔒 Free. No email, password or phone number needed.</Text>
           </View>
         </KeyboardAvoidingView>
       </Modal>
@@ -3849,29 +3859,35 @@ export default function App() {
             <Text style={[styles.body, { color: BG, fontWeight: '900' }]}>{rewardText(sm.reward)}{sm.perfect ? ' (includes +5 for no mistakes)' : ''}</Text>
           </View>
           <LevelProgress key={`${flow.course}-${flow.idx}-${sm.before}`} before={sm.before} after={sm.after} />
-          {isWeb && !installed && !hints.install && (
+          {sm.last
+            ? <Button active onPress={() => { setFlow(null); setCourse(null); setTab('Learn'); }}>Back to courses</Button>
+            : <Button active onPress={() => beginLesson(flow.course, flow.idx + 1)}>Next lesson ›</Button>}
+          <Card style={styles.todayCard}>
+            <Text style={styles.eyebrow}>💬 SAY IT TO THE COMMUNITY</Text>
+            <Text style={styles.body}>{`Post “${l.phrase}” and native speakers will tell you if it sounds right.`}</Text>
+            <Button small active onPress={() => askNative(flow.course, l)}>Post it</Button>
+          </Card>
+          {isWeb && !installed && !hints.install && !inAppBrowserName() && (
             <Card style={styles.todayCard}>
-              <Text style={styles.eyebrow}>GET THE APP</Text>
-              <Text style={styles.body}>Put Beyt Al-Lahjat on your home screen. It opens full-screen like any app, with no app store.{isIOSWeb() ? ' Reminders work once it’s installed.' : ''}</Text>
-              <Text style={styles.tiny}>🔒 Installing doesn’t give us access to your phone, contacts, camera or microphone.</Text>
-              <View style={[styles.rowWrap, { marginTop: 10 }]}>
+              <View style={[styles.rowWrap, { alignItems: 'center' }]}>
+                <Text style={[styles.body, { flex: 1 }]}>📲 Add to your home screen for one-tap access</Text>
                 <Button small active onPress={doInstall}>{installEvt ? 'Install' : 'How to install'}</Button>
                 <Button small onPress={() => setHints(h => ({ ...h, install: true }))}>Not now</Button>
               </View>
             </Card>
           )}
-          {sm.last
-            ? <Button active onPress={() => { setFlow(null); setCourse(null); setTab('Learn'); }}>Back to courses</Button>
-            : <Button active onPress={() => beginLesson(flow.course, flow.idx + 1)}>Next lesson ›</Button>}
-          <Text style={styles.sectionTitle}>Connect</Text>
-          <Card>
-            <Text style={styles.body}>Share how it went, or ask native speakers if you’re saying it right.</Text>
-            <Button small onPress={() => shareResult(flow.course, `${sm.perfect ? 'Finished' : 'Completed'} “${l.title}”${sm.perfect ? ' with no mistakes 🌟' : ''}`)}>📣 Share my result</Button>
-            <Button small onPress={() => askNative(flow.course, l)}>🙋 Ask a native about this phrase</Button>
-            {isWeb && <Button small onPress={() => setTab('Invite')}>🎁 Invite a friend, you both earn XP</Button>}
-          </Card>
-          <Button onPress={() => startSpeed(flow.course)}>⚡ Try the speed round</Button>
-          <Button onPress={() => { setFlow(null); setTab('Lesson'); }}>Review the lesson</Button>
+          <Button onPress={() => setMoreOpen(o => !o)}>{moreOpen ? 'Less ▴' : 'More ▾'}</Button>
+          {moreOpen && (
+            <>
+              <Card>
+                <Text style={styles.body}>Share how it went.</Text>
+                <Button small onPress={() => shareResult(flow.course, `${sm.perfect ? 'Finished' : 'Completed'} “${l.title}”${sm.perfect ? ' with no mistakes 🌟' : ''}`)}>📣 Share my result</Button>
+                {isWeb && <Button small onPress={() => setTab('Invite')}>🎁 Invite a friend, you both earn XP</Button>}
+              </Card>
+              <Button onPress={() => startSpeed(flow.course)}>⚡ Try the speed round</Button>
+              <Button onPress={() => { setFlow(null); setTab('Lesson'); }}>Review the lesson</Button>
+            </>
+          )}
         </ScrollView>
       );
     }
