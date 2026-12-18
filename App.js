@@ -626,6 +626,7 @@ const AR_EXACT = {
   "Shopping and prices": "التسوق والأسعار",
   "Everyday conversation": "محادثة يومية",
   "Making plans": "وضع الخطط",
+  "📲 Add to your home screen for one-tap access": "📲 أضف التطبيق إلى شاشتك الرئيسية للوصول بنقرة واحدة",
   "Private messages": "الرسائل الخاصة",
   "Moderator sign-in": "دخول المشرفين",
   "Moderator access": "صلاحية المشرف",
@@ -1388,7 +1389,7 @@ const STORE_KEY = 'beyt-al-lahjat:v1';
 // To fall back to a text title instead, set it to:  const LOGO = null;
 const LOGO = require('./beyt-logo-crop.png');
 const USE_IMAGE_LOGO = false; // false = the text logo (BEYT AL-LAHJAT + tagline) everywhere; true = the picture logo
-const INTRO_MS = 2200;
+const INTRO_MS = 1200;
 const SPLASH_BG = '#050505'; // matches the logo image's own background
 
 // Random secret that identifies this device to the server. It never leaves the
@@ -2142,7 +2143,7 @@ const Splash = () => {
   const fade = useRef(new Animated.Value(0)).current;
   const bar = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    Animated.timing(fade, { toValue: 1, duration: 700, useNativeDriver: false }).start();
+    Animated.timing(fade, { toValue: 1, duration: 400, useNativeDriver: false }).start();
     Animated.timing(bar, { toValue: 1, duration: INTRO_MS - 200, useNativeDriver: false }).start();
   }, []);
   return (
@@ -2179,6 +2180,8 @@ export default function App() {
   const [hydrated, setHydrated] = useState(false);
   const [showIntro, setShowIntro] = useState(true);
   const [onboarded, setOnboarded] = useState(false);
+  const [startAfterName, setStartAfterName] = useState(false);
+  const shortFirstRef = useRef(false); // the very first lesson after the welcome screen is shortened
   const [mode, setMode] = useState('arabic'); // 'arabic' = learn Arabic · 'english' = learn English
   const [modeDraft, setModeDraft] = useState(
     typeof navigator !== 'undefined' && /^ar/i.test(navigator.language || '') ? 'english' : 'arabic'
@@ -2192,7 +2195,7 @@ export default function App() {
   }, [uiAr]);
   const [levels, setLevels] = useState({}); // per course: { start, label, score }
   const [placement, setPlacement] = useState(null); // { course, step: 'intro'|'quiz'|'result', qs, i, choice, answers }
-  const [nameDraft, setNameDraft] = useState('');
+  const [nameDraft, setNameDraft] = useState(() => suggestName()); // prefilled so a new person can just tap Start
   const [nameTouched, setNameTouched] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
   const [showAdminCard, setShowAdminCard] = useState(false);
@@ -2380,7 +2383,11 @@ export default function App() {
   useEffect(() => {
     if (!hydrated || !API_URL) return undefined;
     const env = trackEnv();
-    sendTrack({ start: 1, pre: preRef.current ? 1 : 0, src: env.src, ref: env.ref, invite: env.invite, ua: env.ua, platform: env.platform, standalone: isStandalone() ? 1 : 0 });
+    (async () => {
+      let inv = env.invite;
+      try { if (inv) await AsyncStorage.setItem('beyt-al-lahjat:invite', inv); else inv = (await AsyncStorage.getItem('beyt-al-lahjat:invite')) || ''; } catch (e) { /* none */ }
+      sendTrack({ start: 1, pre: preRef.current ? 1 : 0, src: env.src, ref: env.ref, invite: inv, ua: env.ua, platform: env.platform, standalone: isStandalone() ? 1 : 0 });
+    })();
     const visible = () => !isWeb || document.visibilityState === 'visible';
     const touch = () => { touchRef.current = Date.now(); };
     const tick = setInterval(() => { if (visible() && Date.now() - touchRef.current < 120000) accRef.current += 1; }, 1000);   // counts only while the screen is showing and being used
@@ -2803,6 +2810,15 @@ export default function App() {
     beginLesson(c.name, idx);
   };
 
+  // First visit: after the name and language screen, go straight into Lesson 1 (no Home screen first).
+  useEffect(() => {
+    if (!startAfterName || !onboarded || !hydrated) return;
+    setStartAfterName(false);
+    shortFirstRef.current = true;
+    continueLearning();
+  }, [startAfterName, onboarded, hydrated]);
+
+
   /* ── Navigation ── */
   useEffect(() => {
     if (hydrated && myId && (tab === 'Home' || tab === 'Invite')) loadReferrals();
@@ -2877,8 +2893,14 @@ export default function App() {
   const paidSteps = useRef({}); // games already paid for in a lesson not yet completed, so leaving and replaying can't farm XP
   // Jump straight into a lesson: learn a bit, play a game on it, learn a bit more, and so on
   const beginLesson = (name, idx) => {
-    const steps = buildLessonFlow(name, idx);
+    let steps = buildLessonFlow(name, idx);
     if (!steps.length) return;
+    if (shortFirstRef.current) {
+      // First ever lesson: learn it, hear it, quick check (3 steps) for a fast first win
+      shortFirstRef.current = false;
+      const short = [steps.find(x => x.type === 'teach'), steps.find(x => x.type === 'listen'), [...steps].reverse().find(x => x.type === 'check')].filter(Boolean);
+      if (short.length >= 2) steps = short;
+    }
     track('lesson_start');
     setCourse(name);
     setLessonIndex(idx);
@@ -3324,6 +3346,15 @@ export default function App() {
   const loadStats = async () => {
     try { setAdminStats(await api('/api/admin/stats', { admin: adminKey })); } catch (e) { showDialog('Couldn’t load the stats', e.message); }
   };
+  const leaveOut = async (what) => {
+    try {
+      const body = what === 'clear' ? { clear: true } : what === 'device' ? { self: true } : { names: ['Tester', 'Aadam (host)', 'Aadam'] };
+      const r = await api('/api/admin/stats-exclude', { method: 'POST', admin: adminKey, body });
+      showDialog(what === 'clear' ? 'Everyone is counted again' : 'Left out of the numbers',
+        what === 'clear' ? 'All accounts are included in the stats again.' : `${r.accounts || 0} account${r.accounts === 1 ? '' : 's'} left out${r.matched && r.matched.length ? ` (${r.matched.join(', ')})` : ''}. ${r.left_out} left out in total.`);
+      await loadStats();
+    } catch (e) { showDialog('Couldn’t update the stats', e.message); }
+  };
   const checkReminders = async (run) => {
     try {
       const r = await api('/api/admin/reminders' + (run ? '?run=1' : ''), { admin: adminKey });
@@ -3331,6 +3362,14 @@ export default function App() {
       showDialog(run ? 'Reminder check ran' : 'Reminder check',
         `Server time (UTC): ${r.server_time_utc.slice(0, 16).replace('T', ' ')}\n\n${lines.join('\n') || 'No devices are signed up.'}` + (r.ran ? `\n\nSent now: ${r.ran.sent} of ${r.ran.due} due` : ''));
     } catch (e) { showDialog('Couldn’t check reminders', e.message); }
+  };
+  const checkInvites = async () => {
+    try {
+      const r = await api('/api/admin/referrals', { admin: adminKey });
+      const age = t => { const m = Math.max(0, Math.round((Date.now() - t) / 60000)); return m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
+      const lines = r.friends.slice(0, 15).map(f => `${f.friend} (invited by ${f.from}): ${f.status === 'pending' ? 'waiting' : f.status}, ${f.started} started, ${f.finished} finished, ${f.seconds}s in app, ${age(f.when)}`);
+      showDialog('Invite check', `${r.friends.length} friend${r.friends.length === 1 ? '' : 's'} recorded. ${r.link_tagged_people} new ${r.link_tagged_people === 1 ? 'person' : 'people'} arrived with a friend link.\n\n${lines.join('\n') || 'Nobody has opened an invite link yet.'}`);
+    } catch (e) { showDialog('Couldn’t check invites', e.message); }
   };
   const loadSurveyResults = async () => {
     try { setAdminSurvey(await api('/api/admin/survey', { admin: adminKey })); } catch (e) { /* ignore */ }
@@ -3496,6 +3535,7 @@ export default function App() {
       setProfileName(nameDraft.trim());
       setMode(modeDraft);
       setOnboarded(true);
+      setStartAfterName(true);
       track('named', true);
     };
     return (
@@ -3520,6 +3560,12 @@ export default function App() {
               <Text style={[styles.linkSmall, { marginTop: 2 }]}>🎲 Suggest a name</Text>
             </TouchableOpacity>
             <Button active disabled={!!nameError} onPress={finish}>Start learning →</Button>
+            {isWeb && !installed && !inAppBrowserName() && (
+              <View style={[styles.rowWrap, { marginTop: 4, alignItems: 'center' }]}>
+                <Text style={[styles.tiny, { marginTop: 0, flex: 1 }]}>📲 Add to your home screen for one-tap access</Text>
+                <Button small onPress={doInstall}>{installEvt ? 'Install' : 'How to install'}</Button>
+              </View>
+            )}
             <Text style={styles.tiny}>Posts and chats are public, so please be kind and keep private details private.</Text>
           </View>
         </KeyboardAvoidingView>
@@ -3803,6 +3849,17 @@ export default function App() {
             <Text style={[styles.body, { color: BG, fontWeight: '900' }]}>{rewardText(sm.reward)}{sm.perfect ? ' (includes +5 for no mistakes)' : ''}</Text>
           </View>
           <LevelProgress key={`${flow.course}-${flow.idx}-${sm.before}`} before={sm.before} after={sm.after} />
+          {isWeb && !installed && !hints.install && (
+            <Card style={styles.todayCard}>
+              <Text style={styles.eyebrow}>GET THE APP</Text>
+              <Text style={styles.body}>Put Beyt Al-Lahjat on your home screen. It opens full-screen like any app, with no app store.{isIOSWeb() ? ' Reminders work once it’s installed.' : ''}</Text>
+              <Text style={styles.tiny}>🔒 Installing doesn’t give us access to your phone, contacts, camera or microphone.</Text>
+              <View style={[styles.rowWrap, { marginTop: 10 }]}>
+                <Button small active onPress={doInstall}>{installEvt ? 'Install' : 'How to install'}</Button>
+                <Button small onPress={() => setHints(h => ({ ...h, install: true }))}>Not now</Button>
+              </View>
+            </Card>
+          )}
           {sm.last
             ? <Button active onPress={() => { setFlow(null); setCourse(null); setTab('Learn'); }}>Back to courses</Button>
             : <Button active onPress={() => beginLesson(flow.course, flow.idx + 1)}>Next lesson ›</Button>}
@@ -4953,6 +5010,17 @@ export default function App() {
                   {st.features.map(f => <Text key={f.name} style={styles.body}>{FT[f.name] || f.name}: {f.people} {f.people === 1 ? 'person' : 'people'} <Text style={styles.tiny}>({f.total} times)</Text></Text>)}
                   {st.referrals && <Text style={styles.body}>Invite links opened: {st.referrals.opened} · friends who finished a lesson: {st.referrals.finished}</Text>}
                   <Button small onPress={loadStats}>Refresh</Button>
+                  <Text style={styles.cardTitle}>Leave my own accounts out</Text>
+                  <Text style={styles.tiny}>{st.left_out ? `${st.left_out} of your accounts are left out of these numbers.` : 'Your own accounts are counted in these numbers.'}</Text>
+                  <View style={styles.rowWrap}>
+                    <Button small onPress={() => leaveOut('names')}>Leave out Tester and Aadam</Button>
+                    <Button small onPress={() => leaveOut('device')}>Leave out this device</Button>
+                    {st.left_out > 0 && <Button small onPress={() => leaveOut('clear')}>Count everyone again</Button>}
+                  </View>
+                  <Text style={styles.cardTitle}>Invites</Text>
+                  <View style={styles.rowWrap}>
+                    <Button small onPress={checkInvites}>Check invites</Button>
+                  </View>
                   <Text style={styles.cardTitle}>Reminders</Text>
                   <View style={styles.rowWrap}>
                     <Button small onPress={() => checkReminders(false)}>Check reminders</Button>
