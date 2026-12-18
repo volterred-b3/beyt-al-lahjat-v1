@@ -2592,11 +2592,9 @@ const BattleHow = ({ onClose }) => {
 
 
 /* ───────────── Quiz battle game screen: full-screen, coloured, with a countdown, timer, sounds and rewards ───────────── */
-const GAME_BG = ['#5b2be0', '#0a6ed1', '#0f9d8a', '#e8590c', '#c2255c'];
-const TILE_COLORS = ['#e21b3c', '#1368ce', '#d89e00', '#26890c'];
-const TILE_SHAPES = ['▲', '◆', '●', '■'];
+const TILE_LETTERS = ['A', 'B', 'C', 'D'];
 const QUESTION_SECS = 15;
-const CONFETTI_COLORS = ['#ffe600', '#ff4d6d', '#4dabf7', '#51cf66', '#ff922b', '#cc5de8'];
+const CONFETTI_COLORS = ['#FFE500', '#FFFFFF', '#FFF3A0', '#FFB800', '#A5A5A5'];
 
 // A burst of falling confetti that covers the screen
 const Confetti = ({ count = 34 }) => {
@@ -2650,12 +2648,17 @@ const AnswerTile = ({ idx, text, status, onPress, disabled }) => {
     if (status === 'right') Animated.sequence([Animated.timing(sc, { toValue: 1.06, duration: 140, useNativeDriver: false }), Animated.spring(sc, { toValue: 1, friction: 4, useNativeDriver: false })]).start();
     if (status === 'wrong') Animated.sequence([-10, 10, -8, 8, 0].map(x => Animated.timing(sh, { toValue: x, duration: 60, useNativeDriver: false }))).start();
   }, [status]);
-  const bg = status === 'right' ? '#2fbf4a' : status === 'wrong' ? '#d92d3a' : TILE_COLORS[idx % 4];
+  const border = status === 'right' ? '#00FF66' : status === 'wrong' ? '#FF3030' : status === 'picked' ? Y : '#555555';
+  const bg = status === 'right' ? '#08752D' : status === 'wrong' ? '#8A1717' : status === 'picked' ? '#2a2410' : '#242424';
+  const badge = status === 'right' ? '✓' : status === 'wrong' ? '✕' : TILE_LETTERS[idx % 4];
+  const badgeBg = status === 'right' ? '#00FF66' : status === 'wrong' ? '#FF3030' : Y;
   return (
-    <Animated.View style={{ opacity: status === 'dim' ? 0.3 : enter, transform: [{ scale: Animated.multiply(sc, enter.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] })) }, { translateX: sh }, { translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [24, 0] }) }] }}>
-      <TouchableOpacity activeOpacity={0.85} disabled={disabled} onPress={onPress} style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: bg, borderRadius: 16, paddingVertical: 16, paddingHorizontal: 16, marginBottom: 12, borderBottomWidth: 5, borderBottomColor: 'rgba(0,0,0,0.28)' }}>
-        <Text style={{ fontSize: 22, color: '#fff', width: 34, fontWeight: '900' }}>{status === 'right' ? '✓' : status === 'wrong' ? '✕' : TILE_SHAPES[idx % 4]}</Text>
-        <Text style={[{ flex: 1, color: '#fff', fontSize: 18, fontWeight: '800' }, AR_RE.test(text) && { textAlign: 'right', writingDirection: 'rtl', fontSize: 22 }]}>{text}</Text>
+    <Animated.View style={{ opacity: status === 'dim' ? 0.35 : enter, transform: [{ scale: Animated.multiply(sc, enter.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] })) }, { translateX: sh }, { translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [24, 0] }) }] }}>
+      <TouchableOpacity activeOpacity={0.85} disabled={disabled} onPress={onPress} style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: bg, borderColor: border, borderWidth: status === 'idle' ? 1 : 2, borderRadius: 14, paddingVertical: 14, paddingHorizontal: 14, marginBottom: 12 }}>
+        <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: badgeBg, alignItems: 'center', justifyContent: 'center', marginRight: 12 }}>
+          <Text style={{ fontSize: 16, color: BG, fontWeight: '900' }}>{badge}</Text>
+        </View>
+        <Text style={[{ flex: 1, color: '#fff', fontSize: 17, fontWeight: '800' }, AR_RE.test(text) && { textAlign: 'right', writingDirection: 'rtl', fontSize: 22 }]}>{text}</Text>
       </TouchableOpacity>
     </Animated.View>
   );
@@ -2753,15 +2756,15 @@ const BattleGame = ({ kind, active, flag, youName, info, check, say, sfxOff, onT
   const finishNow = () => { if (sending) return; setSending(true); onDone(answers.current); };
   useEffect(() => { if (phase === 'finish') later(finishNow, 4200 + score * 100); }, [phase]);
 
-  const bg = phase === 'q' || phase === 'reveal' || phase === 'title' ? GAME_BG[i % GAME_BG.length] : phase === 'finish' ? '#1a1033' : '#2b0f6b';
+  const bg = BG;
   const q = qs[i];
   const isLast = i === last;
-  const timeColor = secs > 8 ? '#51cf66' : secs > 4 ? '#ffd43b' : '#ff6b6b';
+  const timeColor = secs > 4 ? Y : BAD;
   const top = (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
       <TouchableOpacity onPress={onExit} style={{ padding: 8 }}><Text style={{ color: '#fff', fontSize: 20, fontWeight: '900' }}>✕</Text></TouchableOpacity>
       <View style={{ flexDirection: 'row' }}>
-        {qs.map((_, k) => <View key={k} style={{ width: k === i && phase !== 'finish' ? 22 : 10, height: 10, borderRadius: 5, marginHorizontal: 3, backgroundColor: k < i || phase === 'finish' ? '#fff' : k === i ? Y : 'rgba(255,255,255,0.3)' }} />)}
+        {qs.map((_, k) => <View key={k} style={{ width: k === i && phase !== 'finish' ? 22 : 10, height: 10, borderRadius: 5, marginHorizontal: 3, backgroundColor: k < i || phase === 'finish' ? Y : k === i ? '#fff' : '#3a3a3a' }} />)}
       </View>
       <TouchableOpacity onPress={onToggleSfx} style={{ padding: 8 }}><Text style={{ fontSize: 20 }}>{sfxOff ? '🔇' : '🔊'}</Text></TouchableOpacity>
     </View>
@@ -2777,7 +2780,7 @@ const BattleGame = ({ kind, active, flag, youName, info, check, say, sfxOff, onT
         <Text style={[big, { fontSize: 16, color: Y, marginTop: 4 }]}>{info.host ? `${info.host}’s battle` : ''}{info.max ? ` · up to ${info.max} players` : ''}</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', marginTop: 22 }}>
           {(info.players || [youName]).map((n, k) => (
-            <OnbPop key={k} delay={300 + k * 180} style={{ backgroundColor: 'rgba(255,255,255,0.16)', borderRadius: 20, paddingVertical: 8, paddingHorizontal: 14, margin: 4 }}>
+            <OnbPop key={k} delay={300 + k * 180} style={{ backgroundColor: CARD, borderWidth: 1, borderColor: '#3a3a3a', borderRadius: 20, paddingVertical: 8, paddingHorizontal: 14, margin: 4 }}>
               <Text style={{ color: '#fff', fontWeight: '800' }}>{n === youName && k === (info.players || []).indexOf(youName) ? `${n} (you)` : n}</Text>
             </OnbPop>
           ))}
@@ -2800,15 +2803,15 @@ const BattleGame = ({ kind, active, flag, youName, info, check, say, sfxOff, onT
     body = (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
         <Text style={[big, { fontSize: 20, letterSpacing: 3, color: Y }]}>GET READY</Text>
-        <Animated.Text style={[big, { fontSize: count > 0 ? 170 : 110, transform: [{ scale: pop }] }]}>{count > 0 ? count : 'GO!'}</Animated.Text>
+        <Animated.Text style={[big, { fontSize: count > 0 ? 170 : 110, color: count > 0 ? '#fff' : Y, transform: [{ scale: pop }] }]}>{count > 0 ? count : 'GO!'}</Animated.Text>
       </View>
     );
   } else if (phase === 'title') {
     body = (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
         <Animated.View style={{ alignItems: 'center', transform: [{ scale: pop }] }}>
-          <Text style={[big, { fontSize: 22, letterSpacing: 3, opacity: 0.85 }]}>{isLast ? 'FINAL QUESTION' : 'QUESTION'}</Text>
-          <Text style={[big, { fontSize: 120 }]}>{isLast ? '⚡' : i + 1}</Text>
+          <Text style={[big, { fontSize: 20, letterSpacing: 3, color: Y }]}>{isLast ? 'FINAL QUESTION' : 'QUESTION'}</Text>
+          <Text style={[big, { fontSize: 130 }]}>{isLast ? '⚡' : i + 1}</Text>
           <Text style={[big, { fontSize: 16, opacity: 0.85 }]}>of {qs.length}</Text>
         </Animated.View>
       </View>
@@ -2826,21 +2829,21 @@ const BattleGame = ({ kind, active, flag, youName, info, check, say, sfxOff, onT
     body = (
       <View style={{ flex: 1 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}>
-          <View style={{ flex: 1, height: 12, backgroundColor: 'rgba(255,255,255,0.25)', borderRadius: 6, overflow: 'hidden' }}>
+          <View style={{ flex: 1, height: 12, backgroundColor: '#2a2a2a', borderRadius: 6, overflow: 'hidden' }}>
             <View style={{ width: `${(revealed ? 0 : secs / QUESTION_SECS) * 100}%`, height: 12, backgroundColor: timeColor, borderRadius: 6 }} />
           </View>
-          <Text style={{ color: '#fff', fontWeight: '900', width: 40, textAlign: 'right' }}>{revealed ? '' : Math.ceil(secs)}</Text>
+          <Text style={{ color: secs > 4 ? '#fff' : BAD, fontWeight: '900', width: 40, textAlign: 'right' }}>{revealed ? '' : Math.ceil(secs)}</Text>
         </View>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 10 }}>
           <Text style={{ color: '#fff', fontWeight: '900' }}>✓ {score}</Text>
           {combo >= 2 && <Text style={{ color: Y, fontWeight: '900' }}>🔥 x{combo}</Text>}
         </View>
-        <View style={{ backgroundColor: 'rgba(0,0,0,0.28)', borderRadius: 18, padding: 18, marginBottom: 14, minHeight: 120, justifyContent: 'center' }}>
+        <View style={{ backgroundColor: CARD, borderWidth: 1, borderColor: '#292929', borderRadius: 14, padding: 18, marginBottom: 14, minHeight: 120, justifyContent: 'center' }}>
           <Text style={[big, { fontSize: 20 }]}>{q.q}</Text>
           {!!q.ctx && <Text style={[big, { fontSize: 14, opacity: 0.8, marginTop: 6 }]}>“{q.ctx}”</Text>}
           {!!q.ar && <Text style={[big, { fontSize: isAr ? 38 : 26, marginTop: 8 }]}>{q.ar}</Text>}
           {!!q.tr && <Text style={[big, { fontSize: 15, opacity: 0.85, fontWeight: '700' }]}>{q.tr}</Text>}
-          {!!q.ar && <TouchableOpacity onPress={() => say(q.ar, active.course)} style={{ alignSelf: 'center', marginTop: 8, backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: 18, paddingVertical: 6, paddingHorizontal: 14 }}><Text style={{ color: '#fff', fontWeight: '800' }}>🔊 Listen</Text></TouchableOpacity>}
+          {!!q.ar && <TouchableOpacity onPress={() => say(q.ar, active.course)} style={{ alignSelf: 'center', marginTop: 8, backgroundColor: '#2a2a2a', borderRadius: 18, paddingVertical: 6, paddingHorizontal: 14 }}><Text style={{ color: '#fff', fontWeight: '800' }}>🔊 Listen</Text></TouchableOpacity>}
         </View>
         <View>
           {revealed && res && res.correct && <FloatUp key={`up${i}`} color={Y}>{combo >= 2 ? praise(combo) : '+1 ✨'}</FloatUp>}
@@ -2855,7 +2858,7 @@ const BattleGame = ({ kind, active, flag, youName, info, check, say, sfxOff, onT
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
         <Bounce><Text style={{ fontSize: 80 }}>{score >= 4 ? '🏆' : score >= 2 ? '🎉' : '💪'}</Text></Bounce>
         <Text style={[big, { fontSize: 22, letterSpacing: 3, color: Y, marginTop: 8 }]}>LOCKED IN!</Text>
-        <Text style={[big, { fontSize: 110 }]}>{shown}<Text style={{ fontSize: 40, opacity: 0.7 }}>/{qs.length}</Text></Text>
+        <Text style={[big, { fontSize: 110, color: Y }]}>{shown}<Text style={{ fontSize: 40, color: '#fff', opacity: 0.7 }}>/{qs.length}</Text></Text>
         <Text style={[big, { fontSize: 16, opacity: 0.85, marginTop: 4 }]}>{score >= qs.length ? 'Perfect round! 🌟' : score >= 3 ? 'Great answering!' : 'Every battle makes you sharper.'}</Text>
         <View style={{ height: 24 }} />
         {sending ? <Text style={[big, { fontSize: 14, opacity: 0.8 }]}>Sending your answers…</Text> : <Button active onPress={finishNow}>See the results →</Button>}
