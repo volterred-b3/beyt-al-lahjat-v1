@@ -419,7 +419,7 @@ const AR_EXACT = {
   "Someone": "شخص ما",
   "No feedback until the end. Your time counts if scores tie.": "لا تظهر النتيجة حتى النهاية. يُحتسب وقتك إذا تعادلت النتائج.",
   "✅ Your answers are in": "✅ تم تسجيل إجاباتك",
-  "🏆 You won!": "🏆 لقد فزت!",
+  "🏆 You won!": "🏆 فزت!",
   "🤝 A draw": "🤝 تعادل",
   "💪 So close!": "💪 اقتربت جدًا!",
   "Tied on score, so the faster player wins.": "تعادلتما في النتيجة، لذا يفوز الأسرع.",
@@ -618,6 +618,43 @@ const AR_EXACT = {
   "British": "البريطانية",
   "Messages": "الرسائل",
   "Chat": "الدردشة",
+  "The community is waiting for you 💬": "المجتمع بانتظارك 💬",
+  "⚔ How quiz battles work": "⚔️ كيف تعمل معارك الاختبارات",
+  "Pick an opponent, or start a group of 3 to 10": "اختر خصمًا، أو ابدأ مجموعة من 3 إلى 10",
+  "Everyone gets the same 5 questions": "يحصل الجميع على الأسئلة الخمسة نفسها",
+  "You have 24 hours. No answers shown until the end": "لديك 24 ساعة. لا تظهر الإجابات حتى النهاية",
+  "Highest score wins. A tie? The faster player wins": "الأعلى نتيجة يفوز. تعادل؟ يفوز الأسرع",
+  "+5 XP for playing, +10 for a 1 v 1 win, +15 for winning a group": "+5 نقاط خبرة للمشاركة، +10 للفوز في مواجهة فردية، +15 للفوز في مجموعة",
+  "EXAMPLE LEADERBOARD": "مثال على لوحة الصدارة",
+  "Let’s play": "هيا نلعب",
+  "⚔ 1 v 1": "⚔️ فردي",
+  "🏆 Group": "🏆 مجموعة",
+  "❓ How it works": "❓ كيف تعمل",
+  "GROUP BATTLES": "معارك المجموعات",
+  "🏆 Start a group battle": "🏆 ابدأ معركة جماعية",
+  "Open to join": "متاحة للانضمام",
+  "Your battles": "معاركك",
+  "Join and play ▶": "انضم والعب ▶",
+  "Leaderboard": "لوحة الصدارة",
+  "LEADERBOARD": "لوحة الصدارة",
+  "Open seat": "مقعد شاغر",
+  "Scores appear once you have played.": "تظهر النتائج بعد أن تلعب.",
+  "End the battle now": "أنهِ المعركة الآن",
+  "‹ Back to battles": "‹ العودة إلى المعارك",
+  "HOW MANY PLAYERS?": "كم عدد اللاعبين؟",
+  "TELL SOME MEMBERS (OPTIONAL)": "أخبر بعض الأعضاء (اختياري)",
+  "PICK A DIALECT TO START": "اختر لهجة لتبدأ",
+  "💬 COMMUNITY · LIVE": "💬 المجتمع · مباشر",
+  "🏆 Quiz battles": "🏆 معارك الاختبارات",
+  "💬 Say hello": "💬 قل مرحبًا",
+  "🗣 More expressions": "🗣 تعبيرات إضافية",
+  "Words and expressions people use around this topic. Tap one to hear it.": "كلمات وتعبيرات يستخدمها الناس حول هذا الموضوع. اضغط على واحدة لتسمعها.",
+  "No battles to join right now. Start one and let others come to you!": "لا توجد معارك للانضمام الآن. ابدأ واحدة ودع الآخرين ينضمون إليك!",
+  "💪 Well played": "💪 لعبٌ جميل",
+  "Everyone gets the same 5 questions. You play first, then others have 24 hours to join and play.": "يحصل الجميع على الأسئلة الخمسة نفسها. تلعب أنت أولًا، ثم أمام الآخرين 24 ساعة للانضمام واللعب.",
+  "They get a notification. The battle is also listed for every member to join.": "سيصلهم إشعار. وتظهر المعركة أيضًا لكل الأعضاء للانضمام.",
+  "Play to see where everyone stands.": "العب لترى أين يقف الجميع.",
+  "3 to 10 people, the same 5 questions, one winner.": "من 3 إلى 10 أشخاص، الأسئلة الخمسة نفسها، وفائز واحد.",
   "💬 Community": "💬 المجتمع",
   "NATIVE SPEAKER": "متحدّث أصلي",
   "⚔ Quiz battles": "⚔️ معارك الاختبارات",
@@ -1281,6 +1318,26 @@ const wordBankFor = name => (WORD_BANK[name] || []).map(g => ({
   words: g.words.map((w, i) => ({ id: `${g.id}-${i}`, ar: w[0], tr: w[1], en: w[2], long: w[0].length > 22 || w[2].length > 38 }))
 }));
 
+
+// Which of the Egyptian word-bank expressions belong to which lesson (by lesson number, 0 = first).
+// Meta words (Expression, Pronoun…) stay in the word bank only.
+const EG_LESSON_WORDS = [
+  ['هي سألتك', 'باحكيلك', 'عموماً', 'وضع'],                                                                     // First conversations
+  ['أنا مسؤول', 'مسؤولية', 'زهقان', 'بشجّع', 'لأ بس متخنقة مع عيلتي كلها'],                                      // Introducing yourself
+  ['سافرت', 'السنة فاتت', 'قبل كده', 'أبداً', 'خالص'],                                                          // Where are you from?
+  ['شبعان', 'مليان', 'خلاص', 'بالفعل'],                                                                           // Ordering something
+  ['طريقة تانية', 'قصدك', 'قصدي', 'قصدها'],                                                                      // Finding your way
+  ['محل', 'محلات', 'بتبيع', 'بخيل'],                                                                              // Shopping and prices
+  ['رفستني', 'بين الحياة والموت', 'مش عارفة آخد قرار بسبب إني متوترة وبفكر في حاجات كتير', 'لازم إنت تقوله بنفسك', 'إنتي سمعتي الأغنية اللي حكيتلك عنها؟'], // Everyday conversation
+  ['حفلة', 'أولويات', 'أسف جداً يا أخي، بظن إني هتأخر كتير، ممكن نتكلم في وقت تاني؟', 'هاجي أجيب أختي من المدرسة']   // Making plans
+];
+const lessonWordsFor = (name, idx) => {
+  if (name !== 'Egyptian Arabic') return [];
+  const want = EG_LESSON_WORDS[idx] || [];
+  const all = wordBankFor(name).flatMap(g => g.words);
+  return want.map(ar => all.find(w => w.ar === ar)).filter(Boolean);
+};
+
 const LESSONS_PER_COURSE = 8;
 
 const DIALECT_NAMES = ALL_COURSES.map(c => c.name); // used by Community (shared by everyone)
@@ -1658,28 +1715,55 @@ const speakText = async (text, dialect, slow, queue, info) => {
     return 'error';
   }
 };
-// 5 questions for a quiz battle: lesson questions, plus word-bank words where the dialect has a word bank
-const buildChallengeQs = name => {
+// 5 questions for a quiz battle. Every battle draws from a big pool (lesson questions + word-bank words, both directions)
+// and avoids the questions this person was asked recently, so no two battles feel the same.
+const qKey = q => `${q.q}|${q.ar}|${q.options[q.answer]}`;
+const buildChallengeQs = (name, recent = []) => {
+  const seen = new Set(recent);
   const toQ = (q) => {
-    const options = q.options.slice(0, 4);
+    const options = shuffle(q.options.slice(0, 4));
     if (!options.includes(q.correct)) options[options.length - 1] = q.correct;
-    return { q: q.prompt, ar: q.arabic || '', tr: q.transliteration || '', ctx: q.context || '', options, answer: options.indexOf(q.correct) };
+    const out = { q: q.prompt, ar: q.arabic || '', tr: q.transliteration || '', ctx: q.context || '', options, answer: options.indexOf(q.correct) };
+    out.lesson = q.lesson;
+    return out;
   };
-  const exam = shuffle(buildExam(name));
-  const used = new Set();
-  const lessonQs = [];
-  exam.forEach(q => { if (q.lesson !== undefined && used.has(q.lesson)) return; if (q.lesson !== undefined) used.add(q.lesson); lessonQs.push(toQ(q)); });
+  const lessonPool = shuffle(buildExam(name)).map(toQ);
+  // word-bank questions: Arabic → meaning, and meaning → Arabic
   const words = shuffle(wordBankFor(name).flatMap(g => g.words).filter(w => !w.long));
-  const wordQs = [];
   const ens = [...new Set(words.map(w => w.en))];
+  const ars = [...new Set(words.map(w => w.ar))];
+  const wordPool = [];
   words.forEach(w => {
-    if (wordQs.length >= 2) return;
-    const others = shuffle(ens.filter(e => e !== w.en)).slice(0, 3);
-    if (others.length < 3) return;
-    const options = shuffle([w.en, ...others]);
-    wordQs.push({ q: 'What does this word mean?', ar: w.ar, tr: w.tr, ctx: '', options, answer: options.indexOf(w.en) });
+    const othersEn = shuffle(ens.filter(e => e !== w.en)).slice(0, 3);
+    if (othersEn.length === 3) {
+      const options = shuffle([w.en, ...othersEn]);
+      wordPool.push({ q: 'What does this word mean?', ar: w.ar, tr: w.tr, ctx: '', options, answer: options.indexOf(w.en), word: true });
+    }
+    const othersAr = shuffle(ars.filter(e => e !== w.ar)).slice(0, 3);
+    if (othersAr.length === 3) {
+      const options = shuffle([w.ar, ...othersAr]);
+      wordPool.push({ q: `How do you say “${w.en}”?`, ar: '', tr: '', ctx: '', options, answer: options.indexOf(w.ar), word: true });
+    }
   });
-  return shuffle([...lessonQs.slice(0, 5 - wordQs.length), ...wordQs]).slice(0, 5);
+  const pick = (relaxed) => {
+    const chosen = [], lessons = new Set();
+    let wordsUsed = 0;
+    const maxWords = wordPool.length ? 2 : 0;
+    // interleave: try word questions and lesson questions in a shuffled order
+    const pool = shuffle([...lessonPool, ...shuffle(wordPool)]);
+    for (const q of pool) {
+      if (chosen.length >= 5) break;
+      if (!relaxed && seen.has(qKey(q))) continue;
+      if (q.word) { if (wordsUsed >= maxWords) continue; wordsUsed++; }
+      else { if (lessons.has(q.lesson)) continue; lessons.add(q.lesson); }
+      chosen.push(q);
+    }
+    return chosen;
+  };
+  let chosen = pick(false);
+  if (chosen.length < 5) chosen = pick(true);
+  const keys = chosen.map(qKey);
+  return { questions: chosen.map(({ lesson, word, ...q }) => q), keys };
 };
 const timeLeft = secs => { const h = Math.max(0, Math.floor(secs / 3600)); return h >= 1 ? `${h}h left` : `${Math.max(1, Math.floor(secs / 60))}m left`; };
 const POST_TAGS = ['Discussion', 'Question', 'Expression', 'Culture'];
@@ -1874,6 +1958,8 @@ const buildLessonFlow = (name, idx) => {
   };
   addPair(l.phrase, l.meaning);
   addPair(l.reply, l.replyMeaning);
+  const lw = lessonWordsFor(name, idx);
+  lw.filter(w => !w.long).slice(0, 2).forEach(w => addPair(w.ar, w.en));
   [...ls.slice(0, idx).reverse(), ...ls.slice(idx + 1)].forEach(o => addPair(o.phrase, o.meaning));
 
   // 1. Learn the phrase, then hear it and pick what it means
@@ -1896,6 +1982,9 @@ const buildLessonFlow = (name, idx) => {
     steps.push({ type: 'build', meaning: c.meaning, target: c.target, words: c.words, tiles });
   }
 
+  // 2b. Egyptian lessons: the expressions people use around this topic
+  if (lw.length) steps.push({ type: 'words', words: lw });
+
   // 3. Match everything together, then the lesson's own question
   if (pairs.length >= 2) steps.push({ type: 'match', pairs });
   steps.push({ type: 'check', question: l.question, options: l.options, correct: l.answer });
@@ -1906,13 +1995,15 @@ const buildLessonFlow = (name, idx) => {
 const stepXp = (total, n, i) => Math.floor(total * (i + 1) / n) - Math.floor(total * i / n);
 // Only the games pay XP; learning cards are free. Returns the XP for step i (0 for a learning card).
 const gameXp = (steps, i, isNew) => {
-  if (steps[i].type === 'teach') return 0;
-  const games = steps.filter(x => x.type !== 'teach').length;
-  const k = steps.slice(0, i).filter(x => x.type !== 'teach').length;
+  const free = x => x.type === 'teach' || x.type === 'words';
+  if (free(steps[i])) return 0;
+  const games = steps.filter(x => !free(x)).length;
+  const k = steps.slice(0, i).filter(x => !free(x)).length;
   return stepXp(isNew ? 10 : 3, games, k);
 };
 const STEP_INFO = {
   teach: ['📖', 'Learn it'],
+  words: ['🗣', 'More expressions'],
   match: ['🧩', 'Match the pairs'],
   listen: ['🎧', 'Listen and choose'],
   build: ['🧱', 'Build the sentence'],
@@ -1945,6 +2036,25 @@ const TeachStep = ({ step, lesson, course, autoVoice, onSay, onDone }) => {
     </View>
   );
 };
+
+
+// Extra expressions that belong to this lesson's topic: tap any row to hear it
+const WordsStep = ({ step, onSay, onDone }) => (
+  <View>
+    <Text style={styles.muted}>Words and expressions people use around this topic. Tap one to hear it.</Text>
+    {step.words.map(w => (
+      <TouchableOpacity key={w.id} activeOpacity={0.8} onPress={() => onSay(w.ar, false, true)} style={styles.wordRow}>
+        <View style={{ flex: 1 }}>
+          <Text style={[styles.arabicSmall, { textAlign: 'left' }]}>{w.ar}</Text>
+          <Text style={styles.translit}>{w.tr}</Text>
+          <Text style={styles.tiny}>{w.en}</Text>
+        </View>
+        <Text style={{ fontSize: 20, marginLeft: 10 }}>🔊</Text>
+      </TouchableOpacity>
+    ))}
+    <Button active onPress={onDone}>Got it ›</Button>
+  </View>
+);
 
 const MatchStep = ({ step, onSay, onDone }) => {
   const [left] = useState(() => shuffle(step.pairs));
@@ -2361,6 +2471,61 @@ const TabIntro = ({ kind, phrase, meaning, onClose }) => {
   );
 };
 
+
+// A bar that grows to its width after a delay (used in the battles explainer)
+const OnbBar = ({ pct, delay, color, label, value }) => {
+  const v = useRef(new Animated.Value(reduceMotion() ? 1 : 0)).current;
+  useEffect(() => {
+    if (reduceMotion()) return undefined;
+    const a = Animated.sequence([Animated.delay(delay), Animated.timing(v, { toValue: 1, duration: 700, useNativeDriver: false })]);
+    a.start();
+    return () => a.stop();
+  }, []);
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 6 }}>
+      <Text style={{ width: 52, color: WHITE, fontWeight: '800', fontSize: 13 }}>{label}</Text>
+      <View style={{ flex: 1, height: 16, backgroundColor: '#222', borderRadius: 8, overflow: 'hidden' }}>
+        <Animated.View style={{ height: 16, borderRadius: 8, backgroundColor: color, width: v.interpolate({ inputRange: [0, 1], outputRange: ['0%', `${pct}%`] }) }} />
+      </View>
+      <Text style={{ width: 24, textAlign: 'right', color: WHITE, fontWeight: '800', fontSize: 13 }}>{value}</Text>
+    </View>
+  );
+};
+// "How quiz battles work": five short steps pop in, then a mini leaderboard fills up
+const BattleHow = ({ onClose }) => {
+  const sheet = useRef(new Animated.Value(reduceMotion() ? 1 : 0)).current;
+  useEffect(() => { Animated.spring(sheet, { toValue: 1, friction: 8, tension: 70, useNativeDriver: false }).start(); }, []);
+  const steps = [
+    ['⚔️', 'Pick an opponent, or start a group of 3 to 10'],
+    ['📝', 'Everyone gets the same 5 questions'],
+    ['⏱', 'You have 24 hours. No answers shown until the end'],
+    ['🏆', 'Highest score wins. A tie? The faster player wins'],
+    ['✨', '+5 XP for playing, +10 for a 1 v 1 win, +15 for winning a group']
+  ];
+  return (
+    <TouchableOpacity activeOpacity={1} onPress={onClose} style={styles.tabIntroBack}>
+      <Animated.View style={[styles.tabIntroSheet, { maxHeight: '92%', opacity: sheet, transform: [{ translateY: sheet.interpolate({ inputRange: [0, 1], outputRange: [60, 0] }) }] }]}>
+        <TouchableOpacity activeOpacity={1}>
+          <Text style={styles.onbTitle}>⚔️ How quiz battles work</Text>
+          {steps.map(([e, t], k) => (
+            <OnbPop key={t} delay={200 + k * 420} style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 10 }}>
+              <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: Y, alignItems: 'center', justifyContent: 'center', marginRight: 12 }}><Text style={{ fontSize: 16 }}>{e}</Text></View>
+              <Text style={[styles.body, { flex: 1, marginBottom: 0 }]}>{t}</Text>
+            </OnbPop>
+          ))}
+          <View style={{ marginTop: 6, marginBottom: 12 }}>
+            <Text style={[styles.tiny, { marginBottom: 6 }]}>EXAMPLE LEADERBOARD</Text>
+            <OnbBar label="🥇 You" pct={100} value="5" color={Y} delay={2400} />
+            <OnbBar label="🥈 Sara" pct={80} value="4" color="#8a8a8a" delay={2700} />
+            <OnbBar label="🥉 Omar" pct={60} value="3" color="#6b4a2b" delay={3000} />
+          </View>
+          <Button active onPress={onClose}>Let’s play</Button>
+        </TouchableOpacity>
+      </Animated.View>
+    </TouchableOpacity>
+  );
+};
+
 /* ───────────── Intro screen ───────────── */
 const Splash = () => {
   const fade = useRef(new Animated.Value(0)).current;
@@ -2503,6 +2668,11 @@ export default function App() {
   const [wordsDone, setWordsDone] = useState({}); // word sets practised before
   const [chal, setChal] = useState({ list: [], loaded: false, view: 'list', target: null, active: null, result: null, busy: false });
   const [duelWins, setDuelWins] = useState(0);
+  const [qHist, setQHist] = useState([]);   // keys of the battle questions this person was asked recently (so battles stay fresh)
+  const rememberQs = keys => setQHist(h => [...h, ...keys].slice(-80));
+  // group battles: mode switch, lobby lists, the battle being played, leaderboard
+  const [grp, setGrp] = useState({ mode: 'solo', view: 'list', mine: [], open: [], loaded: false, busy: false, maxPlayers: 8, invite: [], active: null, detail: null, wins: 0 });
+  const [howOpen, setHowOpen] = useState(false);
   const [refInfo, setRefInfo] = useState({ credited: 0, pending: 0, cap: REF_CAP });
   const [refClaimed, setRefClaimed] = useState(0);   // friends whose XP you have already received
   const [welcomeDone, setWelcomeDone] = useState(false);
@@ -2858,6 +3028,7 @@ export default function App() {
       if (saved.notif) setNotif(n => ({ ...n, ...saved.notif }));
       if (saved.wordsDone) setWordsDone(saved.wordsDone);
       if (saved.duelWins) setDuelWins(saved.duelWins);
+      if (Array.isArray(saved.qHist)) setQHist(saved.qHist);
       if (saved.refClaimed) { setRefClaimed(saved.refClaimed); refClaimedRef.current = saved.refClaimed; }
       if (saved.welcomeDone) { setWelcomeDone(true); welcomeRef.current = true; }
       if (saved.shareBonus) setShareBonus(true);
@@ -2876,9 +3047,9 @@ export default function App() {
   useEffect(() => {
     if (!hydrated) return;
     AsyncStorage.setItem(STORE_KEY, JSON.stringify({
-      userKey: keyRef.current, trk: trkRef.current, completed, bestScores, profileName, bio, profileDialect, dmSeen, autoVoice, habit, onboarded, mode, levels, blockNames, survey, myStyle, seenLevel, speedBest, hints, notif, wordsDone, duelWins, refClaimed, welcomeDone, shareBonus
+      userKey: keyRef.current, trk: trkRef.current, completed, bestScores, profileName, bio, profileDialect, dmSeen, autoVoice, habit, onboarded, mode, levels, blockNames, survey, myStyle, seenLevel, speedBest, hints, qHist, notif, wordsDone, duelWins, refClaimed, welcomeDone, shareBonus
     })).catch(() => {});
-  }, [hydrated, completed, bestScores, profileName, bio, profileDialect, dmSeen, autoVoice, habit, onboarded, mode, levels, blockNames, survey, myStyle, seenLevel, speedBest, hints, notif, wordsDone, duelWins, refClaimed, welcomeDone, shareBonus]);
+  }, [hydrated, completed, bestScores, profileName, bio, profileDialect, dmSeen, autoVoice, habit, onboarded, mode, levels, blockNames, survey, myStyle, seenLevel, speedBest, hints, qHist, notif, wordsDone, duelWins, refClaimed, welcomeDone, shareBonus]);
 
   /* ── Level-up: tell people what they just unlocked (only when no other pop-up is open) ── */
   useEffect(() => {
@@ -3819,7 +3990,7 @@ export default function App() {
         <View style={styles.onbFull}>
           <OnbSetup key="setup" onBack={back} onStart={finish}
             buttonText={onbLevel === 'some' ? 'Take the quick check →' : 'Start Lesson 1 →'}
-            items={[`Dialect: ${onbDialect}`, `Starting level: ${lvl}`, `Daily goal: ${onbGoal} XP`, onbLevel === 'some' ? 'Your level check is ready' : 'Lesson 1 is ready']} />
+            items={[`Dialect: ${onbDialect}`, `Starting level: ${lvl}`, `Daily goal: ${onbGoal} XP`, onbLevel === 'some' ? 'Your level check is ready' : 'Lesson 1 is ready', 'The community is waiting for you 💬']} />
         </View>
       );
     }
@@ -3954,6 +4125,28 @@ export default function App() {
             </>
           )}
         </Card>
+
+        {onboarded && (
+          <OnbIn key="home-community">
+            <Card style={styles.todayCard}>
+              <Text style={styles.eyebrow}>💬 COMMUNITY · LIVE</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                {grp.open.length > 0 ? <Bounce><Text style={{ fontSize: 26, marginRight: 10 }}>🏆</Text></Bounce> : <Text style={{ fontSize: 26, marginRight: 10 }}>👥</Text>}
+                <Text style={[styles.body, { flex: 1, marginBottom: 0 }]}>
+                  {grp.open.length > 0
+                    ? `${grp.open.length} group quiz battle${grp.open.length === 1 ? ' is' : 's are'} open. Jump in and compete!`
+                    : feedPosts[0]
+                      ? `${feedPosts[0].user}: “${feedPosts[0].text.length > 70 ? feedPosts[0].text.slice(0, 70) + '…' : feedPosts[0].text}”`
+                      : 'Learners and native speakers share phrases and play quiz battles here.'}
+                </Text>
+              </View>
+              <View style={[styles.rowWrap, { marginTop: 10 }]}>
+                <Button small active onPress={openGroupBattles}>🏆 Quiz battles</Button>
+                <Button small onPress={() => goTab('Community')}>💬 Say hello</Button>
+              </View>
+            </Card>
+          </OnbIn>
+        )}
 
         {pendingChal > 0 && (
           <Card style={styles.todayCard}>
@@ -4228,6 +4421,7 @@ export default function App() {
           {st.type === 'teach' && (
             <TeachStep key={flow.step} step={st} lesson={l} course={c} autoVoice={autoVoice} onSay={(t, slow, quiet) => say(t, c.name, slow, quiet)} onDone={() => flowNext(0)} />
           )}
+          {st.type === 'words' && <WordsStep key={flow.step} step={st} onSay={(t, slow, quiet) => say(t, c.name, slow, quiet)} onDone={() => flowNext(0)} />}
           {st.type === 'match' && <MatchStep key={flow.step} step={st} onSay={(t, slow, quiet) => say(t, c.name, slow, quiet)} onDone={flowNext} />}
           {(st.type === 'listen' || st.type === 'check') && (
             <PickStep key={flow.step} step={st} kind={st.type} autoVoice={autoVoice} onSay={(t, slow, quiet) => say(t, c.name, slow, quiet)} onDone={flowNext} />
@@ -4573,10 +4767,17 @@ export default function App() {
   };
   const pendingChal = chal.list.filter(c => (c.status === 'open' && c.i_am_challenged && !c.my_done) || (c.status === 'done' && !c.seen)).length;
   const openChallenges = (target) => {
+    setGrp(g => ({ ...g, mode: 'solo' }));
     setChal(c => ({ ...c, view: target ? 'new' : 'list', target: target || null, active: null, result: null }));
     setCommunityView('Challenges');
     setTab('Community');
     loadChallenges();
+  };
+  const openGroupBattles = () => {
+    setGrp(g => ({ ...g, mode: 'group', view: 'list' }));
+    setChal(c => ({ ...c, view: 'list', target: null, active: null, result: null }));
+    setCommunityView('Challenges');
+    setTab('Community');
   };
   const startChallengePlay = async (id) => {
     if (!requireServer()) return;
@@ -4592,13 +4793,15 @@ export default function App() {
   };
   const sendChallenge = async (courseName) => {
     if (!requireServer() || !chal.target) return;
-    const questions = buildChallengeQs(courseName);
+    const built = buildChallengeQs(courseName, qHist);
+    const questions = built.questions;
     if (questions.length < 5) { showDialog('Not enough questions', 'This dialect doesn’t have enough questions for a battle yet.'); return; }
     setChal(c => ({ ...c, busy: true }));
     try {
       const r = await api('/api/challenges', { method: 'POST', body: { to: chal.target.id, toName: chal.target.name, name: profileName || 'Learner', course: courseName, questions } });
       setChal(c => ({ ...c, busy: false }));
       track('battle_sent');
+      rememberQs(built.keys);
       await startChallengePlay(r.id);
     } catch (e) {
       setChal(c => ({ ...c, busy: false }));
@@ -4647,36 +4850,264 @@ export default function App() {
     try { await api(`/api/challenges/${id}/decline`, { method: 'POST' }); } catch (e) { /* already closed */ }
     loadChallenges();
   };
+  /* ── Group quiz battles ── */
+  const loadGroups = async () => {
+    if (!API_URL) return;
+    try {
+      const r = await api('/api/groups');
+      setGrp(g => ({ ...g, mine: r.mine, open: r.open, wins: r.wins, loaded: true }));
+    } catch (e) { setGrp(g => ({ ...g, loaded: true })); }
+  };
+  const startGroupPlay = async (id) => {
+    if (!requireServer()) return;
+    setGrp(g => ({ ...g, busy: true }));
+    try {
+      const r = await api(`/api/groups/${id}/play`, { method: 'POST', body: { name: profileName || 'Learner' } });
+      setGrp(g => ({ ...g, busy: false, view: 'play', active: { id, course: r.course, questions: r.questions, i: 0, answers: [], picked: null, group: true } }));
+    } catch (e) {
+      setGrp(g => ({ ...g, busy: false }));
+      showDialog('Can’t join this one', e.message);
+      loadGroups();
+    }
+  };
+  const createGroupBattle = async (courseName) => {
+    if (!requireServer()) return;
+    const built = buildChallengeQs(courseName, qHist);
+    if (built.questions.length < 5) { showDialog('Not enough questions', 'This dialect doesn’t have enough questions for a battle yet.'); return; }
+    setGrp(g => ({ ...g, busy: true }));
+    try {
+      const r = await api('/api/groups', { method: 'POST', body: { name: profileName || 'Learner', course: courseName, questions: built.questions, maxPlayers: grp.maxPlayers, invite: grp.invite } });
+      rememberQs(built.keys);
+      track('group_started');
+      await startGroupPlay(r.id);
+    } catch (e) {
+      setGrp(g => ({ ...g, busy: false }));
+      showDialog('Couldn’t start the battle', e.message);
+    }
+  };
+  const groupPick = (idx) => {
+    const a = grp.active;
+    if (!a || a.picked !== null) return;
+    const answers = [...a.answers, idx];
+    setGrp(g => ({ ...g, active: { ...a, picked: idx, answers } }));
+    setTimeout(async () => {
+      if (a.i < a.questions.length - 1) { setGrp(g => (g.active && g.active.id === a.id ? { ...g, active: { ...g.active, i: g.active.i + 1, picked: null } } : g)); return; }
+      try {
+        const r = await api(`/api/groups/${a.id}/answer`, { method: 'POST', body: { answers } });
+        track('group_played');
+        const reward = award(5);
+        setGrp(g => ({ ...g, view: 'board', active: null, detail: { ...r.group, xp: reward.xp } }));
+        loadGroups();
+      } catch (e) {
+        setGrp(g => ({ ...g, view: 'list', active: null }));
+        showDialog('Couldn’t save your answers', e.message);
+        loadGroups();
+      }
+    }, 450);
+  };
+  const openGroup = async (id) => {
+    try {
+      const r = await api(`/api/groups/${id}`);
+      const gr = r.group;
+      let xp = 0;
+      if (gr.status === 'done' && gr.my_done && !gr.seen) {
+        xp = gr.i_won ? 15 : (gr.my_rank <= 3 && gr.played >= 3) ? 8 : 0;
+        if (xp) award(xp);
+        api(`/api/groups/${id}/seen`, { method: 'POST' }).catch(() => {});
+      }
+      setGrp(g => ({ ...g, view: 'board', detail: { ...gr, xp } }));
+      loadGroups();
+    } catch (e) { showDialog('Couldn’t open it', e.message); }
+  };
+  const endGroupBattle = (id) => {
+    showDialog('End this battle now?', 'Everyone who has played will see the final results. People who haven’t played yet can no longer join.', [
+      { text: 'Keep it open' },
+      { text: 'End it now', onPress: async () => {
+        try { await api(`/api/groups/${id}/end`, { method: 'POST' }); openGroup(id); }
+        catch (e) { showDialog('Can’t end it yet', e.message); }
+      } }
+    ]);
+  };
+  useEffect(() => { if (hydrated && API_URL && tab === 'Community' && communityView === 'Challenges' && grp.mode === 'group') loadGroups(); }, [hydrated, tab, communityView, grp.mode]);
+  useEffect(() => { if (hydrated && onboarded && tab === 'Community' && communityView === 'Challenges' && !hints.tourBattles && hints.tourCommunity) setHowOpen(true); }, [hydrated, onboarded, tab, communityView, hints.tourCommunity]);
+  useEffect(() => { if (hydrated && API_URL && tab === 'Home' && onboarded) loadGroups(); }, [hydrated, tab, onboarded]);
   useEffect(() => { if (hydrated && API_URL && (tab === 'Home' || tab === 'Community')) loadChallenges(); }, [hydrated, tab]);
   useEffect(() => { if (hydrated && API_URL && tab === 'Community' && communityView === 'Challenges') { loadChallenges(); loadMembers(); } }, [hydrated, tab, communityView]);
 
-  const renderChallenges = () => {
-    const { view, list, target, active, result, busy } = chal;
-    const names = c => c.other.name || 'Someone';
-    const back = () => setChal(c => ({ ...c, view: 'list', target: null, active: null, result: null }));
-    if (view === 'play' && active) {
-      const q = active.questions[active.i];
-      const isAr = AR_RE.test(q.ar || '');
+  const renderBattleQ = (active, onPick, label) => {
+    const q = active.questions[active.i];
+    const isAr = AR_RE.test(q.ar || '');
+    return (
+      <View>
+        <Card>
+          <Text style={styles.eyebrow}>{label} · QUESTION {active.i + 1} OF {active.questions.length}</Text>
+          <ProgressBar value={(active.i + 1) / active.questions.length} />
+          <Text style={[styles.body, { marginTop: 12 }]}>{q.q}</Text>
+          {!!q.ctx && <Text style={styles.muted}>“{q.ctx}”</Text>}
+          {!!q.ar && <Text style={isAr ? styles.arabic : styles.phraseEn}>{q.ar}</Text>}
+          {!!q.tr && <Text style={styles.translit}>{q.tr}</Text>}
+          {!!q.ar && <View style={[styles.rowWrap, { justifyContent: 'center' }]}><Button small onPress={() => say(q.ar, active.course)}>🔊 Listen</Button></View>}
+          {q.options.map((o, i) => (
+            <TouchableOpacity key={i} activeOpacity={0.8} onPress={() => onPick(i)} style={[styles.option, active.picked === i && styles.optionPicked]}>
+              <Text style={[styles.optionText, AR_RE.test(o) && styles.rtlText]}>{o}</Text>
+            </TouchableOpacity>
+          ))}
+          <Text style={styles.tiny}>No feedback until the end. Your time counts if scores tie.</Text>
+        </Card>
+      </View>
+    );
+  };
+
+  const battleModeBar = (
+    <View style={[styles.rowWrap, { marginBottom: 10 }]}>
+      <Button small active={grp.mode === 'solo'} onPress={() => setGrp(g => ({ ...g, mode: 'solo', view: 'list' }))}>⚔️ 1 v 1</Button>
+      <Button small active={grp.mode === 'group'} onPress={() => { setGrp(g => ({ ...g, mode: 'group', view: 'list' })); setChal(c => ({ ...c, view: 'list' })); }}>🏆 Group</Button>
+      <Button small onPress={() => setHowOpen(true)}>❓ How it works</Button>
+    </View>
+  );
+
+  const renderGroupBattles = () => {
+    const nowS = Math.floor(Date.now() / 1000);
+    const { view, mine, open, detail, active, busy } = grp;
+    const backList = () => setGrp(g => ({ ...g, view: 'list', detail: null, active: null }));
+    if (view === 'play' && active) return renderBattleQ(active, groupPick, '🏆 GROUP BATTLE');
+    if (view === 'board' && detail) {
+      const d = detail;
+      const medal = r => (r === 1 ? '🥇' : r === 2 ? '🥈' : r === 3 ? '🥉' : `${r}.`);
+      const finished = d.status === 'done';
+      const headline = !d.my_done ? '🏆 Group battle' : finished ? (d.i_won ? '🏆 You won!' : d.my_rank <= 3 && d.played >= 3 ? `${medal(d.my_rank)} Top three!` : '💪 Well played') : '✅ Your answers are in';
       return (
         <View>
+          <View style={styles.hero}>
+            <Text style={styles.heroEyebrow}>{d.course.toUpperCase()} · {d.joined} PLAYER{d.joined === 1 ? '' : 'S'}</Text>
+            <Text style={styles.heroTitle}>{headline}</Text>
+            <Text style={styles.heroText}>
+              {d.my_done ? `You scored ${d.my_score}/${d.total}${d.my_rank ? ` · rank ${d.my_rank} of ${d.played}` : ''}.` : 'Play to see where everyone stands.'}
+              {!finished ? `\n${timeLeft(d.expires_at - nowS)}. Players can still join until it is full or time runs out.` : d.winner ? `\nWinner: ${d.winner}` : ''}
+            </Text>
+            {!!d.xp && <Text style={styles.heroText}>✨ +{d.xp} XP</Text>}
+          </View>
           <Card>
-            <Text style={styles.eyebrow}>⚔️ QUIZ BATTLE · QUESTION {active.i + 1} OF {active.questions.length}</Text>
-            <ProgressBar value={(active.i + 1) / active.questions.length} />
-            <Text style={[styles.body, { marginTop: 12 }]}>{q.q}</Text>
-            {!!q.ctx && <Text style={styles.muted}>“{q.ctx}”</Text>}
-            {!!q.ar && <Text style={isAr ? styles.arabic : styles.phraseEn}>{q.ar}</Text>}
-            {!!q.tr && <Text style={styles.translit}>{q.tr}</Text>}
-            {!!q.ar && <View style={[styles.rowWrap, { justifyContent: 'center' }]}><Button small onPress={() => say(q.ar, active.course)}>🔊 Listen</Button></View>}
-            {q.options.map((o, i) => (
-              <TouchableOpacity key={i} activeOpacity={0.8} onPress={() => challengePick(i)} style={[styles.option, active.picked === i && styles.optionPicked]}>
-                <Text style={[styles.optionText, AR_RE.test(o) && styles.rtlText]}>{o}</Text>
-              </TouchableOpacity>
+            <Text style={styles.eyebrow}>LEADERBOARD</Text>
+            {d.players.map(p => (
+              <View key={p.id} style={styles.wordRow}>
+                <Text style={{ width: 38, fontSize: 18, color: WHITE }}>{p.rank ? medal(p.rank) : '•'}</Text>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.body, { marginBottom: 0 }]}>{p.name}{p.me ? ' (you)' : ''}</Text>
+                  <Text style={styles.tiny}>{p.done ? (p.score != null ? `${p.score}/${d.total} · ${Math.round((p.ms || 0) / 1000)}s` : 'Played') : 'Not played yet'}</Text>
+                </View>
+              </View>
             ))}
-            <Text style={styles.tiny}>No feedback until the end. Your time counts if scores tie.</Text>
+            {Array.from({ length: Math.max(0, d.max_players - d.players.length) }).slice(0, 3).map((_, i) => (
+              <View key={`e${i}`} style={styles.wordRow}><Text style={{ width: 38, fontSize: 18, color: MUTED }}>＋</Text><Text style={styles.muted}>Open seat</Text></View>
+            ))}
+            {!d.my_done && <Text style={styles.tiny}>Scores appear once you have played.</Text>}
           </Card>
+          {!!d.review && (
+            <Card>
+              <Text style={styles.eyebrow}>REVIEW</Text>
+              {d.review.map((q, i) => (
+                <View key={i} style={{ marginBottom: 12 }}>
+                  <Text style={styles.body}>{i + 1}. {q.q}{q.ar ? `  ${q.ar}` : ''}</Text>
+                  <Text style={{ color: q.mine === q.answer ? GOOD : BAD, fontSize: 13, marginTop: 3 }}>{q.mine === q.answer ? '✓ ' : '✕ '}Your answer: {q.mine >= 0 && q.options[q.mine] ? q.options[q.mine] : 'No answer'}</Text>
+                  {q.mine !== q.answer && <Text style={{ color: GOOD, fontSize: 13 }}>Correct: {q.options[q.answer]}</Text>}
+                </View>
+              ))}
+            </Card>
+          )}
+          {!d.my_done && d.status === 'open' && <Button active disabled={busy} onPress={() => startGroupPlay(d.id)}>Play ▶</Button>}
+          {d.status === 'open' && d.i_am_host && d.played >= 2 && <Button onPress={() => endGroupBattle(d.id)}>End the battle now</Button>}
+          <Button onPress={() => openGroup(d.id)}>↻ Refresh</Button>
+          <Button onPress={backList}>‹ Back to battles</Button>
         </View>
       );
     }
+    if (view === 'new') {
+      const courses = [...ALL_COURSES].sort((a, b) => (a.name === profileDialect ? -1 : b.name === profileDialect ? 1 : 0));
+      const people = members.filter(m => m.user_id !== myId && !blockedIds.includes(m.user_id)).slice(0, 12);
+      const toggle = id => setGrp(g => ({ ...g, invite: g.invite.includes(id) ? g.invite.filter(x => x !== id) : [...g.invite, id].slice(0, 9) }));
+      return (
+        <View>
+          <TouchableOpacity onPress={backList}><Text style={styles.back}>‹ Back</Text></TouchableOpacity>
+          <Card>
+            <Text style={styles.sectionTitleFirst}>🏆 Start a group battle</Text>
+            <Text style={styles.muted}>Everyone gets the same 5 questions. You play first, then others have 24 hours to join and play.</Text>
+            <Text style={[styles.eyebrow, { marginTop: 12 }]}>HOW MANY PLAYERS?</Text>
+            <View style={styles.rowWrap}>
+              {[4, 6, 8, 10].map(n => <Button key={n} small active={grp.maxPlayers === n} onPress={() => setGrp(g => ({ ...g, maxPlayers: n }))}>{n}</Button>)}
+            </View>
+            {people.length > 0 && (
+              <>
+                <Text style={[styles.eyebrow, { marginTop: 12 }]}>TELL SOME MEMBERS (OPTIONAL)</Text>
+                <View style={styles.rowWrap}>
+                  {people.map(m => <Button key={m.user_id} small active={grp.invite.includes(m.user_id)} onPress={() => toggle(m.user_id)}>{m.name}</Button>)}
+                </View>
+                <Text style={styles.tiny}>They get a notification. The battle is also listed for every member to join.</Text>
+              </>
+            )}
+            <Text style={[styles.eyebrow, { marginTop: 12 }]}>PICK A DIALECT TO START</Text>
+          </Card>
+          {courses.map(c => (
+            <TouchableOpacity key={c.name} disabled={busy} activeOpacity={0.8} onPress={() => createGroupBattle(c.name)} style={styles.courseCard}>
+              <View style={styles.courseTop}>
+                <Text style={styles.flag}>{c.flag}</Text>
+                <View style={{ flex: 1 }}><Text style={styles.cardTitle}>{c.name}</Text></View>
+                <Text style={styles.arrow}>›</Text>
+              </View>
+            </TouchableOpacity>
+          ))}
+          {busy && <Text style={styles.muted}>Starting…</Text>}
+        </View>
+      );
+    }
+    const myOpen = mine.filter(g => g.status === 'open');
+    const myDone = mine.filter(g => g.status === 'done');
+    return (
+      <View>
+        {battleModeBar}
+        <Card>
+          <Text style={styles.eyebrow}>GROUP BATTLES</Text>
+          <Text style={styles.body}>3 to 10 people, the same 5 questions, one winner. 🏆 Group wins: {grp.wins}</Text>
+          <View style={[styles.rowWrap, { marginTop: 8 }]}><Button small active onPress={() => setGrp(g => ({ ...g, view: 'new', invite: [] }))}>🏆 Start a group battle</Button></View>
+        </Card>
+        {!grp.loaded && <Text style={styles.muted}>Loading…</Text>}
+        {open.length > 0 && <Text style={styles.sectionTitle}>Open to join</Text>}
+        {open.map(g => (
+          <Card key={g.id}>
+            <Text style={styles.postMeta}>🏆 {g.host.name}’s battle · {g.course}</Text>
+            <Text style={styles.muted}>{g.joined} of {g.max_players} players · {timeLeft(g.expires_at - nowS)}</Text>
+            <View style={styles.rowWrap}><Button small active disabled={busy} onPress={() => startGroupPlay(g.id)}>Join and play ▶</Button></View>
+          </Card>
+        ))}
+        {grp.loaded && open.length === 0 && myOpen.length === 0 && <Card><Text style={styles.body}>No battles to join right now. Start one and let others come to you!</Text></Card>}
+        {myOpen.length > 0 && <Text style={styles.sectionTitle}>Your battles</Text>}
+        {myOpen.map(g => (
+          <Card key={g.id}>
+            <Text style={styles.postMeta}>🏆 {g.i_am_host ? 'Your' : `${g.host.name}’s`} battle · {g.course}</Text>
+            <Text style={styles.muted}>{g.joined} of {g.max_players} players · {g.played} played · {timeLeft(g.expires_at - nowS)}</Text>
+            <View style={styles.rowWrap}>
+              {!g.my_done && <Button small active disabled={busy} onPress={() => startGroupPlay(g.id)}>Play ▶</Button>}
+              <Button small onPress={() => openGroup(g.id)}>Leaderboard</Button>
+            </View>
+          </Card>
+        ))}
+        {myDone.length > 0 && <Text style={styles.sectionTitle}>Results</Text>}
+        {myDone.map(g => (
+          <TouchableOpacity key={g.id} activeOpacity={0.8} onPress={() => openGroup(g.id)} style={styles.courseCard}>
+            <Text style={styles.postMeta}>{g.i_won ? '🏆 Won' : g.my_done ? `${g.my_rank ? `Finished ${g.my_rank} of ${g.played}` : 'Played'}` : 'Did not play'} · {g.course}{g.my_done && !g.seen ? '  · NEW' : ''}</Text>
+            <Text style={styles.muted}>{g.joined} players · tap for the leaderboard</Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+    );
+  };
+
+  const renderChallenges = () => {
+    if (grp.mode === 'group' && chal.view === 'list') return renderGroupBattles();
+    const { view, list, target, active, result, busy } = chal;
+    const names = c => c.other.name || 'Someone';
+    const back = () => setChal(c => ({ ...c, view: 'list', target: null, active: null, result: null }));
+    if (view === 'play' && active) return renderBattleQ(active, challengePick, '⚔️ QUIZ BATTLE');
     if (view === 'result' && result) {
       const r = result;
       const headline = r.status !== 'done' ? '✅ Your answers are in' : r.result === 'win' ? '🏆 You won!' : r.result === 'draw' ? '🤝 A draw' : '💪 So close!';
@@ -4740,6 +5171,7 @@ export default function App() {
     const people = members.filter(m => m.user_id !== myId).slice(0, 12);
     return (
       <View>
+        {battleModeBar}
         <Card>
           <Text style={styles.eyebrow}>QUIZ BATTLES</Text>
           <Text style={styles.body}>Test your dialect knowledge against another member. 🏆 Wins: {duelWins}{duelWins >= 3 ? ' · Duelist badge unlocked' : ' · win 3 to unlock the ⚔️ Duelist badge'}</Text>
@@ -5307,7 +5739,7 @@ export default function App() {
             const pct = (a, b) => (b ? `${Math.round(100 * a / b)}%` : '–');
             const CH = { direct: 'Direct link or typed', instagram: 'Instagram', tiktok: 'TikTok', facebook: 'Facebook', whatsapp: 'WhatsApp', x: 'X / Twitter', google: 'Google', youtube: 'YouTube', reddit: 'Reddit', snapchat: 'Snapchat', telegram: 'Telegram', linkedin: 'LinkedIn', search: 'Other search', existing: 'Already using it before counting began' };
             const chName = k => CH[k] || (String(k).startsWith('web:') ? String(k).slice(4) : k);
-            const FT = { named: 'Chose a name', lesson_start: 'Started lessons', lesson_done: 'Finished lessons', words: 'Word practice', battle_sent: 'Battles sent', battle_played: 'Battles played', post: 'Community posts', chat: 'Chat messages', dm_sent: 'Private messages', install: 'Added to home screen', notif_on: 'Turned on notifications', survey: 'Answered the survey', share: 'Shared the app' };
+            const FT = { named: 'Chose a name', lesson_start: 'Started lessons', lesson_done: 'Finished lessons', words: 'Word practice', battle_sent: 'Battles sent', battle_played: 'Battles played', group_started: 'Group battles started', group_played: 'Group battles played', post: 'Community posts', chat: 'Chat messages', dm_sent: 'Private messages', install: 'Added to home screen', notif_on: 'Turned on notifications', survey: 'Answered the survey', share: 'Shared the app' };
             const maxA = Math.max(1, ...st.series.map(d => d.active));
             const Row = ({ r }) => (
               <View style={{ marginTop: 8 }}>
@@ -5860,6 +6292,7 @@ export default function App() {
         ))}
       </View>
       {!onboarded && renderOnboarding()}
+      {onboarded && howOpen && <BattleHow onClose={() => { setHowOpen(false); setHints(h => ({ ...h, tourBattles: true })); }} />}
       {onboarded && (tab === 'Community' || tab === 'Exchange') && !hints['tour' + tab] && (() => {
         const cc = ALL_COURSES.find(c => c.name === (profileDialect || course)) || ALL_COURSES[0];
         return <TabIntro key={tab} kind={tab} phrase={cc.lessons[0].phrase} meaning={cc.lessons[0].meaning} onClose={() => setHints(h => ({ ...h, ['tour' + tab]: true }))} />;
