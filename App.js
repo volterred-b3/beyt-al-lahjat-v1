@@ -3,7 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Speech from 'expo-speech';
 import {
   SafeAreaView, View, Text as RNText, ScrollView, TouchableOpacity, TextInput as RNTextInput,
-  StyleSheet, StatusBar, Modal, KeyboardAvoidingView, Platform, Animated, Image
+  StyleSheet, StatusBar, Modal, KeyboardAvoidingView, Platform, Animated, Easing, Image
 } from 'react-native';
 
 
@@ -998,11 +998,11 @@ const TextInput = props => (
 );
 
 /* ───────────── Theme ───────────── */
-const Y = '#FFE500';
-const BG = '#080808';
-const CARD = '#191919';
+const Y = '#FFC400';
+const BG = '#1C1A0E';
+const CARD = '#2E2A12';
 const WHITE = '#FFFFFF';
-const MUTED = '#A5A5A5';
+const MUTED = '#BDB48A';
 const GOOD = '#75FF9C';
 const BAD = '#FF7777';
 
@@ -1508,10 +1508,10 @@ function setupPwa() {
     if (!document.getElementById('beyt-bg-fix')) {
       const st = document.createElement('style');
       st.id = 'beyt-bg-fix';
-      st.textContent = 'html,body,#root{background-color:#080808 !important;margin:0}body{overscroll-behavior-y:none}';
+      st.textContent = 'html,body,#root{background-color:#1C1A0E !important;margin:0}body{overscroll-behavior-y:none}';
       document.head.appendChild(st);
     }
-    document.documentElement.style.backgroundColor = '#080808';
+    document.documentElement.style.backgroundColor = '#1C1A0E';
     ['touchend', 'click'].forEach(ev => document.addEventListener(ev, unlockVoice, { once: true, passive: true }));
     if (!window.__beytVoiceWake) {
       window.__beytVoiceWake = true;
@@ -1521,7 +1521,7 @@ function setupPwa() {
     add('link', { rel: 'manifest', href: '/manifest.json' });
     // The icon is built into the app, so the home-screen picture works even if the public folder isn't served
     add('link', { rel: 'apple-touch-icon', href: APPLE_ICON });
-    add('meta', { name: 'theme-color', content: '#080808' });
+    add('meta', { name: 'theme-color', content: '#1C1A0E' });
     add('meta', { name: 'apple-mobile-web-app-capable', content: 'yes' });
     add('meta', { name: 'apple-mobile-web-app-title', content: 'Beyt Al-Lahjat' });
     add('meta', { name: 'apple-mobile-web-app-status-bar-style', content: 'black' });
@@ -1534,10 +1534,10 @@ const STORE_KEY = 'beyt-al-lahjat:v1';
 // The logo file beyt-logo-crop.png must sit in the same folder as this file
 // (the repository root). If you ever move it, change the path on the next line.
 // To fall back to a text title instead, set it to:  const LOGO = null;
-const LOGO = require('./beyt-logo-crop.png');
+const LOGO = null;
 const USE_IMAGE_LOGO = false; // false = the text logo (BEYT AL-LAHJAT + tagline) everywhere; true = the picture logo
 const INTRO_MS = 1200;
-const SPLASH_BG = '#050505'; // matches the logo image's own background
+const SPLASH_BG = '#1C1A0E'; // matches the logo image's own background
 
 // Random secret that identifies this device to the server. It never leaves the
 // device except as a request header, and the server only stores a hash of it.
@@ -1678,6 +1678,7 @@ const SFX = {
   tick: () => tone(900, 0, 0.06, 'square', 0.06),
   count: () => tone(440, 0, 0.2, 'triangle', 0.22),
   go: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.07, 0.28, 'triangle', 0.22)),
+  hit: () => { tone(90, 0, 0.22, 'sine', 0.3); tone(60, 0.02, 0.3, 'sine', 0.3); tone(1200, 0, 0.05, 'square', 0.08); },
   whoosh: () => { tone(260, 0, 0.16, 'sine', 0.1); tone(520, 0.06, 0.16, 'sine', 0.08); },
   correct: () => { tone(660, 0, 0.12, 'triangle', 0.22); tone(880, 0.09, 0.12, 'triangle', 0.22); tone(1320, 0.18, 0.24, 'triangle', 0.22); },
   combo: n => [0, 1, 2].forEach(i => tone(880 + n * 70 + i * 220, 0.3 + i * 0.07, 0.16, 'triangle', 0.18)),
@@ -1873,7 +1874,7 @@ const PROFILE_FROM = 5; // profile customizing starts at this level
 
 /* Profile unlocks: earned by level (every 100 XP) or a milestone */
 const RINGS = [
-  { id: 'gold', name: 'Gold', color: '#FFE500', level: 5, icon: '🟡' },
+  { id: 'gold', name: 'Gold', color: '#FFC400', level: 5, icon: '🟡' },
   { id: 'teal', name: 'Teal', color: '#3DDBD9', level: 7, icon: '🟢' },
   { id: 'coral', name: 'Coral', color: '#FF7A6B', level: 9, icon: '🟠' },
   { id: 'violet', name: 'Violet', color: '#B58CFF', level: 11, icon: '🟣' },
@@ -2597,13 +2598,13 @@ const BattleHow = ({ onClose }) => {
 /* ───────────── Quiz battle game screen: full-screen, coloured, with a countdown, timer, sounds and rewards ───────────── */
 const TILE_LETTERS = ['A', 'B', 'C', 'D'];
 const QUESTION_SECS = 15;
-const CONFETTI_COLORS = ['#FFE500', '#FFFFFF', '#FFF3A0', '#FFB800', '#A5A5A5'];
+const CONFETTI_COLORS = ['#FFC400', '#FFFFFF', '#FFF3A0', '#FFB800', '#BDB48A'];
 
 // A burst of falling confetti that covers the screen
-const Confetti = ({ count = 34 }) => {
+const Confetti = ({ count = 34, colors = CONFETTI_COLORS }) => {
   const parts = useRef(Array.from({ length: count }, (_, k) => ({
     x: Math.random(), drift: (Math.random() - 0.5) * 120, size: 8 + Math.random() * 8, delay: Math.random() * 350,
-    dur: 1300 + Math.random() * 1200, color: CONFETTI_COLORS[k % CONFETTI_COLORS.length], spin: (Math.random() > 0.5 ? 1 : -1) * (180 + Math.random() * 360),
+    dur: 1300 + Math.random() * 1200, color: colors[k % colors.length], spin: (Math.random() > 0.5 ? 1 : -1) * (180 + Math.random() * 360),
     v: new Animated.Value(reduceMotion() ? 1 : 0)
   }))).current;
   useEffect(() => {
@@ -2651,15 +2652,15 @@ const AnswerTile = ({ idx, text, status, onPress, disabled }) => {
     if (status === 'right') Animated.sequence([Animated.timing(sc, { toValue: 1.06, duration: 140, useNativeDriver: false }), Animated.spring(sc, { toValue: 1, friction: 4, useNativeDriver: false })]).start();
     if (status === 'wrong') Animated.sequence([-10, 10, -8, 8, 0].map(x => Animated.timing(sh, { toValue: x, duration: 60, useNativeDriver: false }))).start();
   }, [status]);
-  const border = status === 'right' ? '#00FF66' : status === 'wrong' ? '#FF3030' : status === 'picked' ? Y : '#555555';
-  const bg = status === 'right' ? '#08752D' : status === 'wrong' ? '#8A1717' : status === 'picked' ? '#2a2410' : '#242424';
+  const border = status === 'right' ? '#0B5C44' : status === 'wrong' ? '#8A0F3B' : status === 'picked' ? Y : '#5A5320';
+  const bg = status === 'right' ? '#0F9D74' : status === 'wrong' ? '#D81B60' : status === 'picked' ? '#3A3010' : CARD;
   const badge = status === 'right' ? '✓' : status === 'wrong' ? '✕' : TILE_LETTERS[idx % 4];
-  const badgeBg = status === 'right' ? '#00FF66' : status === 'wrong' ? '#FF3030' : Y;
+  const badgeBg = status === 'right' || status === 'wrong' ? '#fff' : Y;
   return (
     <Animated.View style={{ opacity: status === 'dim' ? 0.35 : enter, transform: [{ scale: Animated.multiply(sc, enter.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] })) }, { translateX: sh }, { translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [24, 0] }) }] }}>
-      <TouchableOpacity activeOpacity={0.85} disabled={disabled} onPress={onPress} style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: bg, borderColor: border, borderWidth: status === 'idle' ? 1 : 2, borderRadius: 14, paddingVertical: 14, paddingHorizontal: 14, marginBottom: 12 }}>
+      <TouchableOpacity activeOpacity={0.85} disabled={disabled} onPress={onPress} style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: bg, borderColor: border, borderWidth: status === 'idle' ? 1 : 2, borderBottomWidth: 4, borderRadius: 14, paddingVertical: 14, paddingHorizontal: 14, marginBottom: 12 }}>
         <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: badgeBg, alignItems: 'center', justifyContent: 'center', marginRight: 12 }}>
-          <Text style={{ fontSize: 16, color: BG, fontWeight: '900' }}>{badge}</Text>
+          <Text style={{ fontSize: 16, color: status === 'right' ? '#0B5C44' : status === 'wrong' ? '#8A0F3B' : BG, fontWeight: '900' }}>{badge}</Text>
         </View>
         <Text style={[{ flex: 1, color: '#fff', fontSize: 17, fontWeight: '800' }, AR_RE.test(text) && { textAlign: 'right', writingDirection: 'rtl', fontSize: 22 }]}>{text}</Text>
       </TouchableOpacity>
@@ -2686,6 +2687,10 @@ const BattleGame = ({ kind, active, flag, youName, info, check, say, sfxOff, onT
   const locked = useRef(false);
   const entry = useRef(new Animated.Value(reduceMotion() ? 1 : 0)).current;
   const pop = useRef(new Animated.Value(1)).current;
+  const seal = useRef(new Animated.Value(reduceMotion() ? 1 : 0)).current;   // VS seal slam
+  const hit = useRef(new Animated.Value(reduceMotion() ? 1 : 0)).current;    // 0→1: banners recoil + screen shake, runs after the slam
+  const glint = useRef(new Animated.Value(reduceMotion() ? 1 : 0)).current;  // light sweep across the seal
+  const topic = useRef(new Animated.Value(reduceMotion() ? 1 : 0)).current;
 
   useEffect(() => { sfxMuted = !!sfxOff; }, [sfxOff]);
   useEffect(() => { wakeAudio(); sfxCtx(); }, []);
@@ -2697,8 +2702,12 @@ const BattleGame = ({ kind, active, flag, youName, info, check, say, sfxOff, onT
   useEffect(() => {
     if (phase !== 'intro') return;
     playSfx('whoosh');
-    Animated.timing(entry, { toValue: 1, duration: 700, useNativeDriver: false }).start();
-    later(() => { setPhase('count'); setCount(3); }, 2600);
+    if (reduceMotion()) { later(() => { setPhase('count'); setCount(3); }, 1500); return; }
+    Animated.timing(entry, { toValue: 1, duration: 500, delay: 150, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
+    later(() => { playSfx('hit'); Animated.spring(seal, { toValue: 1, friction: 5, tension: 160, useNativeDriver: false }).start(); Animated.timing(hit, { toValue: 1, duration: 340, useNativeDriver: false }).start(); }, 750);
+    later(() => Animated.timing(glint, { toValue: 1, duration: 650, useNativeDriver: false }).start(), 1050);
+    later(() => Animated.timing(topic, { toValue: 1, duration: 400, useNativeDriver: false }).start(), 1200);
+    later(() => { setPhase('count'); setCount(3); }, 2300);
   }, [phase]);
   useEffect(() => {
     if (phase !== 'count') return;
@@ -2762,60 +2771,96 @@ const BattleGame = ({ kind, active, flag, youName, info, check, say, sfxOff, onT
   const bg = BG;
   const q = qs[i];
   const isLast = i === last;
-  const timeColor = secs > 4 ? Y : BAD;
+  const timeColor = secs > 4 ? Y : '#D81B60';
   const top = (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
-      <TouchableOpacity onPress={onExit} style={{ padding: 8 }}><Text style={{ color: '#fff', fontSize: 20, fontWeight: '900' }}>✕</Text></TouchableOpacity>
+      <TouchableOpacity onPress={onExit} style={{ padding: 8 }}><Text style={{ color: WHITE, fontSize: 20, fontWeight: '900' }}>✕</Text></TouchableOpacity>
       <View style={{ flexDirection: 'row' }}>
-        {qs.map((_, k) => <View key={k} style={{ width: k === i && phase !== 'finish' ? 22 : 10, height: 10, borderRadius: 5, marginHorizontal: 3, backgroundColor: k < i || phase === 'finish' ? Y : k === i ? '#fff' : '#3a3a3a' }} />)}
+        {qs.map((_, k) => <View key={k} style={{ width: k === i && phase !== 'finish' ? 22 : 10, height: 10, borderRadius: 5, marginHorizontal: 3, backgroundColor: k < i || phase === 'finish' || k === i ? Y : '#4A431A' }} />)}
       </View>
-      <TouchableOpacity onPress={onToggleSfx} style={{ padding: 8 }}><Text style={{ fontSize: 20 }}>{sfxOff ? '🔇' : '🔊'}</Text></TouchableOpacity>
+      <TouchableOpacity onPress={onToggleSfx} style={{ padding: 8 }}><Text style={{ fontSize: 20, color: WHITE }}>{sfxOff ? '🔇' : '🔊'}</Text></TouchableOpacity>
     </View>
   );
-  const big = { color: '#fff', fontWeight: '900', textAlign: 'center' };
+  const big = { color: Y, fontWeight: '900', textAlign: 'center' };
+  const onGold = { color: BG, fontWeight: '900', textAlign: 'center' };
   let body = null;
   if (phase === 'intro') {
-    const slide = (dir) => ({ opacity: entry, transform: [{ translateX: entry.interpolate({ inputRange: [0, 1], outputRange: [dir * 160, 0] }) }] });
+    const players = info.players || [youName];
+    const topicLine = <Animated.Text style={[big, { fontSize: 13, color: MUTED, fontWeight: '700', marginTop: 26, opacity: topic, transform: [{ translateY: topic.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }]}>{`${flag}  ${active.course} · ${qs.length} questions`}</Animated.Text>;
+    const recoil = (dir) => ({ translateX: hit.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, dir * -14, 0] }) });
+    const shake = { transform: [{ translateX: hit.interpolate({ inputRange: [0, 0.2, 0.4, 0.6, 0.8, 1], outputRange: [0, -6, 6, -4, 3, 0] }) }, { translateY: hit.interpolate({ inputRange: [0, 0.2, 0.4, 0.6, 0.8, 1], outputRange: [0, 3, -3, 2, -2, 0] }) }] };
+    const Seal = (
+      <Animated.View style={{ alignSelf: 'center', zIndex: 3, marginVertical: -26, opacity: seal, transform: [{ scale: seal }] }}>
+        <View style={{ width: 90, height: 90, borderRadius: 45, backgroundColor: BG, alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ width: 78, height: 78, borderRadius: 39, backgroundColor: WHITE, borderWidth: 4, borderColor: Y, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+            <Text style={{ fontSize: 30, fontWeight: '900', color: BG }}>VS</Text>
+            <Animated.View style={{ position: 'absolute', top: -10, bottom: -10, width: 22, backgroundColor: 'rgba(255,196,0,0.9)', opacity: glint.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0, 0.9, 0] }), transform: [{ translateX: glint.interpolate({ inputRange: [0, 1], outputRange: [-60, 60] }) }, { skewX: '-20deg' }] }} />
+          </View>
+        </View>
+      </Animated.View>
+    );
+    const slideIn = (dir) => ({ transform: [{ translateX: entry.interpolate({ inputRange: [0, 1], outputRange: [dir * 360, 0] }) }, recoil(dir)] });
+    const youBanner = (
+      <Animated.View style={[{ backgroundColor: Y, marginHorizontal: -40, paddingVertical: 22, paddingHorizontal: 60, borderBottomWidth: 4, borderBottomColor: '#B38900', transform: [{ rotate: '-4deg' }] }]}>
+        <Animated.View style={[{ flexDirection: 'row', alignItems: 'center' }, slideIn(-1)]}>
+          <View style={{ width: 50, height: 50, borderRadius: 12, backgroundColor: BG, alignItems: 'center', justifyContent: 'center', marginRight: 10 }}><Text style={{ fontSize: 24, fontWeight: '900', color: Y }}>{(youName || '?').slice(0, 1).toUpperCase()}</Text></View>
+          <View style={{ flex: 1 }}>
+            <Text numberOfLines={1} style={{ fontSize: 22, fontWeight: '900', color: BG }}>{(youName || '').toUpperCase()}</Text>
+            {!!(info.youStats) && <Text style={{ fontSize: 11, color: BG }}>{info.youStats}</Text>}
+          </View>
+        </Animated.View>
+      </Animated.View>
+    );
+    const otherName = (info && info.otherName) || 'Opponent';
+    const themBanner = (
+      <Animated.View style={[{ backgroundColor: CARD, marginHorizontal: -40, paddingVertical: 22, paddingHorizontal: 60, borderTopWidth: 3, borderBottomWidth: 3, borderColor: Y, transform: [{ rotate: '-4deg' }] }]}>
+        <Animated.View style={[{ flexDirection: 'row-reverse', alignItems: 'center' }, slideIn(1)]}>
+          <View style={{ width: 50, height: 50, borderRadius: 12, backgroundColor: Y, alignItems: 'center', justifyContent: 'center', marginLeft: 10 }}><Text style={{ fontSize: 24, fontWeight: '900', color: BG }}>{otherName.slice(0, 1).toUpperCase()}</Text></View>
+          <View style={{ flex: 1, alignItems: 'flex-end' }}>
+            <Text numberOfLines={1} style={{ fontSize: 22, fontWeight: '900', color: WHITE }}>{otherName.toUpperCase()}</Text>
+            {!!(info.otherStats) && <Text style={{ fontSize: 11, color: MUTED }}>{info.otherStats}</Text>}
+          </View>
+        </Animated.View>
+      </Animated.View>
+    );
     body = kind === 'group' ? (
-      <View style={{ alignItems: 'center' }}>
-        <Medal glyph="★" size={92} />
-        <Animated.Text style={[big, { fontSize: 34, marginTop: 8, opacity: entry }]}>GROUP BATTLE</Animated.Text>
-        <Text style={[big, { fontSize: 16, color: Y, marginTop: 4 }]}>{info.host ? `${info.host}’s battle` : ''}{info.max ? ` · up to ${info.max} players` : ''}</Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', marginTop: 22 }}>
-          {(info.players || [youName]).map((n, k) => (
-            <OnbPop key={k} delay={300 + k * 180} style={{ backgroundColor: CARD, borderWidth: 1, borderColor: '#3a3a3a', borderRadius: 20, paddingVertical: 8, paddingHorizontal: 14, margin: 4 }}>
-              <Text style={{ color: '#fff', fontWeight: '800' }}>{n === youName && k === (info.players || []).indexOf(youName) ? `${n} (you)` : n}</Text>
+      <Animated.View style={[{ flex: 1, justifyContent: 'center' }, shake]}>
+        <Animated.View style={{ backgroundColor: Y, marginHorizontal: -40, paddingVertical: 24, paddingHorizontal: 60, borderBottomWidth: 4, borderBottomColor: '#B38900', transform: [{ rotate: '-4deg' }, { translateX: entry.interpolate({ inputRange: [0, 1], outputRange: [-360, 0] }) }] }}>
+          <Text style={{ fontSize: 30, fontWeight: '900', color: BG, textAlign: 'center' }}>GROUP BATTLE</Text>
+          <Text style={{ fontSize: 13, fontWeight: '700', color: BG, textAlign: 'center', marginTop: 2 }}>{info.host ? `${info.host}’s battle` : ''}{info.max ? ` · up to ${info.max} players` : ''}</Text>
+        </Animated.View>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', marginTop: 30 }}>
+          {players.map((n, k) => (
+            <OnbPop key={k} delay={700 + k * 180} style={{ backgroundColor: CARD, borderWidth: 2, borderColor: Y, borderRadius: 20, paddingVertical: 8, paddingHorizontal: 14, margin: 4 }}>
+              <Text style={{ color: WHITE, fontWeight: '800' }}>{n === youName && k === players.indexOf(youName) ? `${n} (you)` : n}</Text>
             </OnbPop>
           ))}
         </View>
-      </View>
+        <View style={{ alignItems: 'center' }}>{topicLine}</View>
+      </Animated.View>
     ) : (
-      <View style={{ alignItems: 'center' }}>
-        <Animated.View style={[{ alignSelf: 'stretch', alignItems: 'flex-start' }, slide(-1)]}><Text style={[big, { fontSize: 30, color: Y }]}>{youName}</Text></Animated.View>
-        <Bounce><Text style={{ fontSize: 64, marginVertical: 14, color: Y, fontWeight: '900', letterSpacing: 2 }}>VS</Text></Bounce>
-        <Animated.View style={[{ alignSelf: 'stretch', alignItems: 'flex-end' }, slide(1)]}><Text style={[big, { fontSize: 30 }]}>{(info && info.otherName) || 'Opponent'}</Text></Animated.View>
-      </View>
+      <Animated.View style={[{ flex: 1, justifyContent: 'center' }, shake]}>
+        {youBanner}
+        {Seal}
+        {themBanner}
+        <View style={{ alignItems: 'center' }}>{topicLine}</View>
+      </Animated.View>
     );
-    body = (
-      <View style={{ flex: 1, justifyContent: 'center' }}>
-        {body}
-        <Text style={[big, { fontSize: 18, marginTop: 34, opacity: 0.9 }]}>{flag}  {active.course}</Text>
-      </View>
-    );
+    body = <View style={{ flex: 1, justifyContent: 'center' }}>{body}</View>;
   } else if (phase === 'count') {
     body = (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-        <Text style={[big, { fontSize: 20, letterSpacing: 3, color: Y }]}>GET READY</Text>
-        <Animated.Text style={[big, { fontSize: count > 0 ? 170 : 110, color: count > 0 ? '#fff' : Y, transform: [{ scale: pop }] }]}>{count > 0 ? count : 'GO!'}</Animated.Text>
+        <Text style={[big, { fontSize: 20, letterSpacing: 3, color: WHITE }]}>GET READY</Text>
+        <Animated.Text style={[big, { fontSize: count > 0 ? 170 : 110, color: Y, transform: [{ scale: pop }] }]}>{count > 0 ? count : 'GO!'}</Animated.Text>
       </View>
     );
   } else if (phase === 'title') {
     body = (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
         <Animated.View style={{ alignItems: 'center', transform: [{ scale: pop }] }}>
-          <Text style={[big, { fontSize: 20, letterSpacing: 3, color: Y }]}>{isLast ? 'FINAL QUESTION' : 'QUESTION'}</Text>
+          <Text style={[big, { fontSize: 20, letterSpacing: 3, color: WHITE }]}>{isLast ? 'FINAL QUESTION' : 'QUESTION'}</Text>
           <Text style={[big, { fontSize: 130 }]}>{isLast ? '!' : i + 1}</Text>
-          <Text style={[big, { fontSize: 16, opacity: 0.85 }]}>of {qs.length}</Text>
+          <Text style={[big, { fontSize: 16, color: MUTED }]}>of {qs.length}</Text>
         </Animated.View>
       </View>
     );
@@ -2832,25 +2877,25 @@ const BattleGame = ({ kind, active, flag, youName, info, check, say, sfxOff, onT
     body = (
       <View style={{ flex: 1 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}>
-          <View style={{ flex: 1, height: 12, backgroundColor: '#2a2a2a', borderRadius: 6, overflow: 'hidden' }}>
+          <View style={{ flex: 1, height: 12, backgroundColor: '#4A431A', borderRadius: 6, overflow: 'hidden' }}>
             <View style={{ width: `${(revealed ? 0 : secs / QUESTION_SECS) * 100}%`, height: 12, backgroundColor: timeColor, borderRadius: 6 }} />
           </View>
-          <Text style={{ color: secs > 4 ? '#fff' : BAD, fontWeight: '900', width: 40, textAlign: 'right' }}>{revealed ? '' : Math.ceil(secs)}</Text>
+          <Text style={{ color: secs > 4 ? Y : '#FF6B9A', fontWeight: '900', width: 40, textAlign: 'right' }}>{revealed ? '' : Math.ceil(secs)}</Text>
         </View>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 10 }}>
-          <Text style={{ color: '#fff', fontWeight: '900' }}>✓ {score}</Text>
+          <Text style={{ color: WHITE, fontWeight: '900' }}>✓ {score}</Text>
           {combo >= 2 && <Text style={{ color: Y, fontWeight: '900' }}>🔥 x{combo}</Text>}
         </View>
-        <View style={{ backgroundColor: CARD, borderWidth: 1, borderColor: '#292929', borderRadius: 14, padding: 18, marginBottom: 14, minHeight: 120, justifyContent: 'center' }}>
-          <Text style={[big, { fontSize: 20 }]}>{q.q}</Text>
-          {!!q.ctx && <Text style={[big, { fontSize: 14, opacity: 0.8, marginTop: 6 }]}>“{q.ctx}”</Text>}
-          {!!q.ar && <Text style={[big, { fontSize: isAr ? 38 : 26, marginTop: 8 }]}>{q.ar}</Text>}
-          {!!q.tr && <Text style={[big, { fontSize: 15, opacity: 0.85, fontWeight: '700' }]}>{q.tr}</Text>}
-          {!!q.ar && <TouchableOpacity onPress={() => say(q.ar, active.course)} style={{ alignSelf: 'center', marginTop: 8, backgroundColor: '#2a2a2a', borderRadius: 18, paddingVertical: 6, paddingHorizontal: 14 }}><Text style={{ color: '#fff', fontWeight: '800' }}>🔊 Listen</Text></TouchableOpacity>}
+        <View style={{ backgroundColor: Y, borderBottomWidth: 4, borderBottomColor: '#B38900', borderRadius: 16, padding: 18, marginBottom: 14, minHeight: 120, justifyContent: 'center' }}>
+          <Text style={[onGold, { fontSize: 20 }]}>{q.q}</Text>
+          {!!q.ctx && <Text style={[onGold, { fontSize: 14, opacity: 0.8, marginTop: 6 }]}>“{q.ctx}”</Text>}
+          {!!q.ar && <Text style={[onGold, { fontSize: isAr ? 38 : 26, marginTop: 8 }]}>{q.ar}</Text>}
+          {!!q.tr && <Text style={[onGold, { fontSize: 15, opacity: 0.85, fontWeight: '700' }]}>{q.tr}</Text>}
+          {!!q.ar && <TouchableOpacity onPress={() => say(q.ar, active.course)} style={{ alignSelf: 'center', marginTop: 8, backgroundColor: 'rgba(0,0,0,0.14)', borderRadius: 18, paddingVertical: 6, paddingHorizontal: 14 }}><Text style={{ color: BG, fontWeight: '800' }}>🔊 Listen</Text></TouchableOpacity>}
         </View>
         <View>
           {revealed && res && res.correct && <FloatUp key={`up${i}`} color={Y}>{combo >= 2 ? praise(combo) : '+1'}</FloatUp>}
-          {revealed && res && !res.correct && <FloatUp key={`no${i}`} color="#ffd8d8" size={26}>{picked === -1 ? 'Time’s up!' : 'Not quite'}</FloatUp>}
+          {revealed && res && !res.correct && <FloatUp key={`no${i}`} color="#FF6B9A" size={26}>{picked === -1 ? 'Time’s up!' : 'Not quite'}</FloatUp>}
           <View style={{ height: 44 }} />
           {q.options.map((o, k) => <AnswerTile key={`${i}-${k}`} idx={k} text={o} status={statusOf(k)} disabled={phase !== 'q'} onPress={() => submit(k)} />)}
         </View>
@@ -2860,22 +2905,22 @@ const BattleGame = ({ kind, active, flag, youName, info, check, say, sfxOff, onT
     body = (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
         <Medal glyph={score >= 4 ? '★' : '✓'} size={92} />
-        <Text style={[big, { fontSize: 22, letterSpacing: 3, color: Y, marginTop: 8 }]}>LOCKED IN!</Text>
-        <Text style={[big, { fontSize: 110, color: Y }]}>{shown}<Text style={{ fontSize: 40, color: '#fff', opacity: 0.7 }}>/{qs.length}</Text></Text>
-        <Text style={[big, { fontSize: 16, opacity: 0.85, marginTop: 4 }]}>{score >= qs.length ? 'Perfect round!' : score >= 3 ? 'Great answering!' : 'Every battle makes you sharper.'}</Text>
+        <Text style={[big, { fontSize: 22, letterSpacing: 3, color: WHITE, marginTop: 8 }]}>LOCKED IN!</Text>
+        <Text style={[big, { fontSize: 110 }]}>{shown}<Text style={{ fontSize: 40, color: MUTED }}>/{qs.length}</Text></Text>
+        <Text style={[big, { fontSize: 16, color: MUTED, marginTop: 4 }]}>{score >= qs.length ? 'Perfect round!' : score >= 3 ? 'Great answering!' : 'Every battle makes you sharper.'}</Text>
         <View style={{ height: 24 }} />
-        {sending ? <Text style={[big, { fontSize: 14, opacity: 0.8 }]}>Sending your answers…</Text> : <Button active onPress={finishNow}>See the results →</Button>}
+        {sending ? <Text style={[big, { fontSize: 14, color: MUTED }]}>Sending your answers…</Text> : <Button onPress={finishNow} active>See the results →</Button>}
       </View>
     );
   }
   return (
-    <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 60, backgroundColor: bg }}>
+    <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 60, backgroundColor: bg, overflow: 'hidden' }}>
       <ScrollView contentContainerStyle={{ flexGrow: 1, padding: 18, paddingTop: 28, maxWidth: 560, width: '100%', alignSelf: 'center' }} scrollEnabled={phase === 'q' || phase === 'reveal'}>
         {top}
         {body}
       </ScrollView>
-      {phase === 'finish' && score >= 3 && <Confetti />}
-      {(phase === 'reveal' && res && res.correct) && <Confetti key={`cf${i}`} count={18} />}
+      {phase === 'finish' && score >= 3 && <Confetti colors={['#FFC400','#ffffff','#0F9D74','#D81B60']} />}
+      {(phase === 'reveal' && res && res.correct) && <Confetti key={`cf${i}`} count={18} colors={['#FFC400','#ffffff','#0F9D74','#D81B60']} />}
     </View>
   );
 };
@@ -2924,7 +2969,7 @@ const LessonStage = ({ flow, c, l, say, autoVoice, sfxOff, onToggleSfx, onLeave,
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
           <TouchableOpacity onPress={onLeave} style={{ padding: 8 }}><Text style={{ color: '#fff', fontSize: 20, fontWeight: '900' }}>✕</Text></TouchableOpacity>
           <View style={{ flexDirection: 'row' }}>
-            {flow.steps.map((_, k) => <View key={k} style={{ width: k === flow.step && !intro ? 22 : 10, height: 10, borderRadius: 5, marginHorizontal: 3, backgroundColor: k < flow.step ? Y : k === flow.step && !intro ? '#fff' : '#3a3a3a' }} />)}
+            {flow.steps.map((_, k) => <View key={k} style={{ width: k === flow.step && !intro ? 22 : 10, height: 10, borderRadius: 5, marginHorizontal: 3, backgroundColor: k < flow.step ? Y : k === flow.step && !intro ? '#fff' : '#5A5320' }} />)}
           </View>
           <TouchableOpacity onPress={onToggleSfx} style={{ padding: 8 }}><Text style={{ fontSize: 20 }}>{sfxOff ? '🔇' : '🔊'}</Text></TouchableOpacity>
         </View>
@@ -4432,7 +4477,7 @@ export default function App() {
     };
     const dots = (
       <View style={[styles.rowWrap, { justifyContent: 'center', marginBottom: 6 }]}>
-        {[0, 1, 2, 3, 4].map(i => <View key={i} style={{ width: i === step ? 22 : 8, height: 8, borderRadius: 4, marginHorizontal: 3, backgroundColor: i <= step ? Y : '#3a3a3a' }} />)}
+        {[0, 1, 2, 3, 4].map(i => <View key={i} style={{ width: i === step ? 22 : 8, height: 8, borderRadius: 4, marginHorizontal: 3, backgroundColor: i <= step ? Y : '#5A5320' }} />)}
       </View>
     );
     const top = (
@@ -4605,6 +4650,14 @@ export default function App() {
               </View>
             </Card>
           </OnbIn>
+        )}
+
+        {pendingChal === 0 && onboarded && (
+          <Card style={styles.todayCard}>
+            <Text style={styles.eyebrow}>QUIZ BATTLE</Text>
+            <Text style={styles.body}>Test your dialect against another member.</Text>
+            <View style={[styles.rowWrap, { marginTop: 8 }]}><Button small active onPress={() => openChallenges(null)}>Start a battle</Button></View>
+          </Card>
         )}
 
         {pendingChal > 0 && (
@@ -6701,22 +6754,22 @@ export default function App() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: BG },
   topLogo: { width: 150, height: 54, marginLeft: -6 },
-  topbar: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: '#292929' },
+  topbar: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: '#4A431A' },
   brand: { fontSize: 20, fontWeight: '900', letterSpacing: 1.5, color: WHITE },
   topSub: { fontSize: 9, color: MUTED, letterSpacing: 2, marginTop: 4 },
   content: { padding: 18, paddingBottom: 35 },
-  wordRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: '#2a2a2a' },
+  wordRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: '#3A3416' },
   wordAr: { fontSize: 20, color: WHITE, fontWeight: '700', textAlign: 'left' },
   wordTr: { fontSize: 13, color: Y, marginTop: 2 },
   wordEn: { fontSize: 13, color: MUTED, marginTop: 2 },
   xpToast: { alignSelf: 'center', marginTop: 10, backgroundColor: Y, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 6 },
   xpToastText: { color: BG, fontWeight: '900', fontSize: 15 },
-  stickyBar: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 18, paddingTop: 8, paddingBottom: 8, backgroundColor: BG, borderTopWidth: 1, borderTopColor: '#2a2a2a' },
+  stickyBar: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 18, paddingTop: 8, paddingBottom: 8, backgroundColor: BG, borderTopWidth: 1, borderTopColor: '#3A3416' },
   header: { marginBottom: 20 },
   heading: { fontSize: 32, fontWeight: '900', color: WHITE, marginTop: 4, letterSpacing: -0.5 },
   stepQuestion: { fontSize: 20, fontWeight: '900', color: WHITE, lineHeight: 27, marginTop: 4 },
   stageFull: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 55, backgroundColor: BG },
-  stageCard: { backgroundColor: CARD, borderRadius: 16, borderWidth: 1, borderColor: '#292929', padding: 16 },
+  stageCard: { backgroundColor: CARD, borderRadius: 16, borderWidth: 1, borderColor: '#4A431A', padding: 16 },
   muted: { fontSize: 13, color: MUTED, lineHeight: 20, marginTop: 4 },
   tiny: { fontSize: 11, color: MUTED, marginTop: 7, lineHeight: 17 },
   hero: { backgroundColor: Y, borderRadius: 18, padding: 22, marginBottom: 16 },
@@ -6724,17 +6777,17 @@ const styles = StyleSheet.create({
   onbYellow: { flex: 1, backgroundColor: Y },
   onbContent: { padding: 20, paddingTop: 28, paddingBottom: 40, maxWidth: 520, width: '100%', alignSelf: 'center' },
   onbTitle: { fontSize: 26, fontWeight: '900', color: WHITE, marginBottom: 14, lineHeight: 32 },
-  onbChoice: { flexDirection: 'row', alignItems: 'center', backgroundColor: CARD, borderWidth: 2, borderColor: '#414141', borderRadius: 14, padding: 14, marginBottom: 10 },
+  onbChoice: { flexDirection: 'row', alignItems: 'center', backgroundColor: CARD, borderWidth: 2, borderColor: '#5A5320', borderRadius: 14, padding: 14, marginBottom: 10 },
   onbChoiceOn: { borderColor: Y },
   onbChoiceTitle: { fontSize: 17, fontWeight: '900', color: WHITE },
   onbTick: { fontSize: 20, color: Y, fontWeight: '900', marginLeft: 10 },
   tabIntroBack: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 40, backgroundColor: BG },
   tabIntroSheet: { flex: 1, width: '100%', maxWidth: 560, alignSelf: 'center' },
-  onbHear: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#2a2a2a', alignItems: 'center', justifyContent: 'center', marginLeft: 8 },
+  onbHear: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#3A3416', alignItems: 'center', justifyContent: 'center', marginLeft: 8 },
   heroEyebrow: { fontSize: 10, fontWeight: '900', letterSpacing: 1.4, color: BG },
   heroTitle: { fontSize: 30, fontWeight: '900', color: BG, marginTop: 13, lineHeight: 35 },
   heroText: { fontSize: 14, color: '#252525', lineHeight: 22, marginTop: 10, marginBottom: 18 },
-  button: { backgroundColor: '#242424', paddingVertical: 14, paddingHorizontal: 16, borderRadius: 14, alignItems: 'center', marginTop: 9, marginRight: 7, borderWidth: 1, borderColor: '#3a3a3a', borderBottomWidth: 3 },
+  button: { backgroundColor: '#383214', paddingVertical: 14, paddingHorizontal: 16, borderRadius: 14, alignItems: 'center', marginTop: 9, marginRight: 7, borderWidth: 1, borderColor: '#5A5320', borderBottomWidth: 3 },
   smallButton: { paddingVertical: 8, paddingHorizontal: 12, borderRadius: 12 },
   activeButton: { backgroundColor: Y, borderColor: '#B89F00' },
   disabledButton: { opacity: 0.4 },
@@ -6744,13 +6797,13 @@ const styles = StyleSheet.create({
   statNumber: { fontSize: 25, fontWeight: '900', color: Y },
   sectionTitle: { fontSize: 19, fontWeight: '900', color: WHITE, marginTop: 17, marginBottom: 10 },
   sectionTitleFirst: { fontSize: 19, fontWeight: '900', color: WHITE, marginBottom: 6 },
-  card: { backgroundColor: CARD, borderRadius: 16, padding: 16, marginBottom: 12, borderWidth: 1, borderColor: '#292929' },
-  courseCard: { backgroundColor: CARD, borderRadius: 14, padding: 15, marginBottom: 10, borderWidth: 1, borderColor: '#292929' },
+  card: { backgroundColor: CARD, borderRadius: 16, padding: 16, marginBottom: 12, borderWidth: 1, borderColor: '#4A431A' },
+  courseCard: { backgroundColor: CARD, borderRadius: 14, padding: 15, marginBottom: 10, borderWidth: 1, borderColor: '#4A431A' },
   courseTop: { flexDirection: 'row', alignItems: 'center' },
   flag: { fontSize: 29, marginRight: 12 },
   cardTitle: { fontSize: 16, fontWeight: '800', color: WHITE },
   arrow: { fontSize: 28, color: Y },
-  progressTrack: { height: 10, backgroundColor: '#2a2a2a', borderRadius: 10, overflow: 'hidden', marginTop: 13 },
+  progressTrack: { height: 10, backgroundColor: '#3A3416', borderRadius: 10, overflow: 'hidden', marginTop: 13 },
   progressFill: { height: 10, backgroundColor: Y, borderRadius: 10 },
   progressText: { fontSize: 13, color: WHITE },
   back: { fontSize: 14, color: Y, marginBottom: 12 },
@@ -6764,11 +6817,11 @@ const styles = StyleSheet.create({
   translit: { fontSize: 15, color: Y, textAlign: 'center', marginBottom: 7 },
   meaning: { fontSize: 16, color: WHITE, textAlign: 'center' },
   body: { fontSize: 14, color: WHITE, lineHeight: 22, marginTop: 7 },
-  quizCard: { backgroundColor: '#191919', borderWidth: 3, borderColor: '#555555', borderRadius: 16, padding: 16, marginBottom: 14 },
+  quizCard: { backgroundColor: '#2E2A12', borderWidth: 3, borderColor: '#6E6630', borderRadius: 16, padding: 16, marginBottom: 14 },
   correctGlow: { backgroundColor: '#06391C', borderColor: '#00FF66' },
   wrongGlow: { backgroundColor: '#3D1010', borderColor: '#FF3030' },
-  option: { padding: 14, borderWidth: 1, borderColor: '#555555', borderRadius: 10, marginTop: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#242424' },
-  optionPicked: { borderColor: Y, backgroundColor: '#2a2410' },
+  option: { padding: 14, borderWidth: 1, borderColor: '#6E6630', borderRadius: 10, marginTop: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#383214' },
+  optionPicked: { borderColor: Y, backgroundColor: '#3A3010' },
   optionCorrect: { backgroundColor: '#08752D', borderColor: '#00FF66', borderWidth: 2 },
   optionWrong: { backgroundColor: '#8A1717', borderColor: '#FF3030', borderWidth: 2 },
   optionSelected: { backgroundColor: '#3D3500', borderColor: Y, borderWidth: 2 },
@@ -6780,20 +6833,20 @@ const styles = StyleSheet.create({
   feedbackWrong: { backgroundColor: '#651313', borderWidth: 2, borderColor: '#FF3030' },
   feedbackTitle: { fontSize: 19, fontWeight: '900', color: WHITE },
   feedbackText: { fontSize: 14, color: WHITE, lineHeight: 21, marginTop: 6 },
-  gameTile: { padding: 12, borderWidth: 1, borderColor: '#555555', borderRadius: 10, marginTop: 8, backgroundColor: '#242424', minHeight: 50, justifyContent: 'center' },
+  gameTile: { padding: 12, borderWidth: 1, borderColor: '#6E6630', borderRadius: 10, marginTop: 8, backgroundColor: '#383214', minHeight: 50, justifyContent: 'center' },
   gameTileText: { color: WHITE, fontSize: 14, fontWeight: '700', textAlign: 'center' },
   gameTileAr: { fontSize: 18, writingDirection: 'rtl' },
   gameTileSel: { borderColor: Y, borderWidth: 2, backgroundColor: '#2B2800' },
   gameTileDone: { borderColor: '#00FF66', backgroundColor: '#06391C', opacity: 0.7 },
   gameTileBad: { borderColor: '#FF3030', backgroundColor: '#651313' },
   gameChip: { paddingVertical: 10, paddingHorizontal: 14, margin: 4, marginTop: 4, minHeight: 0 },
-  gameChipGhost: { borderWidth: 1, borderColor: '#333', borderRadius: 10, backgroundColor: '#161616', opacity: 0.35, padding: 10, paddingHorizontal: 14 },
+  gameChipGhost: { borderWidth: 1, borderColor: '#4A431A', borderRadius: 10, backgroundColor: '#161616', opacity: 0.35, padding: 10, paddingHorizontal: 14 },
   buildLine: { minHeight: 64, flexWrap: 'wrap', alignItems: 'center', borderWidth: 2, borderColor: '#444', borderStyle: 'dashed', borderRadius: 12, padding: 6, marginBottom: 12 },
   buildOk: { borderColor: '#00FF66', backgroundColor: '#06391C' },
   buildBad: { borderColor: '#FF3030', backgroundColor: '#3D1010' },
   buildBank: { flexWrap: 'wrap', justifyContent: 'center', marginBottom: 8 },
   rtlText: { writingDirection: 'rtl', textAlign: 'right', fontSize: 17 },
-  levelTrack: { height: 16, borderRadius: 8, backgroundColor: '#2A2A2A', overflow: 'hidden', borderWidth: 1, borderColor: '#444' },
+  levelTrack: { height: 16, borderRadius: 8, backgroundColor: '#3A3416', overflow: 'hidden', borderWidth: 1, borderColor: '#444' },
   levelFill: { height: '100%', backgroundColor: Y, borderRadius: 8 },
   levelUpBanner: { backgroundColor: Y, borderRadius: 12, padding: 12, marginBottom: 12 },
   levelUpText: { color: BG, fontSize: 16, fontWeight: '900', textAlign: 'center' },
@@ -6807,7 +6860,7 @@ const styles = StyleSheet.create({
   completeButtonText: { color: WHITE, fontWeight: '900', fontSize: 14 },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   rowWrap: { flexDirection: 'row', flexWrap: 'wrap', marginBottom: 10 },
-  input: { backgroundColor: CARD, borderWidth: 1, borderColor: '#414141', borderRadius: 10, padding: 13, color: WHITE, fontSize: 16, marginBottom: 12 },
+  input: { backgroundColor: CARD, borderWidth: 1, borderColor: '#5A5320', borderRadius: 10, padding: 13, color: WHITE, fontSize: 16, marginBottom: 12 },
   label: { fontSize: 12, color: Y, fontWeight: '800', marginTop: 8, marginBottom: 5 },
   postHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   postMeta: { fontSize: 13, color: WHITE, fontWeight: '800' },
@@ -6820,11 +6873,11 @@ const styles = StyleSheet.create({
   personFlag: { fontSize: 34, marginRight: 12 },
   profileIcon: { fontSize: 45, textAlign: 'center', marginBottom: 8 },
   yellowText: { fontSize: 15, color: Y, fontWeight: '900', marginTop: 14 },
-  testLink: { marginTop: 12, paddingTop: 10, borderTopWidth: 1, borderTopColor: '#333' },
+  testLink: { marginTop: 12, paddingTop: 10, borderTopWidth: 1, borderTopColor: '#4A431A' },
   testLinkText: { color: Y, fontSize: 13, fontWeight: '800' },
-  comment: { backgroundColor: '#242424', padding: 10, borderRadius: 9, marginTop: 8 },
+  comment: { backgroundColor: '#383214', padding: 10, borderRadius: 9, marginTop: 8 },
   commentUser: { color: Y, fontSize: 12, fontWeight: '900' },
-  chatComposer: { flexDirection: 'row', alignItems: 'center', padding: 12, backgroundColor: '#111', borderTopWidth: 1, borderTopColor: '#333' },
+  chatComposer: { flexDirection: 'row', alignItems: 'center', padding: 12, backgroundColor: '#111', borderTopWidth: 1, borderTopColor: '#4A431A' },
   sendButton: { backgroundColor: Y, padding: 13, borderRadius: 10, marginLeft: 8 },
   sendButtonText: { color: BG, fontWeight: '900' },
   nav: { flexDirection: 'row', backgroundColor: '#111', borderTopWidth: 1, borderTopColor: '#303030', paddingTop: 8, paddingBottom: 8, paddingHorizontal: 2 },
@@ -6832,7 +6885,7 @@ const styles = StyleSheet.create({
   navIconBox: { width: 30, height: 28, alignItems: 'center', justifyContent: 'center' },
   navText: { fontSize: 10, fontWeight: '700', marginTop: 3, textAlign: 'center' },
   userBubble: { backgroundColor: '#3D3500', borderColor: Y, borderWidth: 1, borderRadius: 14, padding: 12, marginBottom: 10, alignSelf: 'flex-end', maxWidth: '85%' },
-  botBubble: { backgroundColor: CARD, borderColor: '#292929', borderWidth: 1, borderRadius: 14, padding: 12, marginBottom: 10, alignSelf: 'flex-start', maxWidth: '92%' },
+  botBubble: { backgroundColor: CARD, borderColor: '#4A431A', borderWidth: 1, borderRadius: 14, padding: 12, marginBottom: 10, alignSelf: 'flex-start', maxWidth: '92%' },
   todayCard: { borderColor: Y, borderWidth: 1 },
   flame: { fontSize: 26, marginRight: 6 },
   streakNum: { fontSize: 36, fontWeight: '900', color: Y, lineHeight: 42 },
@@ -6859,13 +6912,13 @@ const styles = StyleSheet.create({
   splashArabic: { color: Y, fontSize: 40, fontWeight: '900', marginBottom: 10 },
   splashBrand: { color: WHITE, fontSize: 30, fontWeight: '900', letterSpacing: 3 },
   tagline: { color: Y, fontSize: 11, fontWeight: '800', letterSpacing: 3, marginTop: 22 },
-  loadingTrack: { position: 'absolute', bottom: 55, width: 140, height: 4, borderRadius: 4, backgroundColor: '#333', overflow: 'hidden' },
+  loadingTrack: { position: 'absolute', bottom: 55, width: 140, height: 4, borderRadius: 4, backgroundColor: '#4A431A', overflow: 'hidden' },
   loadingFill: { height: 4, backgroundColor: Y },
   banner: { backgroundColor: '#2A2400', borderWidth: 1, borderColor: Y, borderRadius: 10, padding: 12, marginBottom: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   bannerText: { color: WHITE, fontSize: 12, lineHeight: 18, flex: 1 },
   bannerLink: { color: Y, fontWeight: '900', marginLeft: 12 },
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.75)', justifyContent: 'center', padding: 24 },
-  modalBox: { backgroundColor: CARD, borderRadius: 16, padding: 20, borderWidth: 1, borderColor: '#333' },
+  modalBox: { backgroundColor: CARD, borderRadius: 16, padding: 20, borderWidth: 1, borderColor: '#4A431A' },
   modalTitle: { fontSize: 19, fontWeight: '900', color: WHITE },
   modalActions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', marginTop: 14 }
 });
