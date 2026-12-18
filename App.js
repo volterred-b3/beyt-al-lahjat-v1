@@ -635,6 +635,25 @@ const AR_EXACT = {
   "Posts are public. Please be kind and keep private details private.": "المنشورات عامة. من فضلك كن لطيفًا ولا تشارك تفاصيل خاصة.",
   "We’ll alert you when someone replies.": "سننبهك عندما يردّ أحدهم.",
   "Turn on notifications in Profile to hear when someone replies.": "فعّل الإشعارات من الملف الشخصي لتعرف عندما يردّ أحدهم.",
+  "YOUR FIRST LESSON": "درسك الأول",
+  "Start lesson ›": "ابدأ الدرس ›",
+  "Look around first": "تجوّل أولًا",
+  "Tap to skip": "اضغط للتخطي",
+  "Ready?": "جاهز؟",
+  "Let’s go! →": "هيا بنا! ←",
+  "Add to your home screen for one-tap access": "أضف التطبيق إلى شاشتك الرئيسية للوصول بنقرة واحدة",
+  "No sound played": "لم يُسمع أي صوت",
+  "Your phone didn’t start the voice. Check the volume and the side silent switch, then try the sound check.": "لم يبدأ هاتفك تشغيل الصوت. تحقق من مستوى الصوت ومفتاح الصامت الجانبي، ثم جرّب فحص الصوت.",
+  "Sound check": "فحص الصوت",
+  "Play a beep": "شغّل صوت تنبيه",
+  "Did you hear the beep?": "هل سمعت صوت التنبيه؟",
+  "Did you hear the Arabic voice?": "هل سمعت الصوت العربي؟",
+  "Yes": "نعم",
+  "No": "لا",
+  "All good ✅": "كل شيء بخير ✅",
+  "The voice works on this phone.": "الصوت يعمل على هذا الهاتف.",
+  "Your phone is muted": "هاتفك صامت",
+  "The phone isn’t playing any web sound. Turn off silent mode (the side switch), raise the volume, and make sure Bluetooth isn’t sending sound to another device. Then try again.": "لا يشغّل الهاتف أي صوت من المواقع. أوقف وضع الصامت (المفتاح الجانبي)، وارفع مستوى الصوت، وتأكد من أن البلوتوث لا يرسل الصوت إلى جهاز آخر. ثم حاول مرة أخرى.",
   "Private messages": "الرسائل الخاصة",
   "Moderator sign-in": "دخول المشرفين",
   "Moderator access": "صلاحية المشرف",
@@ -651,9 +670,7 @@ const AR_EXACT = {
   "Learning Arabic": "تعلّم العربية",
   "Back": "رجوع",
   "Next": "التالي",
-  "Done": "تم",
-  "Yes": "نعم",
-  "No": "لا"
+  "Done": "تم"
 };
 const AR_PATTERNS_RAW = [
   ["{0} ({1}) means “{2}”.", "{0} ({1}) تعني «{2}»."],
@@ -787,6 +804,11 @@ const AR_PATTERNS_RAW = [
   ["🔒 {0} · {1} wins", "🔒 {0} · {1} انتصارات"],
   ["{0}: {1}/8", "{0}: {1}/8"],
   ["{0} · {1} lessons", "{0} · {1} دروس"],
+  ["Nice to meet you, {0}!", "يسعدنا لقاؤك يا {0}!"],
+  ["You’re learning {0}", "أنت تتعلّم {0}"],
+  ["{0} short steps · about 2 minutes", "{0} خطوات قصيرة · نحو دقيقتين"],
+  ["Welcome, {0}! 👋", "أهلًا، {0}! 👋"],
+  ["{0} short steps, about 2 minutes. Learn a phrase, then play a quick game with it.", "{0} خطوات قصيرة، نحو دقيقتين. تعلّم عبارة ثم العب بها لعبة سريعة."],
   ["Post “{0}” and native speakers will tell you if it sounds right.", "انشر «{0}» وسيخبرك المتحدثون الأصليون إن كانت صحيحة."],
   ["{0} · Invite {1} friend{2}", "{0} · ادعُ {1} من الأصدقاء"],
   ["{0} · Unlocked", "{0} · مفتوح"]
@@ -1483,6 +1505,29 @@ const pickVoice = (voices, wanted) => {
 
 // iPhone only lets a page speak after a real tap. Say a silent word on the very first tap so later automatic voices work too.
 let voiceUnlocked = false;
+// Tell the phone this page is "playing audio", so the side silent switch doesn't mute it (Safari on iPhone, iOS 16.4 and later).
+const wakeAudio = () => {
+  try { if (typeof navigator !== 'undefined' && navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* not supported */ }
+};
+// A short beep: tells "the phone is muted" apart from "the voice is broken".
+const playBeep = () => {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return false;
+    wakeAudio();
+    const ctx = new AC();
+    if (ctx.resume) ctx.resume();
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.frequency.value = 660;
+    g.gain.value = 0.25;
+    o.connect(g);
+    g.connect(ctx.destination);
+    o.start();
+    setTimeout(() => { try { o.stop(); ctx.close(); } catch (e) { /* ignore */ } }, 600);
+    return true;
+  } catch (e) { return false; }
+};
 const rearmVoice = () => {
   // Coming back from the background: the phone may have put speech to sleep, so clear it and unlock again on the next tap
   if (!hasWebSpeech()) return;
@@ -1491,6 +1536,7 @@ const rearmVoice = () => {
   ['touchend', 'click'].forEach(ev => document.addEventListener(ev, unlockVoice, { once: true, passive: true }));
 };
 const unlockVoice = () => {
+  wakeAudio();
   if (voiceUnlocked || !hasWebSpeech()) return;
   voiceUnlocked = true;
   try {
@@ -1499,11 +1545,13 @@ const unlockVoice = () => {
     window.speechSynthesis.speak(u);
   } catch (e) { /* fine */ }
 };
-const speakWeb = async (text, dialect, slow, queue) => {
+const speakWeb = async (text, dialect, slow, queue, info) => {
+  wakeAudio();
   const synth = window.speechSynthesis;
   const wanted = VOICE_LOCALES[dialect] || ['ar'];
   const voices = await webVoices();
   const voice = pickVoice(voices, wanted);
+  if (info) { info.voices = voices.length; info.voice = voice ? `${voice.name} (${voice.lang || voice.language})` : 'none chosen'; }
   if (!voice && voices.length) return 'no-voice';
   try {
     if (!queue) {
@@ -1520,8 +1568,9 @@ const speakWeb = async (text, dialect, slow, queue) => {
       u.pitch = 1;
       u.volume = 1;
       let settled = false;
+      const t0 = Date.now();
       const done = r => { if (!settled) { settled = true; resolve(r); } };
-      u.onstart = () => done('ok');
+      u.onstart = () => { if (info) info.startMs = Date.now() - t0; done('ok'); };
       u.onerror = e => done(e && (e.error === 'interrupted' || e.error === 'canceled') ? 'ok' : 'error');
       try { if (synth.paused) synth.resume(); } catch (e) { /* ignore */ }
       synth.speak(u);
@@ -1534,7 +1583,8 @@ const speakWeb = async (text, dialect, slow, queue) => {
       await new Promise(res => setTimeout(res, 200));
       r = await attempt(false);
     }
-    return r === 'stalled' ? 'ok' : r;
+    if (info) info.result = r;
+    return r;
   } catch (e) {
     return 'error';
   }
@@ -1553,11 +1603,11 @@ const voiceReport = async () => {
   };
 };
 
-const speakText = async (text, dialect, slow, queue) => {
+const speakText = async (text, dialect, slow, queue, info) => {
   if (!text) return 'ok';
   if (Platform.OS === 'web') {
     if (!hasWebSpeech()) return 'unsupported';
-    return speakWeb(text, dialect, slow, queue);
+    return speakWeb(text, dialect, slow, queue, info);
   }
   const wanted = VOICE_LOCALES[dialect] || ['ar'];
   let voices = voiceCache || [];
@@ -2147,6 +2197,94 @@ const WeekStrip = ({ habit, today }) => {
   );
 };
 
+/* ───────────── First-visit guided intro: a few short animated beats, then "Let's go" ───────────── */
+const reduceMotion = () => isWeb && !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+const Bounce = ({ children, style }) => {
+  const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (reduceMotion()) return undefined;
+    const a = Animated.loop(Animated.sequence([
+      Animated.timing(v, { toValue: 1, duration: 450, useNativeDriver: false }),
+      Animated.timing(v, { toValue: 0, duration: 450, useNativeDriver: false }),
+      Animated.delay(900)
+    ]));
+    a.start();
+    return () => a.stop();
+  }, []);
+  return <Animated.View style={[{ transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [0, -6] }) }] }, style]}>{children}</Animated.View>;
+};
+const FirstIntro = ({ name, flag, course, title, steps, onStart }) => {
+  const rm = reduceMotion();
+  const [beat, setBeat] = useState(rm ? 3 : 0);
+  const fade = useRef(new Animated.Value(0)).current;
+  const pop = useRef(new Animated.Value(0)).current;
+  const wave = useRef(new Animated.Value(0)).current;
+  const bar = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const running = [];
+    const go = a => { running.push(a); a.start(); };
+    fade.setValue(0); pop.setValue(0); bar.setValue(0);
+    go(Animated.timing(fade, { toValue: 1, duration: rm ? 0 : 350, useNativeDriver: false }));
+    go(Animated.spring(pop, { toValue: 1, friction: 5, tension: 120, useNativeDriver: false }));
+    if (beat === 0 && !rm) go(Animated.loop(Animated.sequence([
+      Animated.timing(wave, { toValue: 1, duration: 260, useNativeDriver: false }),
+      Animated.timing(wave, { toValue: 0, duration: 260, useNativeDriver: false })
+    ])));
+    if (beat === 2) go(Animated.timing(bar, { toValue: 1, duration: rm ? 0 : 900, useNativeDriver: false }));
+    let t;
+    if (beat < 3) t = setTimeout(() => setBeat(b => b + 1), 1200);
+    return () => { clearTimeout(t); running.forEach(a => a.stop()); };
+  }, [beat]);
+  const slide = fade.interpolate({ inputRange: [0, 1], outputRange: [16, 0] });
+  const scale = pop.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] });
+  const emoji = { fontSize: 60, marginTop: 6, textAlign: 'center' };
+  return (
+    <ScrollView contentContainerStyle={styles.content}>
+      <TouchableOpacity activeOpacity={1} onPress={() => beat < 3 && setBeat(3)}>
+        <View style={styles.hero}>
+          <View style={[styles.rowWrap, { justifyContent: 'center', marginBottom: 4 }]}>
+            {[0, 1, 2, 3].map(i => <View key={i} style={{ width: i === beat ? 22 : 8, height: 8, borderRadius: 4, marginHorizontal: 3, backgroundColor: i <= beat ? BG : 'rgba(0,0,0,0.2)' }} />)}
+          </View>
+          <Animated.View style={{ opacity: fade, transform: [{ translateY: slide }], alignItems: 'center', minHeight: 230, justifyContent: 'center' }}>
+            {beat === 0 && (
+              <>
+                <Animated.Text style={[emoji, { transform: [{ rotate: wave.interpolate({ inputRange: [0, 1], outputRange: ['-14deg', '22deg'] }) }] }]}>👋</Animated.Text>
+                <Text style={[styles.heroTitle, { textAlign: 'center' }]}>{`Nice to meet you, ${name}!`}</Text>
+              </>
+            )}
+            {beat === 1 && (
+              <>
+                <Animated.Text style={[emoji, { transform: [{ scale }] }]}>{flag || '🌍'}</Animated.Text>
+                <Text style={[styles.heroTitle, { textAlign: 'center' }]}>{`You’re learning ${course}`}</Text>
+              </>
+            )}
+            {beat === 2 && (
+              <>
+                <Text style={styles.heroEyebrow}>YOUR FIRST LESSON</Text>
+                <Text style={[styles.heroTitle, { textAlign: 'center' }]}>{title}</Text>
+                <Text style={[styles.heroText, { textAlign: 'center', marginBottom: 10 }]}>{`${steps} short steps · about 2 minutes`}</Text>
+                <View style={{ width: '80%', height: 10, borderRadius: 5, backgroundColor: 'rgba(0,0,0,0.18)', overflow: 'hidden' }}>
+                  <Animated.View style={{ height: 10, backgroundColor: BG, width: bar.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }} />
+                </View>
+              </>
+            )}
+            {beat === 3 && (
+              <>
+                <Animated.Text style={[emoji, { transform: [{ scale }] }]}>✨</Animated.Text>
+                <Text style={[styles.heroTitle, { textAlign: 'center' }]}>Ready?</Text>
+                <Text style={[styles.heroText, { textAlign: 'center' }]}>{title}</Text>
+              </>
+            )}
+          </Animated.View>
+        </View>
+      </TouchableOpacity>
+      {beat === 3
+        ? <Bounce><Button active onPress={onStart}>Let’s go! →</Button></Bounce>
+        : <TouchableOpacity onPress={() => setBeat(3)}><Text style={[styles.tiny, { textAlign: 'center' }]}>Tap to skip</Text></TouchableOpacity>}
+    </ScrollView>
+  );
+};
+
 /* ───────────── Intro screen ───────────── */
 const Splash = () => {
   const fade = useRef(new Animated.Value(0)).current;
@@ -2191,7 +2329,7 @@ export default function App() {
   const [onboarded, setOnboarded] = useState(false);
   const [startAfterName, setStartAfterName] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
-  const shortFirstRef = useRef(false); // the very first lesson after the welcome screen is shortened
+  const introFirstRef = useRef(false); // the very first lesson after the welcome screen opens with a short intro card
   const [mode, setMode] = useState('arabic'); // 'arabic' = learn Arabic · 'english' = learn English
   const [modeDraft, setModeDraft] = useState(
     typeof navigator !== 'undefined' && /^ar/i.test(navigator.language || '') ? 'english' : 'arabic'
@@ -2356,6 +2494,9 @@ export default function App() {
       showDialog('Voices not supported here', 'This browser can’t read text aloud. Try Chrome or Safari.');
     } else if (r === 'error') {
       showDialog('Could not play audio', 'Please try again.');
+    } else if (r === 'stalled') {
+      showDialog('No sound played', 'Your phone didn’t start the voice. Check the volume and the side silent switch, then try the sound check.',
+        [{ text: 'Sound check', primary: true, onPress: () => checkVoices() }, { text: 'Close' }]);
     }
   };
 
@@ -2824,7 +2965,7 @@ export default function App() {
   useEffect(() => {
     if (!startAfterName || !onboarded || !hydrated) return;
     setStartAfterName(false);
-    shortFirstRef.current = true;
+    introFirstRef.current = true;
     continueLearning();
   }, [startAfterName, onboarded, hydrated]);
 
@@ -2905,19 +3046,15 @@ export default function App() {
   const beginLesson = (name, idx) => {
     let steps = buildLessonFlow(name, idx);
     if (!steps.length) return;
-    if (shortFirstRef.current) {
-      // First ever lesson: learn it, hear it, quick check (3 steps) for a fast first win
-      shortFirstRef.current = false;
-      const short = [steps.find(x => x.type === 'teach'), steps.find(x => x.type === 'listen'), [...steps].reverse().find(x => x.type === 'check')].filter(Boolean);
-      if (short.length >= 2) steps = short;
-    }
-    track('lesson_start');
+    const intro = introFirstRef.current;
+    introFirstRef.current = false;
+    if (!intro) track('lesson_start'); // with the intro card, it is counted when they tap Start
     setMoreOpen(false);
     setCourse(name);
     setLessonIndex(idx);
     setSelected(null);
     setPlacement(null);
-    setFlow({ course: name, idx, steps, step: 0, mistakes: 0, summary: null, startXp: habitRef.current.xp, earned: 0, goal: false, toast: null, wasNew: !completed[`${name}-${idx}`] });
+    setFlow({ course: name, idx, steps, step: 0, mistakes: 0, summary: null, intro, startXp: habitRef.current.xp, earned: 0, goal: false, toast: null, wasNew: !completed[`${name}-${idx}`] });
     setTab('Practice');
   };
   const startFlow = () => beginLesson(course, lessonIndex);
@@ -3344,15 +3481,36 @@ export default function App() {
     ]);
   };
 
+  // Sound check: 1) a beep, 2) a voice test with a report of what the phone did. Tells "muted phone" from "broken voice".
   const checkVoices = async () => {
     const r = await voiceReport();
     if (!r.supported) { showDialog('Voices not supported here', 'This browser can’t read text aloud. Try Chrome or Safari.'); return; }
-    showDialog('Voice check',
-      `Opened as: ${isStandalone() ? 'installed app' : 'browser tab'}\nVoices found: ${r.total}\nArabic voices: ${r.arabic.length ? r.arabic.join(', ') : 'none'}` +
-      (r.arabic.length ? '' : isAndroidWeb()
-        ? '\n\nOn Android: Settings › System › Languages & input › Text-to-speech output › Google (⚙) › Install voice data › Arabic. Then reload this page.'
-        : '\n\nAdd an Arabic voice in your device’s text-to-speech settings, then reload this page.'),
-      [{ text: 'Play a test', onPress: () => say(ALL_COURSES[0].lessons[0].phrase, ALL_COURSES[0].name) }, { text: 'Close', primary: true }]);
+    const mode = `Opened as: ${isStandalone() ? 'installed app' : 'browser tab'}\nVoices found: ${r.total}\nArabic voices: ${r.arabic.length ? r.arabic.join(', ') : 'none'}`;
+    const voiceTest = () => {
+      const c = ALL_COURSES[0];
+      const info = {};
+      speakText(c.lessons[0].phrase, c.name, false, false, info).then(res => {
+        const heard = (yes) => {
+          if (yes) { showDialog('All good ✅', 'The voice works on this phone.'); return; }
+          const started = info.startMs != null;
+          showDialog(started ? 'The phone started the voice, but you heard nothing' : 'The phone never started the voice',
+            `Result: ${res}\nVoice used: ${info.voice || 'none'}\nStarted after: ${started ? info.startMs + ' ms' : 'never'}\n\n` +
+            (started
+              ? 'The voice is being played but is silent. On iPhone: turn the side switch off silent, raise the volume, and check Settings › Accessibility › Spoken Content › Voices › Arabic has a voice downloaded.'
+              : 'Close the app completely and open it again. If it still fails, open the site in Safari (or Chrome on Android) instead of the installed app, and restart the phone. Tell us what this screen says.'),
+            [{ text: 'Close', primary: true }]);
+        };
+        showDialog('Did you hear the Arabic voice?', '', [{ text: 'Yes', primary: true, onPress: () => heard(true) }, { text: 'No', onPress: () => heard(false) }]);
+      });
+    };
+    showDialog('Sound check', `${mode}\n\nStep 1: tap “Play a beep”. Turn the volume up and make sure the side switch isn’t on silent.`,
+      [{ text: 'Play a beep', primary: true, onPress: () => {
+        playBeep();
+        setTimeout(() => showDialog('Did you hear the beep?', '', [
+          { text: 'Yes', primary: true, onPress: () => voiceTest() },
+          { text: 'No', onPress: () => showDialog('Your phone is muted', 'The phone isn’t playing any web sound. Turn off silent mode (the side switch), raise the volume, and make sure Bluetooth isn’t sending sound to another device. Then try again.') }
+        ]), 900);
+      } }, { text: 'Close' }]);
   };
 
   const loadStats = async () => {
@@ -3870,7 +4028,8 @@ export default function App() {
           {isWeb && !installed && !hints.install && !inAppBrowserName() && (
             <Card style={styles.todayCard}>
               <View style={[styles.rowWrap, { alignItems: 'center' }]}>
-                <Text style={[styles.body, { flex: 1 }]}>📲 Add to your home screen for one-tap access</Text>
+                <Bounce><Text style={styles.body}>📲</Text></Bounce>
+                <Text style={[styles.body, { flex: 1 }]}>Add to your home screen for one-tap access</Text>
                 <Button small active onPress={doInstall}>{installEvt ? 'Install' : 'How to install'}</Button>
                 <Button small onPress={() => setHints(h => ({ ...h, install: true }))}>Not now</Button>
               </View>
@@ -3890,6 +4049,10 @@ export default function App() {
           )}
         </ScrollView>
       );
+    }
+    if (flow.intro) {
+      return <FirstIntro name={profileName} flag={c.flag} course={c.name} title={l.title} steps={flow.steps.length}
+        onStart={() => { track('lesson_start'); setFlow({ ...flow, intro: false }); }} />;
     }
     const st = flow.steps[flow.step];
     const [icon, label] = STEP_INFO[st.type];
