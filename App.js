@@ -618,6 +618,28 @@ const AR_EXACT = {
   "British": "البريطانية",
   "Messages": "الرسائل",
   "Chat": "الدردشة",
+  "GET READY": "استعد",
+  "GO!": "انطلق!",
+  "QUESTION": "السؤال",
+  "FINAL QUESTION": "السؤال الأخير",
+  "LOCKED IN!": "تم تسجيل إجاباتك!",
+  "See the results →": "شاهد النتائج ←",
+  "Sending your answers…": "جارٍ إرسال إجاباتك…",
+  "Not quite": "ليس تمامًا",
+  "⏱ Time’s up!": "⏱ انتهى الوقت!",
+  "+1 ✨": "+1 ✨",
+  "NICE! 👏": "جميل! 👏",
+  "BRILLIANT! ✨": "رائع! ✨",
+  "HAT-TRICK! 🎩": "ثلاثية! 🎩",
+  "ON FIRE! 🔥": "مشتعل! 🔥",
+  "UNSTOPPABLE! 🚀": "لا يمكن إيقافك! 🚀",
+  "Perfect round! 🌟": "جولة مثالية! 🌟",
+  "Great answering!": "إجابات رائعة!",
+  "Every battle makes you sharper.": "كل معركة تجعلك أمهر.",
+  "GROUP BATTLE": "معركة جماعية",
+  "Leave the battle?": "هل تريد ترك المعركة؟",
+  "Keep playing": "تابع اللعب",
+  "Answers you have already locked in stay locked. You can come back and finish it before it expires.": "الإجابات التي سجّلتها تبقى كما هي. يمكنك العودة وإنهاؤها قبل انتهاء الوقت.",
   "The community is waiting for you 💬": "المجتمع بانتظارك 💬",
   "⚔ How quiz battles work": "⚔️ كيف تعمل معارك الاختبارات",
   "Pick an opponent, or start a group of 3 to 10": "اختر خصمًا، أو ابدأ مجموعة من 3 إلى 10",
@@ -1614,6 +1636,48 @@ const playBeep = () => {
     return true;
   } catch (e) { return false; }
 };
+
+/* ───────────── Game sounds (made with the browser's own audio, so no files to download) ───────────── */
+let _sfxCtx = null;
+let sfxMuted = false;
+const sfxCtx = () => {
+  if (!isWeb) return null;
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    if (!_sfxCtx) _sfxCtx = new AC();
+    if (_sfxCtx.state === 'suspended' && _sfxCtx.resume) _sfxCtx.resume();
+    return _sfxCtx;
+  } catch (e) { return null; }
+};
+const tone = (freq, at, dur, type = 'sine', vol = 0.16) => {
+  const c = sfxCtx();
+  if (!c || sfxMuted) return;
+  try {
+    const t = c.currentTime + at;
+    const o = c.createOscillator();
+    const g = c.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(c.destination);
+    o.start(t); o.stop(t + dur + 0.05);
+  } catch (e) { /* ignore */ }
+};
+const SFX = {
+  tick: () => tone(900, 0, 0.06, 'square', 0.06),
+  count: () => tone(440, 0, 0.2, 'triangle', 0.22),
+  go: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.07, 0.28, 'triangle', 0.22)),
+  whoosh: () => { tone(260, 0, 0.16, 'sine', 0.1); tone(520, 0.06, 0.16, 'sine', 0.08); },
+  correct: () => { tone(660, 0, 0.12, 'triangle', 0.22); tone(880, 0.09, 0.12, 'triangle', 0.22); tone(1320, 0.18, 0.24, 'triangle', 0.22); },
+  combo: n => [0, 1, 2].forEach(i => tone(880 + n * 70 + i * 220, 0.3 + i * 0.07, 0.16, 'triangle', 0.18)),
+  wrong: () => { tone(220, 0, 0.18, 'sawtooth', 0.12); tone(150, 0.14, 0.3, 'sawtooth', 0.12); },
+  win: () => [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => tone(f, i * 0.1, 0.34, 'triangle', 0.22)),
+  meh: () => [392, 330].forEach((f, i) => tone(f, i * 0.16, 0.3, 'triangle', 0.16))
+};
+const playSfx = (k, a) => { try { if (SFX[k]) SFX[k](a); } catch (e) { /* ignore */ } };
 const rearmVoice = () => {
   // Coming back from the background: the phone may have put speech to sleep, so clear it and unlock again on the next tap
   if (!hasWebSpeech()) return;
@@ -1748,7 +1812,7 @@ const buildChallengeQs = (name, recent = []) => {
   const pick = (relaxed) => {
     const chosen = [], lessons = new Set();
     let wordsUsed = 0;
-    const maxWords = wordPool.length ? 2 : 0;
+    const maxWords = wordPool.length ? 3 : 0;
     // interleave: try word questions and lesson questions in a shuffled order
     const pool = shuffle([...lessonPool, ...shuffle(wordPool)]);
     for (const q of pool) {
@@ -2459,15 +2523,15 @@ const TabIntro = ({ kind, phrase, meaning, onClose }) => {
     </View>
   );
   return (
-    <TouchableOpacity activeOpacity={1} onPress={onClose} style={styles.tabIntroBack}>
+    <View style={styles.tabIntroBack}>
       <Animated.View style={[styles.tabIntroSheet, { opacity: sheet, transform: [{ translateY: sheet.interpolate({ inputRange: [0, 1], outputRange: [60, 0] }) }] }]}>
-        <TouchableOpacity activeOpacity={1}>
+        <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: 24 }}>
           {kind === 'Community' ? community : exchange}
           <View style={{ height: 8 }} />
           <Button active onPress={onClose}>Got it</Button>
-        </TouchableOpacity>
+        </ScrollView>
       </Animated.View>
-    </TouchableOpacity>
+    </View>
   );
 };
 
@@ -2503,9 +2567,9 @@ const BattleHow = ({ onClose }) => {
     ['✨', '+5 XP for playing, +10 for a 1 v 1 win, +15 for winning a group']
   ];
   return (
-    <TouchableOpacity activeOpacity={1} onPress={onClose} style={styles.tabIntroBack}>
-      <Animated.View style={[styles.tabIntroSheet, { maxHeight: '92%', opacity: sheet, transform: [{ translateY: sheet.interpolate({ inputRange: [0, 1], outputRange: [60, 0] }) }] }]}>
-        <TouchableOpacity activeOpacity={1}>
+    <View style={styles.tabIntroBack}>
+      <Animated.View style={[styles.tabIntroSheet, { opacity: sheet, transform: [{ translateY: sheet.interpolate({ inputRange: [0, 1], outputRange: [60, 0] }) }] }]}>
+        <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: 24 }}>
           <Text style={styles.onbTitle}>⚔️ How quiz battles work</Text>
           {steps.map(([e, t], k) => (
             <OnbPop key={t} delay={200 + k * 420} style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 10 }}>
@@ -2520,9 +2584,293 @@ const BattleHow = ({ onClose }) => {
             <OnbBar label="🥉 Omar" pct={60} value="3" color="#6b4a2b" delay={3000} />
           </View>
           <Button active onPress={onClose}>Let’s play</Button>
-        </TouchableOpacity>
+        </ScrollView>
       </Animated.View>
-    </TouchableOpacity>
+    </View>
+  );
+};
+
+
+/* ───────────── Quiz battle game screen: full-screen, coloured, with a countdown, timer, sounds and rewards ───────────── */
+const GAME_BG = ['#5b2be0', '#0a6ed1', '#0f9d8a', '#e8590c', '#c2255c'];
+const TILE_COLORS = ['#e21b3c', '#1368ce', '#d89e00', '#26890c'];
+const TILE_SHAPES = ['▲', '◆', '●', '■'];
+const QUESTION_SECS = 15;
+const CONFETTI_COLORS = ['#ffe600', '#ff4d6d', '#4dabf7', '#51cf66', '#ff922b', '#cc5de8'];
+
+// A burst of falling confetti that covers the screen
+const Confetti = ({ count = 34 }) => {
+  const parts = useRef(Array.from({ length: count }, (_, k) => ({
+    x: Math.random(), drift: (Math.random() - 0.5) * 120, size: 8 + Math.random() * 8, delay: Math.random() * 350,
+    dur: 1300 + Math.random() * 1200, color: CONFETTI_COLORS[k % CONFETTI_COLORS.length], spin: (Math.random() > 0.5 ? 1 : -1) * (180 + Math.random() * 360),
+    v: new Animated.Value(reduceMotion() ? 1 : 0)
+  }))).current;
+  useEffect(() => {
+    if (reduceMotion()) return undefined;
+    const anims = parts.map(p => Animated.sequence([Animated.delay(p.delay), Animated.timing(p.v, { toValue: 1, duration: p.dur, useNativeDriver: false })]));
+    anims.forEach(a => a.start());
+    return () => anims.forEach(a => a.stop());
+  }, []);
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, overflow: 'hidden' }}>
+      {parts.map((p, k) => (
+        <Animated.View key={k} style={{
+          position: 'absolute', left: `${p.x * 100}%`, top: -20, width: p.size, height: p.size * 0.6, backgroundColor: p.color, borderRadius: 2,
+          opacity: p.v.interpolate({ inputRange: [0, 0.05, 0.85, 1], outputRange: [0, 1, 1, 0] }),
+          transform: [
+            { translateY: p.v.interpolate({ inputRange: [0, 1], outputRange: [0, 900] }) },
+            { translateX: p.v.interpolate({ inputRange: [0, 1], outputRange: [0, p.drift] }) },
+            { rotate: p.v.interpolate({ inputRange: [0, 1], outputRange: ['0deg', `${p.spin}deg`] }) }
+          ]
+        }} />
+      ))}
+    </View>
+  );
+};
+
+// Text that pops in big, floats up and fades (rewards like "+1 ✨")
+const FloatUp = ({ children, color = '#fff', size = 34 }) => {
+  const v = useRef(new Animated.Value(reduceMotion() ? 1 : 0)).current;
+  useEffect(() => { Animated.timing(v, { toValue: 1, duration: 1100, useNativeDriver: false }).start(); }, []);
+  return (
+    <Animated.Text style={{ position: 'absolute', alignSelf: 'center', top: 6, fontSize: size, fontWeight: '900', color,
+      opacity: v.interpolate({ inputRange: [0, 0.15, 0.7, 1], outputRange: [0, 1, 1, 0] }),
+      transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [10, -50] }) }, { scale: v.interpolate({ inputRange: [0, 0.2, 1], outputRange: [0.5, 1.3, 1] }) }] }}>{children}</Animated.Text>
+  );
+};
+
+// One answer tile: coloured, with a shape, pops on reveal (green pulse when right, red shake when wrong)
+const AnswerTile = ({ idx, text, status, onPress, disabled }) => {
+  const sc = useRef(new Animated.Value(1)).current;
+  const sh = useRef(new Animated.Value(0)).current;
+  const enter = useRef(new Animated.Value(reduceMotion() ? 1 : 0)).current;
+  useEffect(() => { Animated.sequence([Animated.delay(idx * 90), Animated.spring(enter, { toValue: 1, friction: 7, useNativeDriver: false })]).start(); }, []);
+  useEffect(() => {
+    if (reduceMotion()) return;
+    if (status === 'right') Animated.sequence([Animated.timing(sc, { toValue: 1.06, duration: 140, useNativeDriver: false }), Animated.spring(sc, { toValue: 1, friction: 4, useNativeDriver: false })]).start();
+    if (status === 'wrong') Animated.sequence([-10, 10, -8, 8, 0].map(x => Animated.timing(sh, { toValue: x, duration: 60, useNativeDriver: false }))).start();
+  }, [status]);
+  const bg = status === 'right' ? '#2fbf4a' : status === 'wrong' ? '#d92d3a' : TILE_COLORS[idx % 4];
+  return (
+    <Animated.View style={{ opacity: status === 'dim' ? 0.3 : enter, transform: [{ scale: Animated.multiply(sc, enter.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] })) }, { translateX: sh }, { translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [24, 0] }) }] }}>
+      <TouchableOpacity activeOpacity={0.85} disabled={disabled} onPress={onPress} style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: bg, borderRadius: 16, paddingVertical: 16, paddingHorizontal: 16, marginBottom: 12, borderBottomWidth: 5, borderBottomColor: 'rgba(0,0,0,0.28)' }}>
+        <Text style={{ fontSize: 22, color: '#fff', width: 34, fontWeight: '900' }}>{status === 'right' ? '✓' : status === 'wrong' ? '✕' : TILE_SHAPES[idx % 4]}</Text>
+        <Text style={[{ flex: 1, color: '#fff', fontSize: 18, fontWeight: '800' }, AR_RE.test(text) && { textAlign: 'right', writingDirection: 'rtl', fontSize: 22 }]}>{text}</Text>
+      </TouchableOpacity>
+    </Animated.View>
+  );
+};
+
+const praise = n => (n >= 5 ? 'UNSTOPPABLE! 🚀' : n === 4 ? 'ON FIRE! 🔥' : n === 3 ? 'HAT-TRICK! 🎩' : n === 2 ? 'BRILLIANT! ✨' : 'NICE! 👏');
+
+const BattleGame = ({ kind, active, flag, youName, info, check, say, sfxOff, onToggleSfx, onDone, onExit }) => {
+  const qs = active.questions;
+  const last = qs.length - 1;
+  const [phase, setPhase] = useState('intro');   // intro → count → title → q → reveal → … → finish
+  const [i, setI] = useState(0);
+  const [count, setCount] = useState(3);
+  const [picked, setPicked] = useState(null);
+  const [res, setRes] = useState(null);          // { correct, answer } from the server, or null
+  const [score, setScore] = useState(0);
+  const [combo, setCombo] = useState(0);
+  const [secs, setSecs] = useState(QUESTION_SECS);
+  const [shown, setShown] = useState(0);         // count-up on the finish screen
+  const [sending, setSending] = useState(false);
+  const answers = useRef([]);
+  const locked = useRef(false);
+  const entry = useRef(new Animated.Value(reduceMotion() ? 1 : 0)).current;
+  const pop = useRef(new Animated.Value(1)).current;
+
+  useEffect(() => { sfxMuted = !!sfxOff; }, [sfxOff]);
+  useEffect(() => { wakeAudio(); sfxCtx(); }, []);
+  const timers = useRef([]);
+  const later = (fn, ms) => { const t = setTimeout(fn, ms); timers.current.push(t); return t; };
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+
+  // intro → countdown
+  useEffect(() => {
+    if (phase !== 'intro') return;
+    playSfx('whoosh');
+    Animated.timing(entry, { toValue: 1, duration: 700, useNativeDriver: false }).start();
+    later(() => { setPhase('count'); setCount(3); }, 2600);
+  }, [phase]);
+  useEffect(() => {
+    if (phase !== 'count') return;
+    if (count > 0) playSfx('count'); else playSfx('go');
+    pop.setValue(0.3);
+    Animated.spring(pop, { toValue: 1, friction: 5, tension: 120, useNativeDriver: false }).start();
+    later(() => { if (count > 0) setCount(c => c - 1); else { setPhase('title'); setI(0); } }, count > 0 ? 800 : 700);
+  }, [phase, count]);
+  // "QUESTION n" card
+  useEffect(() => {
+    if (phase !== 'title') return;
+    playSfx('whoosh');
+    pop.setValue(0.4);
+    Animated.spring(pop, { toValue: 1, friction: 6, tension: 110, useNativeDriver: false }).start();
+    later(() => { locked.current = false; setPicked(null); setRes(null); setSecs(QUESTION_SECS); setPhase('q'); }, 950);
+  }, [phase, i]);
+  // question: read it out, run the timer
+  useEffect(() => {
+    if (phase !== 'q') return undefined;
+    const q = qs[i];
+    if (q.ar) later(() => say(q.ar, active.course, false, true), 350);
+    const started = Date.now();
+    const iv = setInterval(() => {
+      const left = Math.max(0, QUESTION_SECS - (Date.now() - started) / 1000);
+      setSecs(left);
+      if (left <= 3 && left > 0 && Math.abs(left - Math.round(left)) < 0.06) playSfx('tick');
+      if (left <= 0) { clearInterval(iv); submit(-1); }
+    }, 100);
+    return () => clearInterval(iv);
+  }, [phase, i]);
+
+  const submit = async (pick) => {
+    if (locked.current) return;
+    locked.current = true;
+    setPicked(pick);
+    answers.current = [...answers.current, pick];
+    let r = null;
+    try { r = await check(i, pick); } catch (e) { r = null; }
+    setRes(r);
+    setPhase('reveal');
+    if (r && r.correct) {
+      const c = combo + 1;
+      setCombo(c); setScore(x => x + 1);
+      playSfx('correct');
+      if (c >= 2) playSfx('combo', Math.min(c, 5));
+    } else if (r) { setCombo(0); playSfx('wrong'); }
+    later(() => { if (i < last) { setI(n => n + 1); setPhase('title'); } else setPhase('finish'); }, r ? 1500 : 600);
+  };
+
+  // finish: count the score up, celebrate, then hand the answers over
+  useEffect(() => {
+    if (phase !== 'finish') return undefined;
+    let n = 0;
+    const iv = setInterval(() => { n += 1; setShown(n); if (n >= score) clearInterval(iv); else playSfx('tick'); }, 280);
+    later(() => playSfx(score >= 3 ? 'win' : 'meh'), Math.max(400, score * 280 + 200));
+    return () => clearInterval(iv);
+  }, [phase]);
+  const finishNow = () => { if (sending) return; setSending(true); onDone(answers.current); };
+  useEffect(() => { if (phase === 'finish') later(finishNow, 4200 + score * 100); }, [phase]);
+
+  const bg = phase === 'q' || phase === 'reveal' || phase === 'title' ? GAME_BG[i % GAME_BG.length] : phase === 'finish' ? '#1a1033' : '#2b0f6b';
+  const q = qs[i];
+  const isLast = i === last;
+  const timeColor = secs > 8 ? '#51cf66' : secs > 4 ? '#ffd43b' : '#ff6b6b';
+  const top = (
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+      <TouchableOpacity onPress={onExit} style={{ padding: 8 }}><Text style={{ color: '#fff', fontSize: 20, fontWeight: '900' }}>✕</Text></TouchableOpacity>
+      <View style={{ flexDirection: 'row' }}>
+        {qs.map((_, k) => <View key={k} style={{ width: k === i && phase !== 'finish' ? 22 : 10, height: 10, borderRadius: 5, marginHorizontal: 3, backgroundColor: k < i || phase === 'finish' ? '#fff' : k === i ? Y : 'rgba(255,255,255,0.3)' }} />)}
+      </View>
+      <TouchableOpacity onPress={onToggleSfx} style={{ padding: 8 }}><Text style={{ fontSize: 20 }}>{sfxOff ? '🔇' : '🔊'}</Text></TouchableOpacity>
+    </View>
+  );
+  const big = { color: '#fff', fontWeight: '900', textAlign: 'center' };
+  let body = null;
+  if (phase === 'intro') {
+    const slide = (dir) => ({ opacity: entry, transform: [{ translateX: entry.interpolate({ inputRange: [0, 1], outputRange: [dir * 160, 0] }) }] });
+    body = kind === 'group' ? (
+      <View style={{ alignItems: 'center' }}>
+        <Bounce><Text style={{ fontSize: 76 }}>🏆</Text></Bounce>
+        <Animated.Text style={[big, { fontSize: 34, marginTop: 8, opacity: entry }]}>GROUP BATTLE</Animated.Text>
+        <Text style={[big, { fontSize: 16, color: Y, marginTop: 4 }]}>{info.host ? `${info.host}’s battle` : ''}{info.max ? ` · up to ${info.max} players` : ''}</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', marginTop: 22 }}>
+          {(info.players || [youName]).map((n, k) => (
+            <OnbPop key={k} delay={300 + k * 180} style={{ backgroundColor: 'rgba(255,255,255,0.16)', borderRadius: 20, paddingVertical: 8, paddingHorizontal: 14, margin: 4 }}>
+              <Text style={{ color: '#fff', fontWeight: '800' }}>{n === youName && k === (info.players || []).indexOf(youName) ? `${n} (you)` : n}</Text>
+            </OnbPop>
+          ))}
+        </View>
+      </View>
+    ) : (
+      <View style={{ alignItems: 'center' }}>
+        <Animated.View style={[{ alignSelf: 'stretch', alignItems: 'flex-start' }, slide(-1)]}><Text style={[big, { fontSize: 30, color: Y }]}>{youName}</Text></Animated.View>
+        <Bounce><Text style={{ fontSize: 84, marginVertical: 14 }}>⚔️</Text></Bounce>
+        <Animated.View style={[{ alignSelf: 'stretch', alignItems: 'flex-end' }, slide(1)]}><Text style={[big, { fontSize: 30 }]}>{(info && info.otherName) || 'Opponent'}</Text></Animated.View>
+      </View>
+    );
+    body = (
+      <View style={{ flex: 1, justifyContent: 'center' }}>
+        {body}
+        <Text style={[big, { fontSize: 18, marginTop: 34, opacity: 0.9 }]}>{flag}  {active.course}</Text>
+      </View>
+    );
+  } else if (phase === 'count') {
+    body = (
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+        <Text style={[big, { fontSize: 20, letterSpacing: 3, color: Y }]}>GET READY</Text>
+        <Animated.Text style={[big, { fontSize: count > 0 ? 170 : 110, transform: [{ scale: pop }] }]}>{count > 0 ? count : 'GO!'}</Animated.Text>
+      </View>
+    );
+  } else if (phase === 'title') {
+    body = (
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+        <Animated.View style={{ alignItems: 'center', transform: [{ scale: pop }] }}>
+          <Text style={[big, { fontSize: 22, letterSpacing: 3, opacity: 0.85 }]}>{isLast ? 'FINAL QUESTION' : 'QUESTION'}</Text>
+          <Text style={[big, { fontSize: 120 }]}>{isLast ? '⚡' : i + 1}</Text>
+          <Text style={[big, { fontSize: 16, opacity: 0.85 }]}>of {qs.length}</Text>
+        </Animated.View>
+      </View>
+    );
+  } else if (phase === 'q' || phase === 'reveal') {
+    const isAr = AR_RE.test(q.ar || '');
+    const revealed = phase === 'reveal';
+    const statusOf = (k) => {
+      if (!revealed) return picked === k ? 'picked' : 'idle';
+      if (!res) return picked === k ? 'picked' : 'dim';
+      if (k === res.answer) return 'right';
+      if (k === picked) return 'wrong';
+      return 'dim';
+    };
+    body = (
+      <View style={{ flex: 1 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}>
+          <View style={{ flex: 1, height: 12, backgroundColor: 'rgba(255,255,255,0.25)', borderRadius: 6, overflow: 'hidden' }}>
+            <View style={{ width: `${(revealed ? 0 : secs / QUESTION_SECS) * 100}%`, height: 12, backgroundColor: timeColor, borderRadius: 6 }} />
+          </View>
+          <Text style={{ color: '#fff', fontWeight: '900', width: 40, textAlign: 'right' }}>{revealed ? '' : Math.ceil(secs)}</Text>
+        </View>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 10 }}>
+          <Text style={{ color: '#fff', fontWeight: '900' }}>✓ {score}</Text>
+          {combo >= 2 && <Text style={{ color: Y, fontWeight: '900' }}>🔥 x{combo}</Text>}
+        </View>
+        <View style={{ backgroundColor: 'rgba(0,0,0,0.28)', borderRadius: 18, padding: 18, marginBottom: 14, minHeight: 120, justifyContent: 'center' }}>
+          <Text style={[big, { fontSize: 20 }]}>{q.q}</Text>
+          {!!q.ctx && <Text style={[big, { fontSize: 14, opacity: 0.8, marginTop: 6 }]}>“{q.ctx}”</Text>}
+          {!!q.ar && <Text style={[big, { fontSize: isAr ? 38 : 26, marginTop: 8 }]}>{q.ar}</Text>}
+          {!!q.tr && <Text style={[big, { fontSize: 15, opacity: 0.85, fontWeight: '700' }]}>{q.tr}</Text>}
+          {!!q.ar && <TouchableOpacity onPress={() => say(q.ar, active.course)} style={{ alignSelf: 'center', marginTop: 8, backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: 18, paddingVertical: 6, paddingHorizontal: 14 }}><Text style={{ color: '#fff', fontWeight: '800' }}>🔊 Listen</Text></TouchableOpacity>}
+        </View>
+        <View>
+          {revealed && res && res.correct && <FloatUp key={`up${i}`} color={Y}>{combo >= 2 ? praise(combo) : '+1 ✨'}</FloatUp>}
+          {revealed && res && !res.correct && <FloatUp key={`no${i}`} color="#ffd8d8" size={26}>{picked === -1 ? '⏱ Time’s up!' : 'Not quite'}</FloatUp>}
+          <View style={{ height: 44 }} />
+          {q.options.map((o, k) => <AnswerTile key={`${i}-${k}`} idx={k} text={o} status={statusOf(k)} disabled={phase !== 'q'} onPress={() => submit(k)} />)}
+        </View>
+      </View>
+    );
+  } else {
+    body = (
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+        <Bounce><Text style={{ fontSize: 80 }}>{score >= 4 ? '🏆' : score >= 2 ? '🎉' : '💪'}</Text></Bounce>
+        <Text style={[big, { fontSize: 22, letterSpacing: 3, color: Y, marginTop: 8 }]}>LOCKED IN!</Text>
+        <Text style={[big, { fontSize: 110 }]}>{shown}<Text style={{ fontSize: 40, opacity: 0.7 }}>/{qs.length}</Text></Text>
+        <Text style={[big, { fontSize: 16, opacity: 0.85, marginTop: 4 }]}>{score >= qs.length ? 'Perfect round! 🌟' : score >= 3 ? 'Great answering!' : 'Every battle makes you sharper.'}</Text>
+        <View style={{ height: 24 }} />
+        {sending ? <Text style={[big, { fontSize: 14, opacity: 0.8 }]}>Sending your answers…</Text> : <Button active onPress={finishNow}>See the results →</Button>}
+      </View>
+    );
+  }
+  return (
+    <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 60, backgroundColor: bg }}>
+      <ScrollView contentContainerStyle={{ flexGrow: 1, padding: 18, paddingTop: 28, maxWidth: 560, width: '100%', alignSelf: 'center' }} scrollEnabled={phase === 'q' || phase === 'reveal'}>
+        {top}
+        {body}
+      </ScrollView>
+      {phase === 'finish' && score >= 3 && <Confetti />}
+      {(phase === 'reveal' && res && res.correct) && <Confetti key={`cf${i}`} count={18} />}
+    </View>
   );
 };
 
@@ -4784,7 +5132,7 @@ export default function App() {
     setChal(c => ({ ...c, busy: true }));
     try {
       const r = await api(`/api/challenges/${id}/play`, { method: 'POST' });
-      setChal(c => ({ ...c, busy: false, view: 'play', active: { id, course: r.course, questions: r.questions, i: 0, answers: [], picked: null } }));
+      setChal(c => ({ ...c, busy: false, view: 'play', active: { id, course: r.course, questions: r.questions, i: 0, answers: [], picked: null, info: { otherName: r.other && r.other.name } } }));
     } catch (e) {
       setChal(c => ({ ...c, busy: false }));
       showDialog('Can’t start this one', e.message);
@@ -4808,29 +5156,22 @@ export default function App() {
       showDialog('Couldn’t send the challenge', e.message);
     }
   };
-  const challengePick = (idx) => {
-    const a = chal.active;
-    if (!a || a.picked !== null) return;
-    const answers = [...a.answers, idx];
-    setChal(c => ({ ...c, active: { ...a, picked: idx, answers } }));
-    setTimeout(async () => {
-      if (a.i < a.questions.length - 1) { setChal(c => (c.active && c.active.id === a.id ? { ...c, active: { ...c.active, i: c.active.i + 1, picked: null } } : c)); return; }
-      try {
-        const r = await api(`/api/challenges/${a.id}/answer`, { method: 'POST', body: { answers } });
-        const ch = r.challenge;
-        track('battle_played');
-        const win = ch.status === 'done' && ch.result === 'win';
-        const bonus = ch.status === 'done' ? (win ? 10 : ch.result === 'draw' ? 3 : 0) : 0;
-        const reward = award(5 + bonus);
-        if (ch.status === 'done') api(`/api/challenges/${a.id}/seen`, { method: 'POST' }).catch(() => {});
-        setChal(c => ({ ...c, view: 'result', active: null, result: { ...ch, xp: reward.xp } }));
-        loadChallenges();
-      } catch (e) {
-        setChal(c => ({ ...c, view: 'list', active: null }));
-        showDialog('Couldn’t save your answers', e.message);
-        loadChallenges();
-      }
-    }, 450);
+  const submitChallenge = async (a, answers) => {
+    try {
+      const r = await api(`/api/challenges/${a.id}/answer`, { method: 'POST', body: { answers } });
+      const ch = r.challenge;
+      track('battle_played');
+      const win = ch.status === 'done' && ch.result === 'win';
+      const bonus = ch.status === 'done' ? (win ? 10 : ch.result === 'draw' ? 3 : 0) : 0;
+      const reward = award(5 + bonus);
+      if (ch.status === 'done') api(`/api/challenges/${a.id}/seen`, { method: 'POST' }).catch(() => {});
+      setChal(c => ({ ...c, view: 'result', active: null, result: { ...ch, xp: reward.xp } }));
+      loadChallenges();
+    } catch (e) {
+      setChal(c => ({ ...c, view: 'list', active: null }));
+      showDialog('Couldn’t save your answers', e.message);
+      loadChallenges();
+    }
   };
   const viewChallengeResult = async (c0) => {
     try {
@@ -4863,7 +5204,7 @@ export default function App() {
     setGrp(g => ({ ...g, busy: true }));
     try {
       const r = await api(`/api/groups/${id}/play`, { method: 'POST', body: { name: profileName || 'Learner' } });
-      setGrp(g => ({ ...g, busy: false, view: 'play', active: { id, course: r.course, questions: r.questions, i: 0, answers: [], picked: null, group: true } }));
+      setGrp(g => ({ ...g, busy: false, view: 'play', active: { id, course: r.course, questions: r.questions, i: 0, answers: [], picked: null, group: true, info: { host: r.host, max: r.max_players, players: (r.players && r.players.includes(profileName || 'Learner')) ? r.players : [...(r.players || []), profileName || 'Learner'] } } }));
     } catch (e) {
       setGrp(g => ({ ...g, busy: false }));
       showDialog('Can’t join this one', e.message);
@@ -4885,25 +5226,18 @@ export default function App() {
       showDialog('Couldn’t start the battle', e.message);
     }
   };
-  const groupPick = (idx) => {
-    const a = grp.active;
-    if (!a || a.picked !== null) return;
-    const answers = [...a.answers, idx];
-    setGrp(g => ({ ...g, active: { ...a, picked: idx, answers } }));
-    setTimeout(async () => {
-      if (a.i < a.questions.length - 1) { setGrp(g => (g.active && g.active.id === a.id ? { ...g, active: { ...g.active, i: g.active.i + 1, picked: null } } : g)); return; }
-      try {
-        const r = await api(`/api/groups/${a.id}/answer`, { method: 'POST', body: { answers } });
-        track('group_played');
-        const reward = award(5);
-        setGrp(g => ({ ...g, view: 'board', active: null, detail: { ...r.group, xp: reward.xp } }));
-        loadGroups();
-      } catch (e) {
-        setGrp(g => ({ ...g, view: 'list', active: null }));
-        showDialog('Couldn’t save your answers', e.message);
-        loadGroups();
-      }
-    }, 450);
+  const submitGroup = async (a, answers) => {
+    try {
+      const r = await api(`/api/groups/${a.id}/answer`, { method: 'POST', body: { answers } });
+      track('group_played');
+      const reward = award(5);
+      setGrp(g => ({ ...g, view: 'board', active: null, detail: { ...r.group, xp: reward.xp } }));
+      loadGroups();
+    } catch (e) {
+      setGrp(g => ({ ...g, view: 'list', active: null }));
+      showDialog('Couldn’t save your answers', e.message);
+      loadGroups();
+    }
   };
   const openGroup = async (id) => {
     try {
@@ -4934,30 +5268,6 @@ export default function App() {
   useEffect(() => { if (hydrated && API_URL && (tab === 'Home' || tab === 'Community')) loadChallenges(); }, [hydrated, tab]);
   useEffect(() => { if (hydrated && API_URL && tab === 'Community' && communityView === 'Challenges') { loadChallenges(); loadMembers(); } }, [hydrated, tab, communityView]);
 
-  const renderBattleQ = (active, onPick, label) => {
-    const q = active.questions[active.i];
-    const isAr = AR_RE.test(q.ar || '');
-    return (
-      <View>
-        <Card>
-          <Text style={styles.eyebrow}>{label} · QUESTION {active.i + 1} OF {active.questions.length}</Text>
-          <ProgressBar value={(active.i + 1) / active.questions.length} />
-          <Text style={[styles.body, { marginTop: 12 }]}>{q.q}</Text>
-          {!!q.ctx && <Text style={styles.muted}>“{q.ctx}”</Text>}
-          {!!q.ar && <Text style={isAr ? styles.arabic : styles.phraseEn}>{q.ar}</Text>}
-          {!!q.tr && <Text style={styles.translit}>{q.tr}</Text>}
-          {!!q.ar && <View style={[styles.rowWrap, { justifyContent: 'center' }]}><Button small onPress={() => say(q.ar, active.course)}>🔊 Listen</Button></View>}
-          {q.options.map((o, i) => (
-            <TouchableOpacity key={i} activeOpacity={0.8} onPress={() => onPick(i)} style={[styles.option, active.picked === i && styles.optionPicked]}>
-              <Text style={[styles.optionText, AR_RE.test(o) && styles.rtlText]}>{o}</Text>
-            </TouchableOpacity>
-          ))}
-          <Text style={styles.tiny}>No feedback until the end. Your time counts if scores tie.</Text>
-        </Card>
-      </View>
-    );
-  };
-
   const battleModeBar = (
     <View style={[styles.rowWrap, { marginBottom: 10 }]}>
       <Button small active={grp.mode === 'solo'} onPress={() => setGrp(g => ({ ...g, mode: 'solo', view: 'list' }))}>⚔️ 1 v 1</Button>
@@ -4970,7 +5280,7 @@ export default function App() {
     const nowS = Math.floor(Date.now() / 1000);
     const { view, mine, open, detail, active, busy } = grp;
     const backList = () => setGrp(g => ({ ...g, view: 'list', detail: null, active: null }));
-    if (view === 'play' && active) return renderBattleQ(active, groupPick, '🏆 GROUP BATTLE');
+    if (view === 'play' && active) return <View style={{ height: 200 }} />;
     if (view === 'board' && detail) {
       const d = detail;
       const medal = r => (r === 1 ? '🥇' : r === 2 ? '🥈' : r === 3 ? '🥉' : `${r}.`);
@@ -5107,7 +5417,7 @@ export default function App() {
     const { view, list, target, active, result, busy } = chal;
     const names = c => c.other.name || 'Someone';
     const back = () => setChal(c => ({ ...c, view: 'list', target: null, active: null, result: null }));
-    if (view === 'play' && active) return renderBattleQ(active, challengePick, '⚔️ QUIZ BATTLE');
+    if (view === 'play' && active) return <View style={{ height: 200 }} />;
     if (view === 'result' && result) {
       const r = result;
       const headline = r.status !== 'done' ? '✅ Your answers are in' : r.result === 'win' ? '🏆 You won!' : r.result === 'draw' ? '🤝 A draw' : '💪 So close!';
@@ -6292,6 +6602,20 @@ export default function App() {
         ))}
       </View>
       {!onboarded && renderOnboarding()}
+      {onboarded && tab === 'Community' && chal.view === 'play' && chal.active && (
+        <BattleGame key={`c${chal.active.id}`} kind="solo" active={chal.active} flag={(ALL_COURSES.find(c => c.name === chal.active.course) || {}).flag || '⚔️'}
+          youName={profileName || 'You'} info={chal.active.info || {}} say={say} sfxOff={!!hints.sfxOff} onToggleSfx={() => setHints(h => ({ ...h, sfxOff: !h.sfxOff }))}
+          check={(q, pick) => api(`/api/challenges/${chal.active.id}/check`, { method: 'POST', body: { q, pick } })}
+          onDone={answers => submitChallenge(chal.active, answers)}
+          onExit={() => showDialog('Leave the battle?', 'Answers you have already locked in stay locked. You can come back and finish it before it expires.', [{ text: 'Keep playing' }, { text: 'Leave', onPress: () => setChal(c => ({ ...c, view: 'list', active: null })) }])} />
+      )}
+      {onboarded && tab === 'Community' && grp.view === 'play' && grp.active && (
+        <BattleGame key={`g${grp.active.id}`} kind="group" active={grp.active} flag={(ALL_COURSES.find(c => c.name === grp.active.course) || {}).flag || '🏆'}
+          youName={profileName || 'You'} info={grp.active.info || {}} say={say} sfxOff={!!hints.sfxOff} onToggleSfx={() => setHints(h => ({ ...h, sfxOff: !h.sfxOff }))}
+          check={(q, pick) => api(`/api/groups/${grp.active.id}/check`, { method: 'POST', body: { q, pick } })}
+          onDone={answers => submitGroup(grp.active, answers)}
+          onExit={() => showDialog('Leave the battle?', 'Answers you have already locked in stay locked. You can come back and finish it before it expires.', [{ text: 'Keep playing' }, { text: 'Leave', onPress: () => setGrp(g => ({ ...g, view: 'list', active: null })) }])} />
+      )}
       {onboarded && howOpen && <BattleHow onClose={() => { setHowOpen(false); setHints(h => ({ ...h, tourBattles: true })); }} />}
       {onboarded && (tab === 'Community' || tab === 'Exchange') && !hints['tour' + tab] && (() => {
         const cc = ALL_COURSES.find(c => c.name === (profileDialect || course)) || ALL_COURSES[0];
@@ -6330,8 +6654,8 @@ const styles = StyleSheet.create({
   onbChoiceOn: { borderColor: Y },
   onbChoiceTitle: { fontSize: 17, fontWeight: '900', color: WHITE },
   onbTick: { fontSize: 20, color: Y, fontWeight: '900', marginLeft: 10 },
-  tabIntroBack: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 40, backgroundColor: 'rgba(0,0,0,0.72)', justifyContent: 'flex-end' },
-  tabIntroSheet: { backgroundColor: '#141414', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingBottom: 28, borderWidth: 1, borderColor: '#2a2a2a' },
+  tabIntroBack: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 40, backgroundColor: BG },
+  tabIntroSheet: { flex: 1, width: '100%', maxWidth: 560, alignSelf: 'center' },
   onbHear: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#2a2a2a', alignItems: 'center', justifyContent: 'center', marginLeft: 8 },
   heroEyebrow: { fontSize: 10, fontWeight: '900', letterSpacing: 1.4, color: BG },
   heroTitle: { fontSize: 30, fontWeight: '900', color: BG, marginTop: 13, lineHeight: 35 },
