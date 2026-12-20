@@ -1801,6 +1801,26 @@ const unlockVoice = () => {
     window.speechSynthesis.speak(u);
   } catch (e) { /* fine */ }
 };
+// Backup voice for phones with no Arabic voice installed (many Android phones): plays an online voice instead of the phone's own.
+// It speaks standard Arabic (not the exact dialect), so it is only used when the phone's own voice can't.
+let remoteAudio = null;
+const speakRemote = (text, dialect, slow, info) => new Promise(resolve => {
+  try {
+    const lang = /english/i.test(dialect || '') ? 'en' : 'ar';
+    const url = 'https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=' + lang + '&q=' + encodeURIComponent(String(text).slice(0, 180));
+    if (remoteAudio) { try { remoteAudio.pause(); } catch (e) { /* ignore */ } }
+    const a = new Audio(url);
+    remoteAudio = a;
+    a.playbackRate = slow ? 0.7 : 1;
+    let settled = false;
+    const done = r => { if (!settled) { settled = true; resolve(r); } };
+    a.onplaying = () => { if (info) info.remote = true; done('ok'); };
+    a.onerror = () => done('error');
+    setTimeout(() => done('error'), 4000);
+    const pr = a.play();
+    if (pr && pr.catch) pr.catch(() => done('error'));
+  } catch (e) { resolve('error'); }
+});
 const speakWeb = async (text, dialect, slow, queue, info) => {
   wakeAudio();
   const synth = window.speechSynthesis;
@@ -1808,7 +1828,7 @@ const speakWeb = async (text, dialect, slow, queue, info) => {
   const voices = await webVoices();
   const voice = pickVoice(voices, wanted);
   if (info) { info.voices = voices.length; info.voice = voice ? `${voice.name} (${voice.lang || voice.language})` : 'none chosen'; }
-  if (!voice && voices.length) return 'no-voice';
+  if (!voice && voices.length) { const rr = await speakRemote(text, dialect, slow, info); return rr === 'ok' ? 'ok' : 'no-voice'; }
   try {
     if (!queue) {
       synth.cancel();
@@ -1839,6 +1859,7 @@ const speakWeb = async (text, dialect, slow, queue, info) => {
       await new Promise(res => setTimeout(res, 200));
       r = await attempt(false);
     }
+    if (r === 'stalled' || r === 'error') { const rr = await speakRemote(text, dialect, slow, info); if (rr === 'ok') r = 'ok'; }
     if (info) info.result = r;
     return r;
   } catch (e) {
@@ -1862,7 +1883,7 @@ const voiceReport = async () => {
 const speakText = async (text, dialect, slow, queue, info) => {
   if (!text) return 'ok';
   if (Platform.OS === 'web') {
-    if (!hasWebSpeech()) return 'unsupported';
+    if (!hasWebSpeech()) { const rr = await speakRemote(text, dialect, slow, info); return rr === 'ok' ? 'ok' : 'unsupported'; }
     return speakWeb(text, dialect, slow, queue, info);
   }
   const wanted = VOICE_LOCALES[dialect] || ['ar'];
@@ -3752,6 +3773,20 @@ export default function App() {
       setOnline(false);
     }
   };
+
+  // Register this person in Language exchange as soon as they have a name (the sign-up wizard never pressed "Save profile").
+  const [regSig, setRegSig] = useState('');
+  useEffect(() => {
+    if (!hydrated || !API_URL || !onboarded || !profileName || validateName(profileName)) return;
+    const sig = `${profileName}|${bio}|${profileDialect}`;
+    if (sig === regSig) return;
+    let alive = true;
+    const t = setTimeout(() => {
+      api('/api/me', { method: 'PUT', body: { name: profileName, bio, dialect: profileDialect === 'None' ? '' : profileDialect } })
+        .then(r => { if (alive) { setRegSig(sig); if (r && r.id) setMyId(r.id); } }).catch(() => {});
+    }, 1500);
+    return () => { alive = false; clearTimeout(t); };
+  }, [hydrated, onboarded, profileName, bio, profileDialect]);
 
   const loadMembers = async () => {
     try { setMembers((await api('/api/members')).members); } catch (e) { /* offline: keep list */ }
