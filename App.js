@@ -2925,6 +2925,84 @@ const BattleGame = ({ kind, active, flag, youName, info, check, say, sfxOff, onT
   );
 };
 
+// ───────────── Back up / restore progress (no accounts: the code holds everything that is saved on this device)
+const BACKUP_PREFIX = 'BEYT1-';
+const makeBackupCode = async () => {
+  try {
+    const raw = await AsyncStorage.getItem(STORE_KEY);
+    if (!raw) return '';
+    return BACKUP_PREFIX + btoa(unescape(encodeURIComponent(raw)));
+  } catch (e) { return ''; }
+};
+const readBackupCode = (text) => {
+  try {
+    const c = String(text || '').replace(/\s+/g, '');
+    const i = c.indexOf(BACKUP_PREFIX);
+    if (i < 0) return null;
+    const json = decodeURIComponent(escape(atob(c.slice(i + BACKUP_PREFIX.length))));
+    const o = JSON.parse(json);
+    return o && typeof o === 'object' && o.userKey ? json : null;
+  } catch (e) { return null; }
+};
+const copyBackup = async () => {
+  const code = await makeBackupCode();
+  if (!code) return { ok: false, code: '' };
+  try { await navigator.clipboard.writeText(code); return { ok: true, code }; } catch (e) { return { ok: false, code }; }
+};
+
+const RestoreBox = ({ onCancel }) => {
+  const [text, setText] = useState('');
+  const [err, setErr] = useState('');
+  const go = async () => {
+    const json = readBackupCode(text);
+    if (!json) { setErr('That code doesn’t look right. Paste the whole thing, starting with BEYT1-'); return; }
+    try {
+      await AsyncStorage.setItem(STORE_KEY, json);
+      if (isWeb) window.location.reload();
+    } catch (e) { setErr('Couldn’t restore. Please try again.'); }
+  };
+  return (
+    <View style={{ marginTop: 8 }}>
+      <TextInput
+        style={[styles.input, { height: 90, textAlignVertical: 'top' }]} multiline value={text}
+        onChangeText={t => { setText(t); setErr(''); }} autoCapitalize="none" autoCorrect={false}
+        placeholder="Paste your backup code here" placeholderTextColor={MUTED}
+      />
+      {!!err && <Text style={styles.errorText}>{err}</Text>}
+      <View style={[styles.rowWrap, { marginTop: 6 }]}>
+        <Button small active disabled={!text.trim()} onPress={go}>Restore</Button>
+        {!!onCancel && <Button small onPress={onCancel}>Cancel</Button>}
+      </View>
+    </View>
+  );
+};
+
+const BackupCard = ({ onBacked }) => {
+  const [code, setCode] = useState('');
+  const [msg, setMsg] = useState('');
+  const [restore, setRestore] = useState(false);
+  const backup = async () => {
+    const r = await copyBackup();
+    if (!r.code) { setMsg('Nothing to back up yet. Do a lesson first.'); return; }
+    setCode(r.ok ? '' : r.code);
+    setMsg(r.ok ? 'Copied! Paste it into Notes or send it to yourself. Keep it private.' : 'Couldn’t copy automatically. Press and hold the code below, choose Select All, then Copy.');
+    if (onBacked) onBacked();
+  };
+  return (
+    <Card>
+      <Text style={styles.sectionTitleFirst}>Back up your progress</Text>
+      <Text style={styles.muted}>There are no accounts, so your progress lives on this device. Save your code somewhere safe (Notes works well) and you can restore it on a new phone or after reinstalling. Keep the code private: anyone who has it can use your profile.</Text>
+      <View style={[styles.rowWrap, { marginTop: 8 }]}>
+        <Button active onPress={backup}>Copy my backup code</Button>
+        <Button onPress={() => setRestore(r => !r)}>Restore from a code</Button>
+      </View>
+      {!!msg && <Text style={[styles.tiny, { color: Y }]}>{msg}</Text>}
+      {!!code && <TextInput style={[styles.input, { height: 90, textAlignVertical: 'top', marginTop: 6 }]} multiline value={code} editable={true} selectTextOnFocus />}
+      {restore && <RestoreBox onCancel={() => setRestore(false)} />}
+    </Card>
+  );
+};
+
 // A clean badge mark (instead of decorative emoji): a yellow disc with a bold glyph
 const Medal = ({ glyph = '✓', size = 76, bounce = true }) => {
   const mark = (
@@ -3075,6 +3153,7 @@ export default function App() {
   const [onboarded, setOnboarded] = useState(false);
   const [startAfterName, setStartAfterName] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [showRestore, setShowRestore] = useState(false);
   const [onbStep, setOnbStep] = useState(0);          // 0 welcome · 1 dialect · 2 level · 3 daily goal · 4 setting up
   const [onbDialect, setOnbDialect] = useState('');
   const [onbLevel, setOnbLevel] = useState('');         // 'new' or 'some'
@@ -4528,6 +4607,10 @@ export default function App() {
                     <Button small onPress={doInstall}>{installEvt ? 'Install' : 'How to install'}</Button>
                   </View>
                 )}
+                <TouchableOpacity onPress={() => setShowRestore(v => !v)}>
+                  <Text style={[styles.linkSmall, { marginTop: 8 }]}>Already have a backup code?</Text>
+                </TouchableOpacity>
+                {showRestore && <RestoreBox onCancel={() => setShowRestore(false)} />}
                 <Text style={[styles.tiny, { marginTop: 10 }]}>Free. No email, password or phone number needed.</Text>
                 <Text style={styles.tiny}>Posts and chats are public, so please be kind and keep private details private.</Text>
               </>
@@ -4675,6 +4758,17 @@ export default function App() {
             <View style={[styles.rowWrap, { marginTop: 8 }]}>
               <Button small active onPress={shareApp}>Copy link</Button>
               <Button small onPress={() => setInappHide(true)}>Got it</Button>
+            </View>
+          </Card>
+        )}
+
+        {onboarded && done >= 3 && !hints.backup && !hints.backupSkip && (
+          <Card style={styles.todayCard}>
+            <Text style={styles.eyebrow}>BACK UP YOUR PROGRESS</Text>
+            <Text style={styles.body}>There are no accounts, so save a backup code in case you change phone or reinstall.</Text>
+            <View style={[styles.rowWrap, { marginTop: 8 }]}>
+              <Button small active onPress={async () => { const r = await copyBackup(); if (r.ok) { setHints(h => ({ ...h, backup: true })); showDialog('Backup code copied', 'Paste it into Notes or send it to yourself. Keep it private.'); } else setTab('Profile'); }}>Copy backup code</Button>
+              <Button small onPress={() => setHints(h => ({ ...h, backupSkip: true }))}>Not now</Button>
             </View>
           </Card>
         )}
@@ -5815,6 +5909,8 @@ export default function App() {
         </View>
         <Button active onPress={saveProfile}>Save profile</Button>
       </Card>
+
+      <BackupCard onBacked={() => setHints(h => ({ ...h, backup: true }))} />
 
       <Card>
         <Text style={styles.sectionTitleFirst}>Customize your look</Text>
