@@ -1610,6 +1610,7 @@ function setupPwa() {
     }
     document.documentElement.style.backgroundColor = '#1C1A0E';
     ['touchend', 'click'].forEach(ev => document.addEventListener(ev, unlockVoice, { once: true, passive: true }));
+    if (hasWebSpeech()) webVoices(); // start loading the phone's voice list now, so the first tap on a voice button isn't slow
     if (!window.__beytVoiceWake) {
       window.__beytVoiceWake = true;
       document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') rearmVoice(); });
@@ -1688,11 +1689,13 @@ let voiceCache = null;
 const hasWebSpeech = () => Platform.OS === 'web' && typeof window !== 'undefined' && !!window.speechSynthesis && typeof SpeechSynthesisUtterance !== 'undefined';
 const isAndroidWeb = () => Platform.OS === 'web' && typeof navigator !== 'undefined' && /android/i.test(navigator.userAgent || '');
 
+let noVoiceList = false; // set when a phone showed no voices at all after a full wait, so later taps don't wait again
 const webVoices = () => new Promise(resolve => {
   const synth = window.speechSynthesis;
   const get = () => (synth.getVoices && synth.getVoices()) || [];
   const first = get();
-  if (first.length) { resolve(first); return; }
+  if (first.length) { noVoiceList = false; resolve(first); return; }
+  if (noVoiceList) { resolve(first); return; }
   let finished = false;
   const finish = list => {
     if (finished) return;
@@ -1704,7 +1707,7 @@ const webVoices = () => new Promise(resolve => {
   const onChange = () => { const v = get(); if (v.length) finish(v); };
   if (synth.addEventListener) synth.addEventListener('voiceschanged', onChange);
   let tries = 0;
-  const timer = setInterval(() => { const v = get(); if (v.length || ++tries >= 10) finish(v); }, 200); // gives up after about 2 seconds
+  const timer = setInterval(() => { const v = get(); if (v.length || ++tries >= 10) { if (!v.length) noVoiceList = true; finish(v); } }, 200); // gives up after about 2 seconds
 });
 
 const pickVoice = (voices, wanted) => {
@@ -1786,13 +1789,14 @@ const SFX = {
 const playSfx = (k, a) => { try { if (SFX[k]) SFX[k](a); } catch (e) { /* ignore */ } };
 const rearmVoice = () => {
   // Coming back from the background: the phone may have put speech to sleep, so clear it and unlock again on the next tap
-  if (!hasWebSpeech()) return;
-  try { window.speechSynthesis.cancel(); } catch (e) { /* ignore */ }
+  remoteUnlocked = false;
+  if (hasWebSpeech()) { try { window.speechSynthesis.cancel(); } catch (e) { /* ignore */ } }
   voiceUnlocked = false;
   ['touchend', 'click'].forEach(ev => document.addEventListener(ev, unlockVoice, { once: true, passive: true }));
 };
 const unlockVoice = () => {
   wakeAudio();
+  unlockRemote();
   if (voiceUnlocked || !hasWebSpeech()) return;
   voiceUnlocked = true;
   try {
@@ -1802,25 +1806,73 @@ const unlockVoice = () => {
   } catch (e) { /* fine */ }
 };
 // Backup voice for phones with no Arabic voice installed (many Android phones): plays an online voice instead of the phone's own.
-// It speaks standard Arabic (not the exact dialect), so it is only used when the phone's own voice can't.
+// The sound comes through our own server first (it asks Google's voice for us and remembers every phrase, so it is fast and not blocked),
+// and only if that fails do we ask Google directly. It speaks standard Arabic (not the exact dialect), so it is only used when the phone's own voice can't.
+// One shared audio player is "unlocked" on the first tap, because Android only lets a page play sound that a tap allowed.
 let remoteAudio = null;
-const speakRemote = (text, dialect, slow, info) => new Promise(resolve => {
+let remoteUnlocked = false;
+let remotePending = 0;
+const SILENT_WAV = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
+const getRemoteAudio = () => {
+  if (!remoteAudio && typeof Audio !== 'undefined') { remoteAudio = new Audio(); remoteAudio.preload = 'auto'; }
+  return remoteAudio;
+};
+const unlockRemote = () => {
+  if (remoteUnlocked || Platform.OS !== 'web') return;
   try {
-    const lang = /english/i.test(dialect || '') ? 'en' : 'ar';
-    const url = 'https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=' + lang + '&q=' + encodeURIComponent(String(text).slice(0, 180));
-    if (remoteAudio) { try { remoteAudio.pause(); } catch (e) { /* ignore */ } }
-    const a = new Audio(url);
-    remoteAudio = a;
-    a.playbackRate = slow ? 0.7 : 1;
-    let settled = false;
-    const done = r => { if (!settled) { settled = true; resolve(r); } };
-    a.onplaying = () => { if (info) info.remote = true; done('ok'); };
-    a.onerror = () => done('error');
-    setTimeout(() => done('error'), 4000);
+    const a = getRemoteAudio();
+    if (!a) return;
+    remoteUnlocked = true;
+    a.src = SILENT_WAV;
+    const p = a.play();
+    if (p && p.catch) p.catch(() => { remoteUnlocked = false; });
+  } catch (e) { remoteUnlocked = false; }
+};
+const remoteTtsUrls = (text, lang) => {
+  const q = encodeURIComponent(String(text).slice(0, 180));
+  const urls = [];
+  if (API_URL) urls.push(API_URL + '/api/tts?l=' + lang + '&q=' + q);
+  urls.push('https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=' + lang + '&q=' + q);
+  return urls;
+};
+const playRemoteUrl = (url, slow, info) => new Promise(resolve => {
+  const a = getRemoteAudio();
+  if (!a) { resolve('error'); return; }
+  let settled = false;
+  let timer = null;
+  const done = r => { if (!settled) { settled = true; clearTimeout(timer); resolve(r); } };
+  const viaServer = url.indexOf('/api/tts') >= 0;
+  a.onplaying = () => { if (a.src && a.src.indexOf('data:') === 0) return; if (info) info.remote = viaServer ? 'our server' : 'Google directly'; done('ok'); };
+  a.onerror = () => { if (info) info.remoteErr = (viaServer ? 'server' : 'google') + ' audio failed'; done('error'); };
+  timer = setTimeout(() => { if (info) info.remoteErr = (viaServer ? 'server' : 'google') + ' too slow'; done('error'); }, 7000);
+  try {
+    a.pause();
+    a.src = url;
+    a.volume = 1;
+    a.defaultPlaybackRate = slow ? 0.75 : 1;
+    a.playbackRate = slow ? 0.75 : 1;
     const pr = a.play();
-    if (pr && pr.catch) pr.catch(() => done('error'));
-  } catch (e) { resolve('error'); }
+    if (pr && pr.catch) pr.catch(e => { if (info) info.remoteErr = (e && e.name) || 'play blocked'; done('error'); });
+  } catch (e) { done('error'); }
 });
+const speakRemote = async (text, dialect, slow, info, queue) => {
+  try {
+    const a = getRemoteAudio();
+    if (!a) return 'error';
+    const lang = /english/i.test(dialect || '') ? 'en' : 'ar';
+    if (queue) { // wait for the voice before this one to finish
+      for (let i = 0; i < 70 && (remotePending > 0 || (!a.paused && !a.ended)); i++) await new Promise(r => setTimeout(r, 150));
+    }
+    remotePending++;
+    try {
+      for (const url of remoteTtsUrls(text, lang)) {
+        const r = await playRemoteUrl(url, slow, info);
+        if (r === 'ok') return 'ok';
+      }
+    } finally { remotePending--; }
+    return 'error';
+  } catch (e) { return 'error'; }
+};
 const speakWeb = async (text, dialect, slow, queue, info) => {
   wakeAudio();
   const synth = window.speechSynthesis;
@@ -1828,7 +1880,12 @@ const speakWeb = async (text, dialect, slow, queue, info) => {
   const voices = await webVoices();
   const voice = pickVoice(voices, wanted);
   if (info) { info.voices = voices.length; info.voice = voice ? `${voice.name} (${voice.lang || voice.language})` : 'none chosen'; }
-  if (!voice && voices.length) { const rr = await speakRemote(text, dialect, slow, info); return rr === 'ok' ? 'ok' : 'no-voice'; }
+  if (!voice) { // no Arabic voice on this phone: use the online voice straight away (no waiting for the phone to fail first)
+    const rr = await speakRemote(text, dialect, slow, info, queue);
+    if (rr === 'ok') return 'ok';
+    if (voices.length) return 'no-voice';
+    // no voice list at all: let the phone try its own as a last resort
+  }
   try {
     if (!queue) {
       synth.cancel();
@@ -1859,7 +1916,7 @@ const speakWeb = async (text, dialect, slow, queue, info) => {
       await new Promise(res => setTimeout(res, 200));
       r = await attempt(false);
     }
-    if (r === 'stalled' || r === 'error') { const rr = await speakRemote(text, dialect, slow, info); if (rr === 'ok') r = 'ok'; }
+    if (r === 'stalled' || r === 'error') { const rr = await speakRemote(text, dialect, slow, info, queue); if (rr === 'ok') r = 'ok'; }
     if (info) info.result = r;
     return r;
   } catch (e) {
@@ -1883,7 +1940,7 @@ const voiceReport = async () => {
 const speakText = async (text, dialect, slow, queue, info) => {
   if (!text) return 'ok';
   if (Platform.OS === 'web') {
-    if (!hasWebSpeech()) { const rr = await speakRemote(text, dialect, slow, info); return rr === 'ok' ? 'ok' : 'unsupported'; }
+    if (!hasWebSpeech()) { const rr = await speakRemote(text, dialect, slow, info, queue); return rr === 'ok' ? 'ok' : 'unsupported'; }
     return speakWeb(text, dialect, slow, queue, info);
   }
   const wanted = VOICE_LOCALES[dialect] || ['ar'];
@@ -3966,8 +4023,7 @@ export default function App() {
   useEffect(() => {
     if (!hydrated || !autoVoice || tab !== 'Lesson' || !lesson || !current) return undefined;
     const t = setTimeout(() => {
-      speakText(lesson.phrase, current.name, false);
-      speakText(lesson.reply, current.name, false, true);
+      speakText(lesson.phrase, current.name, false).then(() => speakText(lesson.reply, current.name, false, true));
     }, 500);
     return () => { clearTimeout(t); try { Speech.stop(); } catch (e) { /* ignore */ } };
   }, [hydrated, autoVoice, tab, course, lessonIndex]);
@@ -4563,8 +4619,8 @@ export default function App() {
           if (yes) { showDialog('All good', 'The voice works on this phone.'); return; }
           const started = info.startMs != null;
           showDialog(started ? 'The phone started the voice, but you heard nothing' : 'The phone never started the voice',
-            `Result: ${res}\nVoice used: ${info.voice || 'none'}\nStarted after: ${started ? info.startMs + ' ms' : 'never'}\n\n` +
-            (started
+            `Result: ${res}\nVoice used: ${info.voice || 'none'}\nStarted after: ${started ? info.startMs + ' ms' : 'never'}\nOnline voice: ${info.remote ? 'played via ' + info.remote : 'not used'}${info.remoteErr ? ' (' + info.remoteErr + ')' : ''}\n\n` +
+            (info.remote ? 'The online voice was played but you heard nothing. Turn up the MEDIA volume (not the ringer), check Bluetooth isn’t sending the sound elsewhere, and try again.' : started
               ? 'The voice is being played but is silent. On iPhone: turn the side switch off silent, raise the volume, and check Settings › Accessibility › Spoken Content › Voices › Arabic has a voice downloaded.'
               : 'Close the app completely and open it again. If it still fails, open the site in Safari (or Chrome on Android) instead of the installed app, and restart the phone. Tell us what this screen says.'),
             [{ text: 'Close', primary: true }]);
