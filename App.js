@@ -1021,7 +1021,19 @@ const RAW = {
     'فين المحطة؟|Fein el-mahatta?|Where is the station?|على طول وبعدين يمين|Ala tool, we ba3dein yemeen|Straight ahead, then right.|What does Fein mean?|Where',
     'بكام ده؟|Bikam da?|How much is this?|بعشرين جنيه|Be-3eshreen geneih|It’s twenty pounds.|How do you ask the price?|Bikam da?',
     'ممكن تساعدني؟|Momken tsa3edni?|Can you help me?|طبعاً|Tab3an|Of course.|What does Momken tsa3edni mean?|Can you help me?',
-    'نتقابل بكرة؟|Net2abel bokra?|Shall we meet tomorrow?|تمام، أشوفك بعدين|Tamam, ashofak ba3dein|Great, see you later.|What does Bokra mean?|Tomorrow'
+    'نتقابل بكرة؟|Net2abel bokra?|Shall we meet tomorrow?|تمام، أشوفك بعدين|Tamam, ashofak ba3dein|Great, see you later.|What does Bokra mean?|Tomorrow',
+    'عندك إخوات؟|3andak ekhwat? / 3andik ekhwat?|Do you have siblings?|أيوه، عندي أخت واحدة|Aywa, 3andi okht wahda|Yes, I have one sister.|What does Okht mean?|Sister',
+    'الساعة كام؟|Es-sa3a kam?|What time is it?|الساعة تلاتة|Es-sa3a talata|It’s three o’clock.|What does Es-sa3a kam ask?|What time it is',
+    'ممكن تتكلم براحة شوية؟|Momken tetkallem bi-raha shwaya?|Could you speak a bit slowly?|طبعاً، حاضر|Tab3an, hader|Of course.|What does Shwaya mean?|A little',
+    'عندي حجز باسم ...|3andi hagz bi-esm ...|I have a booking under the name ...|أهلاً بيك، ثواني|Ahlan beek, tawani|Welcome, one moment.|What does Hagz mean?|Booking',
+    'وديني المطار، لو سمحت|Waddini el-matar, law samaht|Take me to the airport, please.|تحت أمرك|Taht amrak|At your service.|What does Waddini mean?|Take me',
+    'الجو حر النهاردة|El-gaw harr en-naharda|The weather is hot today.|فعلاً، حر أوي|Fe3lan, harr awi|Really, very hot.|What does Awi mean?|Very',
+    'الأكل ده حلو أوي|El-akl da helw awi|This food is really nice.|بالهنا والشفا|Bel-hana wesh-shifa|Enjoy your meal.|What does Akl mean?|Food',
+    'أنا تعبان شوية|Ana ta3ban shwaya|I’m a bit unwell.|سلامتك، تحب أجيب دكتور؟|Salamtak, tehebb agib doktor?|Get well soon, shall I call a doctor?|What does Salamtak mean?|Get well soon',
+    'شكراً أوي|Shokran awi|Thank you very much.|العفو|El-3afw|You’re welcome.|What does El-3afw mean?|You’re welcome',
+    'مبروك!|Mabrouk!|Congratulations!|الله يبارك فيك|Allah yebarek feek|God bless you.|What does Mabrouk mean?|Congratulations',
+    'ألو، مين معايا؟|Alo, meen ma3aya?|Hello, who’s speaking?|أنا سارة|Ana Sara|It’s Sara.|What does Meen ma3aya ask?|Who is speaking',
+    'لازم أمشي دلوقتي|Lazem amshi delwa2ty|I have to go now.|مع السلامة، خلي بالك من نفسك|Ma3a es-salama, khalli balak men nafsak|Goodbye, take care of yourself.|What does Delwa2ty mean?|Now'
   ],
   'Levantine Arabic': ['🇱🇧', 'Levantine',
     'كيفك؟|Kifak? / Kifik?|How are you?|منيح، الحمد لله|Mnih, elhamdulillah|I’m good, thank God.|What does Kifak mean?|How are you?',
@@ -1031,7 +1043,19 @@ const RAW = {
     'وين المحطة؟|Wein el-mahatta?|Where is the station?|هونيك عاليمين|Honeik 3al-yameen|Over there on the right.|What does Wein mean?|Where',
     'قديش هاد؟|Adeish had?|How much is this?|عشرة دنانير|3ashra dananeer|Ten dinars.|How do you ask the price?|Adeish had?',
     'ما فهمت، ممكن تعيد؟|Ma fhemet, momken t3eed?|I didn’t understand, can you repeat?|أكيد، ولا يهمك|Akeed, wala yhemmak|Of course, no problem.|What does Ma fhemet mean?|I didn’t understand',
-    'بنشوفك بكرا|Mnshoufak bokra|See you tomorrow.|يلا، مع السلامة|Yalla, ma3 el-salameh|Alright, goodbye.|What does Bokra mean?|Tomorrow'
+    'بنشوفك بكرا|Mnshoufak bokra|See you tomorrow.|يلا، مع السلامة|Yalla, ma3 el-salameh|Alright, goodbye.|What does Bokra mean?|Tomorrow',
+    'عندك إخوة؟|3andak ekhwe? / 3andik ekhwe?|Do you have siblings?|إي، عندي أخت وحدة|Ee, 3indi ukht wahde|Yes, I have one sister.|What does Ukht mean?|Sister',
+    'قديش الساعة؟|Adeish es-sa3a?|What time is it?|الساعة تلاتة|Es-sa3a talate|It’s three o’clock.|What does Adeish es-sa3a ask?|What time it is',
+    'ممكن تحكي بشويش؟|Momken tehki bshwayesh?|Could you speak slowly?|أكيد، آسف|Akeed, asef|Sure, sorry.|What does Tehki mean?|Speak',
+    'عندي حجز باسم ...|3indi hajez b-esm ...|I have a booking under the name ...|أهلين، لحظة|Ahlein, lahza|Welcome, one moment.|What does Hajez mean?|Booking',
+    'وصلني عالمطار، لو سمحت|Waslni 3al-matar, law samaht|Take me to the airport, please.|تكرم|Tekram|At your service.|What does Waslni mean?|Take me',
+    'الجو حر اليوم|El-jaw harr el-yom|The weather is hot today.|إي والله، كتير حر|Ee wallah, ktir harr|Yes really, very hot.|What does Ktir mean?|Very',
+    'الأكل كتير طيب|El-akel ktir tayyeb|The food is very tasty.|صحتين|Sahtein|Enjoy your meal.|What does Tayyeb mean?|Tasty',
+    'أنا تعبان شوي|Ana ta3ban shwayy|I’m a little unwell.|سلامتك، بدك دكتور؟|Salamtak, biddak doktor?|Get well soon, do you want a doctor?|What does Salamtak mean?|Get well soon',
+    'شكراً كتير|Shukran ktir|Thank you very much.|عفواً|3afwan|You’re welcome.|What does Shukran ktir mean?|Thank you very much',
+    'مبروك!|Mabrouk!|Congratulations!|الله يبارك فيك|Allah ybarek feek|God bless you.|What does Mabrouk mean?|Congratulations',
+    'ألو، مين معي؟|Alo, min ma3i?|Hello, who is speaking?|أنا سارة|Ana Sara|It’s Sara.|What does Min ma3i ask?|Who is speaking',
+    'لازم إمشي هلق|Lazem emshi halla2|I have to go now.|مع السلامة، دير بالك على حالك|Ma3 es-salameh, dir balak 3ala halak|Goodbye, take care of yourself.|What does Halla2 mean?|Now'
   ],
   'Moroccan Darija': ['🇲🇦', 'Moroccan',
     'لاباس؟|Labas?|Are you well?|لاباس، الحمد لله|Labas, lhamdulillah|I’m fine, thank God.|What does Labas mean?|Are you well?',
@@ -1041,7 +1065,19 @@ const RAW = {
     'فين الطوبيس؟|Fin tobiss?|Where is the bus?|تماك|Temmak|Over there.|What does Fin mean?|Where',
     'بشحال هادا؟|Bshhal hada?|How much is this?|بعشرين درهم|B3eshreen dirham|Twenty dirhams.|How do you ask the price?|Bshhal hada?',
     'ما فهمتش|Ma fhemtsh|I didn’t understand.|نعاود ليك|N3awed lik|I’ll repeat it for you.|What does Ma fhemtsh mean?|I didn’t understand',
-    'نتلاقاو غدا؟|Ntla9aw ghdda?|Shall we meet tomorrow?|إن شاء الله|Inshallah|God willing.|What does Ghdda mean?|Tomorrow'
+    'نتلاقاو غدا؟|Ntla9aw ghdda?|Shall we meet tomorrow?|إن شاء الله|Inshallah|God willing.|What does Ghdda mean?|Tomorrow',
+    'واش عندك شي خوت؟|Wash 3endek shi khout?|Do you have siblings?|إيه، عندي ختي وحدة|Ih, 3endi khti wahda|Yes, I have one sister.|What does Khti mean?|My sister',
+    'شحال فالساعة؟|Shhal f-sa3a?|What time is it?|الساعة تلاتة|Sa3a tlata|It’s three o’clock.|What does Shhal f-sa3a ask?|What time it is',
+    'عافاك هضر بشوية|3afak hder bshwiya|Please speak slowly.|ماشي مشكل|Mashi mushkil|No problem.|What does Hder mean?|Speak',
+    'عندي حجز|3endi hajz|I have a booking.|مرحبا، سميتك عافاك؟|Marhba, smiytek 3afak?|Welcome, your name please?|What does Hajz mean?|Booking',
+    'دّيني للمطار عافاك|Dini lel-matar, 3afak|Take me to the airport, please.|واخا|Wakha|Okay.|What does Wakha mean?|Okay',
+    'الجو سخون اليوم|Ljaw skhun lyoum|The weather is hot today.|إيه، بزاف|Ih, bzaf|Yes, a lot.|What does Bzaf mean?|A lot',
+    'لماكلة بنينة|Lmakla bnina|The food is delicious.|بالهنا والشفا|Bel-hna w-shfa|Enjoy your meal.|What does Bnina mean?|Delicious',
+    'ما كنحسش براسي مزيان|Ma kanhssesh b-rassi mezyan|I don’t feel well.|سلامتك، بغيتي الطبيب؟|Slamtek, bghiti tbib?|Get well soon, do you want a doctor?|What does Mezyan mean?|Well',
+    'شكرا بزاف|Shukran bzaf|Thank you very much.|العفو|L3afw|You’re welcome.|What does L3afw mean?|You’re welcome',
+    'مبروك!|Mabrouk!|Congratulations!|الله يبارك فيك|Allah ybarek fik|God bless you.|What does Mabrouk mean?|Congratulations',
+    'ألو، شكون معايا؟|Allo, shkun m3aya?|Hello, who is this?|أنا سارة|Ana Sara|It’s Sara.|What does Shkun mean?|Who',
+    'خاصني نمشي دابا|Khasni nemshi daba|I have to go now.|بسلامة، دير بالك|Bslama, dir balek|Goodbye, take care.|What does Daba mean?|Now'
   ],
   'Iraqi Arabic': ['🇮🇶', 'Iraqi',
     'شلونك؟|Shlonak? / Shlonich?|How are you?|زين، الحمد لله|Zein, alhamdulillah|Good, thank God.|What does Shlonak mean?|How are you?',
@@ -1051,7 +1087,19 @@ const RAW = {
     'وين السوق؟|Wain esooq?|Where is the market?|قريب من هنا|Qareeb min hina|Near here.|What does Wain mean?|Where',
     'شكد الحساب؟|Shgad el-hisab?|How much is the bill?|عشرة آلاف|3ashra alaf|Ten thousand.|How do you ask how much?|Shgad',
     'ما أفتهم، ممكن تعيد؟|Ma aftaham, mumkin t3eed?|I don’t understand, can you repeat?|أكيد|Akeed|Of course.|What does Ma aftaham mean?|I don’t understand',
-    'باچر نتلاقى؟|Bacher netlaqa?|Shall we meet tomorrow?|إي، أشوفك|Ee, ashofak|Yes, see you.|What does Bacher mean?|Tomorrow'
+    'باچر نتلاقى؟|Bacher netlaqa?|Shall we meet tomorrow?|إي، أشوفك|Ee, ashofak|Yes, see you.|What does Bacher mean?|Tomorrow',
+    'عندك أخ أو أخت؟|3indak akh aw ukht? / 3indich akh aw ukht?|Do you have a brother or sister?|إي، عندي أخت|Ee, 3indi ukht|Yes, I have a sister.|What does Ukht mean?|Sister',
+    'شكد الساعة؟|Shgad es-sa3a?|What time is it?|الساعة ثلاثة|Es-sa3a thalatha|It’s three o’clock.|What does Shgad es-sa3a ask?|What time it is',
+    'ممكن تحچي بشويش؟|Mumkin tihchi bshwaish?|Could you speak slowly?|أكيد، آسف|Akeed, asif|Sure, sorry.|What does Tihchi mean?|Speak',
+    'عندي حجز باسم ...|3indi hajz b-ism ...|I have a booking under the name ...|هلا بيك، لحظة|Hala bik, lahtha|Welcome, one moment.|What does Hajz mean?|Booking',
+    'وصلني للمطار، لو سمحت|Wassilni lil-matar, law samaht|Take me to the airport, please.|أمرك|Amrak|At your service.|What does Wassilni mean?|Take me',
+    'الجو حار اليوم|El-jaw haar el-yoom|The weather is hot today.|إي، هواي حار|Ee, hawaay haar|Yes, very hot.|What does Hawaay mean?|A lot',
+    'الأكل لذيذ هواي|El-akil ladheedh hawaay|The food is very delicious.|بالعافية|Bil-3afya|Enjoy your meal.|What does Ladheedh mean?|Delicious',
+    'آني مريض شوية|Ani mareedh shwaya|I’m a bit unwell.|سلامتك، تريد دكتور؟|Salamtak, treed doktor?|Get well soon, do you want a doctor?|What does Salamtak mean?|Get well soon',
+    'مشكور هواي|Mashkoor hawaay|Thank you very much.|عفواً|3afwan|You’re welcome.|What does Mashkoor mean?|Thank you',
+    'مبروك!|Mabrook!|Congratulations!|الله يبارك بيك|Allah ybarik bik|God bless you.|What does Mabrook mean?|Congratulations',
+    'آلو، منو يحچي؟|Alo, minu yihchi?|Hello, who is speaking?|آني سارة|Ani Sara|It’s Sara.|What does Minu mean?|Who',
+    'لازم أروح هسه|Lazim aroo7 hasa|I have to go now.|مع السلامة، دير بالك|Ma3a es-salama, deer balak|Goodbye, take care.|What does Hasa mean?|Now'
   ],
   'Gulf Arabic': ['🇸🇦', 'Gulf',
     'شخبارك؟|Shakhbarak? / Shakhbarich?|How are you? / What’s the news?|بخير، الله يسلمك|Bikhair, Allah ysalmak|Fine, thank you.|What does Shakhbarak mean?|How are you?',
@@ -1061,7 +1109,19 @@ const RAW = {
     'وين أقرب سوبرماركت؟|Wain aqrab supermarket?|Where is the nearest supermarket?|قريب من هني|Qareeb min hni|It’s nearby.|What does Wain mean?|Where',
     'بكم هذا؟|Bikam hatha?|How much is this?|بعشرة ريالات|B3ashara riyalat|Ten riyals.|How do you ask the price?|Bikam hatha?',
     'عادي، ما عليه|3adi, ma 3aleih|It’s okay, no worries.|مشكور|Mashkoor|Thank you.|What does Ma 3aleih mean?|No worries',
-    'نشوفك عقب|Nshoofak 3agib|See you later.|في أمان الله|Fi aman Allah|Goodbye / go in peace.|What does 3agib mean?|Later'
+    'نشوفك عقب|Nshoofak 3agib|See you later.|في أمان الله|Fi aman Allah|Goodbye / go in peace.|What does 3agib mean?|Later',
+    'عندك إخوان وأخوات؟|3indak ikhwan w akhwat?|Do you have brothers and sisters?|إي، عندي أخت وحدة|Ee, 3indi ukht wahda|Yes, I have one sister.|What does Ukht mean?|Sister',
+    'كم الساعة؟|Kam es-sa3a?|What time is it?|الساعة ثلاثة|Es-sa3a thalatha|It’s three o’clock.|What does Kam es-sa3a ask?|What time it is',
+    'ممكن تتكلم شوي شوي؟|Mumkin titkallam shwai shwai?|Could you speak slowly?|أبشر|Abshir|Certainly.|What does Shwai shwai mean?|Slowly',
+    'عندي حجز باسم ...|3indi hajz b-ism ...|I have a booking under the name ...|حياك الله، لحظة|Hayyak Allah, lahtha|Welcome, one moment.|What does Hajz mean?|Booking',
+    'وصلني المطار، لو سمحت|Waslni el-matar, law samaht|Take me to the airport, please.|على راسي|3ala raasi|Gladly, at your service.|What does Waslni mean?|Take me',
+    'الجو حار مرة اليوم|El-jaw haar marra el-yoom|It’s very hot today.|إي والله|Ee wallah|Yes, really.|What does Marra mean?|Very',
+    'الأكل لذيذ مرة|El-akil ladheedh marra|The food is very delicious.|صحة وعافية|Sihha w 3afya|Enjoy your meal.|What does Ladheedh mean?|Delicious',
+    'ما أحس زين|Ma ahiss zain|I don’t feel well.|سلامتك، تبي دكتور؟|Salamtak, tabi doktor?|Get well soon, do you want a doctor?|What does Zain mean?|Well',
+    'مشكور مرة|Mashkoor marra|Thank you very much.|العفو|Al-3afw|You’re welcome.|What does Mashkoor mean?|Thank you',
+    'مبروك!|Mabrook!|Congratulations!|الله يبارك فيك|Allah ybarik feek|God bless you.|What does Mabrook mean?|Congratulations',
+    'هلا، منو معاي؟|Hala, minu m3ay?|Hello, who is this?|أنا سارة|Ana Sara|It’s Sara.|What does Minu mean?|Who',
+    'لازم أروح الحين|Lazim arooh el-heen|I have to go now.|الله معك|Allah ma3ak|God be with you.|What does El-heen mean?|Now'
   ],
   'Algerian Darija': ['🇩🇿', 'Algerian',
     'واش راك؟|Wesh rak? / Wesh raki?|How are you?|لاباس، الحمد لله|Labas, hamdullah|I’m fine, thank God.|What does Wesh rak mean?|How are you?',
@@ -1071,7 +1131,19 @@ const RAW = {
     'وين كاينة المحطة؟|Win kayna el-mahatta?|Where is the station?|قريبة من هنا|Qriba men hna|It’s near here.|What does Win mean?|Where',
     'شحال هذا؟|Shhal hada?|How much is this?|بألف دينار|Belf dinar|One thousand dinars.|How do you ask the price?|Shhal hada?',
     'ما فهمتش، عاود من فضلك|Ma fhemtsh, 3awed men fadlek|I didn’t understand, repeat please.|ماشي مشكل|Mashi moshkil|No problem.|What does Ma fhemtsh mean?|I didn’t understand',
-    'نتلاقاو غدوة؟|Netla9aw ghedwa?|Shall we meet tomorrow?|إن شاء الله|Inshallah|God willing.|What does Ghedwa mean?|Tomorrow'
+    'نتلاقاو غدوة؟|Netla9aw ghedwa?|Shall we meet tomorrow?|إن شاء الله|Inshallah|God willing.|What does Ghedwa mean?|Tomorrow',
+    'عندك خو ولا ختك؟|3andek khou wella khtek?|Do you have a brother or sister?|إي، عندي ختي|Eh, 3andi khti|Yes, I have a sister.|What does Khti mean?|My sister',
+    'شحال الساعة؟|Shhal es-sa3a?|What time is it?|الساعة تلاتة|Es-sa3a tlata|It’s three o’clock.|What does Shhal es-sa3a ask?|What time it is',
+    'هدر بشوية، من فضلك|Hdar b-shwiya, men fadlek|Please speak slowly.|طيب|Tayeb|Okay.|What does Hdar mean?|Speak',
+    'عندي حجز|3andi hajz|I have a booking.|مرحبا، اسمك من فضلك؟|Marhba, smek men fadlek?|Welcome, your name please?|What does Hajz mean?|Booking',
+    'دّيني للمطار، من فضلك|Dini lel-matar, men fadlek|Take me to the airport, please.|بكل سرور|Bekoll sorour|With pleasure.|What does Dini mean?|Take me',
+    'الجو سخون اليوم|El-jaw skhoun el-youm|The weather is hot today.|إي، بزاف|Eh, bezzaf|Yes, a lot.|What does Bezzaf mean?|A lot',
+    'الماكلة بنينة|El-makla benina|The food is delicious.|بالصحة والراحة|Bessaha w errahha|Enjoy your meal.|What does Benina mean?|Delicious',
+    'ما نحسش روحي مليح|Ma nhess-sh rouhi mlih|I don’t feel well.|سلامتك، تحب طبيب؟|Salamtek, tehhab tbib?|Get well soon, do you want a doctor?|What does Mlih mean?|Well',
+    'شكرا بزاف|Shokran bezzaf|Thank you very much.|ما كاين والو|Makayen walou|It’s nothing.|What does Makayen walou mean?|It’s nothing',
+    'مبروك!|Mabrouk!|Congratulations!|الله يبارك فيك|Allah ybarek fik|God bless you.|What does Mabrouk mean?|Congratulations',
+    'آلو، شكون؟|Allo, shkoun?|Hello, who is this?|أنا سارة|Ana Sara|It’s Sara.|What does Shkoun mean?|Who',
+    'لازم نروح دروك|Lazem nrouh drouk|I have to go now.|بسلامة، دير بالك|Besslama, dir balek|Goodbye, take care.|What does Drouk mean?|Now'
   ]
 };
 
@@ -1088,7 +1160,19 @@ const ENGLISH_RAW = {
     'Where’s the nearest subway station?|وير’ز ذا نيرست سبواي ستيشن؟|أين أقرب محطة مترو؟|It’s two blocks down.|إتس تو بلوكس داون|هي على بعد شارعين.|What does “subway station” mean?|محطة مترو',
     'How much is this?|هاو ماتش إز ذيس؟|بكم هذا؟|That’s ten dollars.|ذاتس تن دولارز|هذا بعشرة دولارات.|How do you ask the price?|بكم هذا؟',
     'Sorry, could you say that again?|سوري، كود يو سي ذات أغين؟|آسف، هل يمكنك إعادة ذلك؟|Sure, no problem.|شور، نو بروبلم|طبعًا، لا مشكلة.|What does “say that again” mean?|أعد ما قلته',
-    'Wanna grab lunch tomorrow?|وانا غراب لانش تومورو؟|هل تريد أن نتناول الغداء غدًا؟|Sounds good!|ساوندز غود!|يبدو جيدًا!|What does “Wanna” stand for?|تريد أن'
+    'Wanna grab lunch tomorrow?|وانا غراب لانش تومورو؟|هل تريد أن نتناول الغداء غدًا؟|Sounds good!|ساوندز غود!|يبدو جيدًا!|What does “Wanna” stand for?|تريد أن',
+    'Do you have any brothers or sisters?|دو يو هاف إني برذرز أور سيسترز؟|هل لديك إخوة أو أخوات؟|Yeah, I have one sister.|يا، آي هاف وان سيستر|نعم، لدي أخت واحدة.|What does “sister” mean?|أخت',
+    'What time is it?|وات تايم إز إت؟|كم الساعة؟|It’s three o’clock.|إتس ثري أوكلوك|الساعة الثالثة.|What does “What time is it?” ask?|كم الساعة',
+    'Could you speak more slowly, please?|كود يو سبيك مور سلوولي، بليز؟|هل يمكنك التحدث ببطء من فضلك؟|Sure, sorry about that.|شور، سوري أباوت ذات|طبعًا، آسف على ذلك.|What does “slowly” mean?|ببطء',
+    'I have a reservation under Smith.|آي هاف إيه ريزيرفيشن أندر سميث|لدي حجز باسم سميث.|Welcome! Let me check.|ويلكم! ليت مي تشيك|أهلًا بك! دعني أتحقق.|What is a “reservation”?|حجز',
+    'Could you take me to the airport, please?|كود يو تيك مي تو ذي إيربورت، بليز؟|هل يمكنك أن توصلني إلى المطار من فضلك؟|Of course. Hop in.|أوف كورس. هوب إن|بالطبع. اركب.|What does “Hop in” mean?|اركب',
+    'It’s really hot today, isn’t it?|إتس ريلي هوت تودي، إزنت إت؟|الجو حار جدًا اليوم، أليس كذلك؟|It sure is!|إت شور إز!|بالتأكيد!|What does “isn’t it?” do at the end?|يطلب موافقة المستمع',
+    'This food is delicious.|ذيس فود إز ديليشس|هذا الطعام لذيذ.|Thanks, I’m glad you like it!|ثانكس، آيم غلاد يو لايك إت!|شكرًا، يسعدني أنه أعجبك!|What does “delicious” mean?|لذيذ',
+    'I don’t feel very well.|آي دونت فيل فيري ويل|لا أشعر أنني بخير.|Oh no. Do you need a doctor?|أوه نو. دو يو نيد إيه دوكتر؟|يا للأسف. هل تحتاج إلى طبيب؟|What does “doctor” mean?|طبيب',
+    'Thank you so much!|ثانك يو سو ماتش!|شكرًا جزيلًا!|You’re welcome!|يور ويلكم!|على الرحب والسعة!|What does “You’re welcome” reply to?|الشكر',
+    'Congratulations!|كونغراتشوليشنز!|مبروك!|Thanks! That means a lot.|ثانكس! ذات مينز إيه لوت|شكرًا! هذا يعني لي الكثير.|What does “Congratulations” mean?|مبروك',
+    'Hi, who’s calling, please?|هاي، هوز كولينغ، بليز؟|مرحبًا، من المتصل من فضلك؟|It’s Sara.|إتس سارة|أنا سارة.|What does “calling” mean here?|يتصل',
+    'I’d better get going.|آيد بيتر غيت غوينغ|الأفضل أن أذهب الآن.|Okay, take care!|أوكي، تيك كير!|حسنًا، اعتنِ بنفسك!|What does “take care” mean?|اعتنِ بنفسك'
   ],
   'British English': ['🇬🇧', 'British',
     'You alright?|يو أولرايت؟|كيف حالك؟ (تحية وليست سؤالًا عن مشكلة)|Yeah, not bad, you?|يا، نوت باد، يو؟|نعم، لا بأس، وأنت؟|What does “You alright?” usually mean in Britain?|كيف حالك؟',
@@ -1098,14 +1182,27 @@ const ENGLISH_RAW = {
     'Excuse me, where’s the nearest tube station?|إكسكيوز مي، وير’ز ذا نيرست تيوب ستيشن؟|عفوًا، أين أقرب محطة مترو؟|Just round the corner.|جست راوند ذا كورنر|هي عند الزاوية مباشرة.|What is the “tube” in London?|المترو',
     'How much is that, please?|هاو ماتش إز ذات، بليز؟|بكم ذلك من فضلك؟|That’s five pounds, please.|ذاتس فايف باوندز، بليز|هذا بخمسة جنيهات من فضلك.|How do you politely ask the price?|بكم ذلك من فضلك؟',
     'Sorry, I didn’t catch that.|سوري، آي ديدنت كاتش ذات|آسف، لم أفهم ما قلته.|No worries, I’ll say it again.|نو وريز، آيل سي إت أغين|لا بأس، سأعيدها.|What does “I didn’t catch that” mean?|لم أفهم ما قلته',
-    'Fancy grabbing a bite later?|فانسي غرابينغ إيه بايت ليتر؟|ما رأيك أن نأكل شيئًا لاحقًا؟|Go on then, cheers!|غو أون ذن، تشيرز!|حسنًا هيا بنا، شكرًا!|What does “Fancy…?” mean here?|هل ترغب في…؟'
+    'Fancy grabbing a bite later?|فانسي غرابينغ إيه بايت ليتر؟|ما رأيك أن نأكل شيئًا لاحقًا؟|Go on then, cheers!|غو أون ذن، تشيرز!|حسنًا هيا بنا، شكرًا!|What does “Fancy…?” mean here?|هل ترغب في…؟',
+    'Have you got any brothers or sisters?|هاف يو غوت إني برذرز أور سيسترز؟|هل لديك إخوة أو أخوات؟|Yes, I’ve got one sister.|يس، آيڤ غوت وان سيستر|نعم، لدي أخت واحدة.|What does “sister” mean?|أخت',
+    'What’s the time, please?|وتس ذا تايم، بليز؟|كم الساعة من فضلك؟|It’s quarter past three.|إتس كوارتر باست ثري|الساعة الثالثة والربع.|What does “quarter past” mean?|والربع',
+    'Could you speak a bit slower, please?|كود يو سبيك إيه بت سلاوير، بليز؟|هل يمكنك التحدث أبطأ قليلًا من فضلك؟|Of course, sorry!|أوف كورس، سوري!|بالطبع، آسف!|What does “a bit” mean?|قليلًا',
+    'I’ve got a booking under Smith.|آيڤ غوت إيه بوكينغ أندر سميث|لدي حجز باسم سميث.|Lovely, let me have a look.|لافلي، ليت مي هاف إيه لوك|رائع، دعني أنظر.|What does “booking” mean?|حجز',
+    'Could you take me to the airport, please?|كود يو تيك مي تو ذي إيربورت، بليز؟|هل يمكنك أن توصلني إلى المطار من فضلك؟|No problem, jump in.|نو بروبلم، جامب إن|لا مشكلة، اركب.|What does “jump in” mean?|اركب',
+    'Lovely weather today, isn’t it?|لافلي ويذر تودي، إزنت إت؟|الطقس جميل اليوم، أليس كذلك؟|Yes, beautiful!|يس، بيوتيفل!|نعم، رائع!|What does “lovely” mean here?|جميل',
+    'This is delicious, thank you.|ذيس إز ديليشس، ثانك يو|هذا لذيذ، شكرًا لك.|You’re very welcome.|يور فيري ويلكم|على الرحب والسعة.|What does “delicious” mean?|لذيذ',
+    'I’m not feeling very well.|آيم نوت فيلينغ فيري ويل|لا أشعر أنني بخير.|Oh dear. Shall I call a doctor?|أوه ديار. شال آي كول إيه دوكتر؟|يا للأسف. هل أتصل بطبيب؟|What does “Oh dear” show?|الأسف',
+    'Thanks ever so much!|ثانكس إيفر سو ماتش!|شكرًا جزيلًا!|Not at all!|نوت أت أول!|لا شكر على واجب!|What does “Not at all” mean here?|لا شكر على واجب',
+    'Congratulations, well done!|كونغراتشوليشنز، ويل دان!|مبروك، أحسنت!|Cheers, that’s kind of you!|تشيرز، ذاتس كايند أوف يو!|شكرًا، هذا لطف منك!|What does “well done” mean?|أحسنت',
+    'Hello, who’s speaking, please?|هالو، هوز سبيكينغ، بليز؟|مرحبًا، من المتحدث من فضلك؟|It’s Sara here.|إتس سارة هير|معك سارة.|What does “speaking” mean here?|يتحدث',
+    'Right, I’d better be off.|رايت، آيد بيتر بي أوف|حسنًا، الأفضل أن أذهب.|See you soon, take care!|سي يو سون، تيك كير!|إلى اللقاء قريبًا، اعتنِ بنفسك!|What does “be off” mean?|أذهب'
   ]
 };
 
 const TITLES = [
   'First conversations', 'Introducing yourself', 'Where are you from?',
   'Ordering something', 'Finding your way', 'Shopping and prices',
-  'Everyday conversation', 'Making plans'
+  'Everyday conversation', 'Making plans',
+  'Talking about family', 'Telling the time', 'Speaking slowly', 'At the hotel', 'Taking a taxi', 'Weather and small talk', 'Food and tastes', 'Feeling unwell', 'Saying thank you', 'Congratulations', 'On the phone', 'Saying goodbye'
 ];
 
 const NOTES = {
@@ -1368,7 +1465,7 @@ const lessonWordsFor = (name, idx) => {
   return want.map(ar => all.find(w => w.ar === ar)).filter(Boolean);
 };
 
-const LESSONS_PER_COURSE = 8;
+const LESSONS_PER_COURSE = 20;
 
 const DIALECT_NAMES = ALL_COURSES.map(c => c.name); // used by Community (shared by everyone)
 
@@ -2012,6 +2109,33 @@ const Avatar = ({ id, ring, size = 64, fallback = '🌍' }) => {
    A lesson = learn it → Match → Listen → Build the sentence → Quick check.
    Works for Arabic dialects and for the English courses (Arabic speakers learning English). */
 const AR_RE = /[؀-ۿ]/;
+
+/* ───────────── Reading help: Latin letters for people who can't read Arabic script yet ───────────── */
+let READ_HELP = true;   // set from the app's state on every render
+let LATIN_MAP = null;
+const firstAlt = t => String(t || '').split(' / ')[0].trim();
+const latinFor = text => {
+  if (!LATIN_MAP) {
+    LATIN_MAP = new Map();
+    ALL_COURSES.filter(c => c.lang === 'ar').forEach(c => c.lessons.forEach(l => {
+      if (l.phrase && l.latin) LATIN_MAP.set(l.phrase.trim(), firstAlt(l.latin));
+      if (l.reply && l.replyLatin) LATIN_MAP.set(l.reply.trim(), firstAlt(l.replyLatin));
+    }));
+    Object.values(WORD_BANK).forEach(groups => groups.forEach(g => g.words.forEach(w => { if (w[0] && w[1] && !LATIN_MAP.has(w[0].trim())) LATIN_MAP.set(w[0].trim(), firstAlt(w[1])); })));
+  }
+  return LATIN_MAP.get(String(text || '').trim()) || '';
+};
+const subOf = text => (READ_HELP && AR_RE.test(text) ? latinFor(text) : '');
+// Split a romanised sentence into one chunk per Arabic word, when the counts match
+const alignLatin = (words, latin) => {
+  const parts = firstAlt(latin).split(/\s+/).filter(Boolean);
+  if (!latin || parts.length !== words.length) return null;
+  const out = {};
+  words.forEach((w, i) => { out[w] = parts[i].replace(/[?!.,؟،]+$/g, ''); });
+  return out;
+};
+const trStyle = () => (READ_HELP ? styles.translitBig : styles.translit);
+
 const wordsOf = s => (s || '').split(/\s+/).filter(t => t && !/^[.…·]+$/.test(t));
 
 const buildLessonFlow = (name, idx) => {
@@ -2041,7 +2165,7 @@ const buildLessonFlow = (name, idx) => {
 
   // 2. Learn the reply, then build a sentence from word tiles (phrase or reply, whichever has a good number of words)
   steps.push({ type: 'teach', part: 'reply' });
-  const cands = [{ target: l.phrase, meaning: l.meaning }, { target: l.reply, meaning: l.replyMeaning }]
+  const cands = [{ target: l.phrase, meaning: l.meaning, latin: l.latin }, { target: l.reply, meaning: l.replyMeaning, latin: l.replyLatin }]
     .map(c => ({ ...c, words: wordsOf(c.target) }))
     .filter(c => c.words.length >= 2 && c.words.length <= 8 && !/\.\.\./.test(c.target))
     .sort((a, b) => Math.abs(a.words.length - 4) - Math.abs(b.words.length - 4));
@@ -2052,7 +2176,7 @@ const buildLessonFlow = (name, idx) => {
     const extra = shuffle(pool).slice(0, 1);
     let tiles = [...c.words, ...extra].map((text, i) => ({ id: `t${i}`, text }));
     for (let k = 0; k < 6; k++) { const s = shuffle(tiles); tiles = s; if (s.map(t => t.text).join(' ') !== c.words.join(' ')) break; }
-    steps.push({ type: 'build', meaning: c.meaning, target: c.target, words: c.words, tiles });
+    steps.push({ type: 'build', meaning: c.meaning, target: c.target, latin: c.latin, words: c.words, tiles });
   }
 
   // 2b. Egyptian lessons: the expressions people use around this topic
@@ -2083,9 +2207,10 @@ const STEP_INFO = {
   check: ['', 'Quick check']
 };
 
-const TileButton = ({ children, onPress, style, textStyle, disabled }) => (
+const TileButton = ({ children, onPress, style, textStyle, disabled, sub }) => (
   <TouchableOpacity activeOpacity={0.8} disabled={disabled} onPress={onPress} style={[styles.gameTile, style]}>
     <Text style={[styles.gameTileText, textStyle]}>{children}</Text>
+    {!!sub && <Text style={styles.gameTileSub}>{sub}</Text>}
   </TouchableOpacity>
 );
 
@@ -2099,8 +2224,9 @@ const TeachStep = ({ step, lesson, course, autoVoice, onSay, onDone }) => {
       {isPhrase && <Text style={styles.muted}>{lesson.title}. Imagine yourself in this everyday situation.</Text>}
       <OnbPop delay={80} style={[styles.phraseBox, { marginTop: 12 }]}>
         <Text style={[styles.eyebrow, { marginBottom: 0 }]}>{isPhrase ? 'YOUR PHRASE' : 'A POSSIBLE REPLY'}</Text>
-        <Text style={en ? styles.phraseEn : styles.arabic}>{text}</Text>
-        <Text style={styles.translit}>{isPhrase ? lesson.latin : lesson.replyLatin}</Text>
+        {READ_HELP && !en && <Text style={styles.translitHero}>{isPhrase ? lesson.latin : lesson.replyLatin}</Text>}
+        <Text style={en ? styles.phraseEn : (READ_HELP ? styles.arabicSmall : styles.arabic)}>{text}</Text>
+        {!(READ_HELP && !en) && <Text style={trStyle()}>{isPhrase ? lesson.latin : lesson.replyLatin}</Text>}
       </OnbPop>
       <OnbPop delay={350}><Text style={styles.meaning}>{isPhrase ? lesson.meaning : lesson.replyMeaning}</Text></OnbPop>
       <View style={[styles.rowWrap, { marginTop: 12 }]}>
@@ -2120,8 +2246,9 @@ const WordsStep = ({ step, onSay, onDone }) => (
     {step.words.map(w => (
       <TouchableOpacity key={w.id} activeOpacity={0.8} onPress={() => onSay(w.ar, false, true)} style={styles.wordRow}>
         <View style={{ flex: 1 }}>
+          {READ_HELP && <Text style={[styles.translitBig, { textAlign: 'left', marginBottom: 2 }]}>{w.tr}</Text>}
           <Text style={[styles.arabicSmall, { textAlign: 'left' }]}>{w.ar}</Text>
-          <Text style={styles.translit}>{w.tr}</Text>
+          {!READ_HELP && <Text style={trStyle()}>{w.tr}</Text>}
           <Text style={styles.tiny}>{w.en}</Text>
         </View>
         <Text style={{ fontSize: 20, marginLeft: 10 }}>🔊</Text>
@@ -2161,14 +2288,14 @@ const MatchStep = ({ step, onSay, onDone, onFx }) => {
           {left.map(p => (
             <TileButton key={p.id} onPress={() => tap('L', p)} disabled={!!done[p.id]}
               style={[done[p.id] && styles.gameTileDone, sel && sel.side === 'L' && sel.id === p.id && styles.gameTileSel, bad === `L${p.id}` && styles.gameTileBad]}
-              textStyle={AR_RE.test(p.left) ? styles.gameTileAr : null}>{done[p.id] ? '✓ ' : ''}{p.left}</TileButton>
+              textStyle={AR_RE.test(p.left) ? styles.gameTileAr : null} sub={subOf(p.left)}>{done[p.id] ? '✓ ' : ''}{p.left}</TileButton>
           ))}
         </View>
         <View style={{ flex: 1, marginLeft: 6 }}>
           {right.map(p => (
             <TileButton key={p.id} onPress={() => tap('R', p)} disabled={!!done[p.id]}
               style={[done[p.id] && styles.gameTileDone, sel && sel.side === 'R' && sel.id === p.id && styles.gameTileSel, bad === `R${p.id}` && styles.gameTileBad]}
-              textStyle={AR_RE.test(p.right) ? styles.gameTileAr : null}>{done[p.id] ? '✓ ' : ''}{p.right}</TileButton>
+              textStyle={AR_RE.test(p.right) ? styles.gameTileAr : null} sub={subOf(p.right)}>{done[p.id] ? '✓ ' : ''}{p.right}</TileButton>
           ))}
         </View>
       </View>
@@ -2194,6 +2321,7 @@ const PickStep = ({ step, kind, autoVoice, onSay, onDone, onFx }) => {
             <Button onPress={() => onSay(step.text, true)}>Slow</Button>
           </View>
           {answered && <Text style={AR_RE.test(step.text) ? styles.arabic : styles.phraseEn}>{step.text}</Text>}
+          {answered && !!subOf(step.text) && <Text style={trStyle()}>{subOf(step.text)}</Text>}
         </View>
       ) : (
         <Text style={styles.stepQuestion}>{step.question}</Text>
@@ -2227,18 +2355,21 @@ const BuildStep = ({ step, rtl, onSay, onDone, onFx }) => {
   };
   const remove = id => { if (!result) setPlaced(p => p.filter(x => x !== id)); };
   const dir = rtl ? 'row-reverse' : 'row';
+  const lat = alignLatin(step.words, step.latin);
+  const tileSub = text => (READ_HELP && AR_RE.test(text) ? ((lat && lat[text]) || latinFor(text)) : '');
   return (
     <View>
       <Text style={styles.body}>Build this sentence:</Text>
       <Text style={[styles.meaning, { marginVertical: 10 }]}>{step.meaning}</Text>
+      {READ_HELP && !!step.latin && <Text style={[trStyle(), { marginTop: -4 }]}>{firstAlt(step.latin)}</Text>}
       <View style={[styles.buildLine, { flexDirection: dir }, result === 'ok' && styles.buildOk, result === 'bad' && styles.buildBad]}>
         {placed.length === 0 && <Text style={styles.tiny}>Tap the words below in order</Text>}
-        {placed.map(id => <TileButton key={id} onPress={() => remove(id)} style={styles.gameChip} textStyle={AR_RE.test(byId(id).text) ? styles.gameTileAr : null}>{byId(id).text}</TileButton>)}
+        {placed.map(id => <TileButton key={id} onPress={() => remove(id)} style={styles.gameChip} textStyle={AR_RE.test(byId(id).text) ? styles.gameTileAr : null} sub={tileSub(byId(id).text)}>{byId(id).text}</TileButton>)}
       </View>
       <View style={[styles.buildBank, { flexDirection: dir }]}>
         {step.tiles.map(t => (placed.includes(t.id)
-          ? <View key={t.id} style={[styles.gameChip, styles.gameChipGhost]}><Text style={styles.gameTileText}>{t.text}</Text></View>
-          : <TileButton key={t.id} onPress={() => add(t.id)} style={styles.gameChip} textStyle={AR_RE.test(t.text) ? styles.gameTileAr : null}>{t.text}</TileButton>))}
+          ? <View key={t.id} style={[styles.gameChip, styles.gameChipGhost]}><Text style={styles.gameTileText}>{t.text}</Text>{!!tileSub(t.text) && <Text style={styles.gameTileSub}>{tileSub(t.text)}</Text>}</View>
+          : <TileButton key={t.id} onPress={() => add(t.id)} style={styles.gameChip} textStyle={AR_RE.test(t.text) ? styles.gameTileAr : null} sub={tileSub(t.text)}>{t.text}</TileButton>))}
       </View>
       {!result && placed.length > 0 && <Button small onPress={() => setPlaced([])}>Reset</Button>}
       {!!result && (
@@ -2925,6 +3056,60 @@ const BattleGame = ({ kind, active, flag, youName, info, check, say, sfxOff, onT
   );
 };
 
+const ARABIC_LETTERS = [
+  ['ا', 'Alif', 'a / aa (a long “ah”)', 'أنا', 'ana', 'I'],
+  ['ب', 'Baa', 'b', 'بيت', 'bayt', 'house'],
+  ['ت', 'Taa', 't', 'تمر', 'tamr', 'dates'],
+  ['ث', 'Thaa', 'th as in “think” (some dialects say t or s)', 'ثلاثة', 'thalatha', 'three'],
+  ['ج', 'Jeem', 'j as in “jam” (g in Egyptian)', 'جميل', 'jameel', 'beautiful'],
+  ['ح', 'Haa', 'a breathy h from the throat', 'حب', 'hubb', 'love'],
+  ['خ', 'Khaa', 'kh, like “loch”', 'خبز', 'khubz', 'bread'],
+  ['د', 'Daal', 'd', 'دار', 'daar', 'home'],
+  ['ذ', 'Dhaal', 'th as in “this”', 'ذهب', 'dhahab', 'gold'],
+  ['ر', 'Raa', 'a rolled r', 'رجل', 'rajul', 'man'],
+  ['ز', 'Zaay', 'z', 'زيت', 'zayt', 'oil'],
+  ['س', 'Seen', 's', 'سلام', 'salaam', 'peace'],
+  ['ش', 'Sheen', 'sh', 'شمس', 'shams', 'sun'],
+  ['ص', 'Saad', 'a heavy, deep s', 'صباح', 'sabaah', 'morning'],
+  ['ض', 'Daad', 'a heavy, deep d', 'ضيف', 'dayf', 'guest'],
+  ['ط', 'Taa (heavy)', 'a heavy, deep t', 'طعام', 'ta3aam', 'food'],
+  ['ظ', 'Dhaa (heavy)', 'a heavy, deep th/z', 'ظهر', 'dhuhr', 'noon'],
+  ['ع', '3ayn', 'a deep sound from the throat (written 3)', 'عين', '3ayn', 'eye'],
+  ['غ', 'Ghayn', 'gh, like a gargled French r', 'غرفة', 'ghurfa', 'room'],
+  ['ف', 'Faa', 'f', 'فيل', 'feel', 'elephant'],
+  ['ق', 'Qaaf', 'a deep k (Egyptian and Levantine often say a short pause, Gulf says g)', 'قمر', 'qamar', 'moon'],
+  ['ك', 'Kaaf', 'k', 'كتاب', 'kitaab', 'book'],
+  ['ل', 'Laam', 'l', 'ليل', 'layl', 'night'],
+  ['م', 'Meem', 'm', 'ماء', 'maa’', 'water'],
+  ['ن', 'Noon', 'n', 'نور', 'noor', 'light'],
+  ['ه', 'Haa', 'h as in “hello”', 'هلال', 'hilaal', 'crescent'],
+  ['و', 'Waaw', 'w, or a long “oo”', 'ولد', 'walad', 'boy'],
+  ['ي', 'Yaa', 'y, or a long “ee”', 'يد', 'yad', 'hand']
+];
+
+const LettersGuide = ({ visible, onClose, onSay }) => (
+  <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+    <View style={{ flex: 1, backgroundColor: BG }}>
+      <ScrollView contentContainerStyle={{ padding: 18, paddingTop: 48 }}>
+        <Text style={styles.heading}>The Arabic letters</Text>
+        <Text style={styles.muted}>Arabic is written from right to left. There are 28 letters, and most change shape a little at the start, middle or end of a word. Tap a row to hear an example word.</Text>
+        <Text style={[styles.muted, { marginTop: 6 }]}>Short vowels (a, i, u) are usually not written, which is why we show the Latin spelling next to every phrase.</Text>
+        {ARABIC_LETTERS.map(l => (
+          <TouchableOpacity key={l[0]} activeOpacity={0.8} onPress={() => onSay(l[3])} style={[styles.wordRow, { alignItems: 'center' }]}>
+            <Text style={{ fontSize: 40, color: Y, width: 64, textAlign: 'center' }}>{l[0]}</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.body}>{l[1]} · {l[2]}</Text>
+              <Text style={styles.tiny}>{l[3]}  ·  {l[4]}  ·  {l[5]}</Text>
+            </View>
+            <Text style={{ fontSize: 20, marginLeft: 10, color: WHITE }}>🔊</Text>
+          </TouchableOpacity>
+        ))}
+        <Button active onPress={onClose}>Done</Button>
+      </ScrollView>
+    </View>
+  </Modal>
+);
+
 // ───────────── Back up / restore progress (no accounts: the code holds everything that is saved on this device)
 const BACKUP_PREFIX = 'BEYT1-';
 const makeBackupCode = async () => {
@@ -3181,6 +3366,9 @@ export default function App() {
   const [today, setToday] = useState(dayKey());
   const [testReward, setTestReward] = useState(null);
   const [autoVoice, setAutoVoice] = useState(true);
+  const [readHelp, setReadHelp] = useState(true);
+  const [lettersOpen, setLettersOpen] = useState(false);
+  READ_HELP = readHelp;
   const chatScroll = useRef(null);
 
   // Identity: secret key lives only on this device (see api/src/index.js)
@@ -3620,6 +3808,8 @@ export default function App() {
       if (saved.profileDialect) setProfileDialect(saved.profileDialect);
       if (saved.dmSeen) setDmSeen(saved.dmSeen);
       if (typeof saved.autoVoice === 'boolean') setAutoVoice(saved.autoVoice);
+      if (typeof saved.readHelp === 'boolean') setReadHelp(saved.readHelp);
+      if (typeof saved.lastCourse === 'string') setCourse(saved.lastCourse);
       const h = settleHabit({ ...NEW_HABIT, ...(saved.habit || {}) }, dayKey());
       habitRef.current = h;
       setHabit(h);
@@ -3631,9 +3821,9 @@ export default function App() {
   useEffect(() => {
     if (!hydrated) return;
     AsyncStorage.setItem(STORE_KEY, JSON.stringify({
-      userKey: keyRef.current, trk: trkRef.current, completed, bestScores, profileName, bio, profileDialect, dmSeen, autoVoice, habit, onboarded, mode, levels, blockNames, survey, myStyle, seenLevel, speedBest, hints, qHist, notif, wordsDone, duelWins, refClaimed, welcomeDone, shareBonus
+      userKey: keyRef.current, trk: trkRef.current, completed, bestScores, profileName, bio, profileDialect, dmSeen, autoVoice, habit, onboarded, mode, levels, blockNames, survey, myStyle, seenLevel, speedBest, hints, qHist, notif, wordsDone, duelWins, refClaimed, welcomeDone, shareBonus, lastCourse: course, readHelp
     })).catch(() => {});
-  }, [hydrated, completed, bestScores, profileName, bio, profileDialect, dmSeen, autoVoice, habit, onboarded, mode, levels, blockNames, survey, myStyle, seenLevel, speedBest, hints, qHist, notif, wordsDone, duelWins, refClaimed, welcomeDone, shareBonus]);
+  }, [hydrated, completed, bestScores, profileName, bio, profileDialect, dmSeen, autoVoice, habit, onboarded, mode, levels, blockNames, survey, myStyle, seenLevel, speedBest, hints, qHist, notif, wordsDone, duelWins, refClaimed, welcomeDone, shareBonus, course, readHelp]);
 
   /* ── Level-up: tell people what they just unlocked (only when no other pop-up is open) ── */
   useEffect(() => {
@@ -3785,10 +3975,22 @@ export default function App() {
   };
 
   // Jump straight to the next lesson you haven't finished.
+  // Which course "Do today's lesson" should continue: the one being studied, never a course that was only a default
+  const pickResumeCourse = () => {
+    const get = n => courseList.find(x => x.name === n);
+    const doneN = c => c.lessons.filter((_, i) => completed[`${c.name}-${i}`]).length;
+    const left = c => !!c && doneN(c) < c.lessons.length;
+    const cur = get(course);
+    if (left(cur) && (doneN(cur) > 0 || levels[cur.name])) return cur;
+    const active = courseList.filter(c => doneN(c) > 0 && left(c)).sort((a, b) => doneN(b) - doneN(a));
+    if (active.length) return active[0];
+    if (left(cur)) return cur;
+    const pd = get(profileDialect);
+    if (left(pd)) return pd;
+    return courseList.find(left) || cur || courseList[0];
+  };
   const continueLearning = () => {
-    const inMode = n => courseList.some(c => c.name === n);
-    const name = (course && inMode(course)) ? course : (inMode(profileDialect) ? profileDialect : courseList[0].name);
-    const c = courseList.find(x => x.name === name) || courseList[0];
+    const c = pickResumeCourse();
     const from = (levels[c.name] && levels[c.name].start) || 0;
     let idx = c.lessons.findIndex((_, i) => i >= from && !completed[`${c.name}-${i}`]);
     if (idx < 0) idx = c.lessons.findIndex((_, i) => !completed[`${c.name}-${i}`]);
@@ -4590,6 +4792,15 @@ export default function App() {
                   <Button small active={modeDraft === 'arabic'} onPress={() => setModeDraft('arabic')}>I’m learning Arabic</Button>
                   <Button small active={modeDraft === 'english'} onPress={() => setModeDraft('english')}>أتعلّم الإنجليزية · English</Button>
                 </View>
+                {modeDraft === 'arabic' && (
+                  <>
+                    <Text style={[styles.muted, { marginTop: 6 }]}>Can you read Arabic letters?</Text>
+                    <View style={[styles.rowWrap, { marginBottom: 6 }]}>
+                      <Button small active={readHelp} onPress={() => setReadHelp(true)}>Not yet · show me Latin letters</Button>
+                      <Button small active={!readHelp} onPress={() => setReadHelp(false)}>Yes, I can read it</Button>
+                    </View>
+                  </>
+                )}
                 <TextInput
                   style={[styles.input, { marginTop: 10, marginBottom: 6 }]} value={nameDraft}
                   onChangeText={t => { setNameDraft(t); setNameTouched(true); }}
@@ -4842,7 +5053,7 @@ export default function App() {
         <Card>
           <Text style={styles.eyebrow}>PHRASE OF THE DAY · {potd.course.flag} {potd.course.name.toUpperCase()}</Text>
           <Text style={potd.course.lang === 'en' ? styles.phraseEn : styles.arabic}>{potd.lesson.phrase}</Text>
-          <Text style={styles.translit}>{potd.lesson.latin}</Text>
+          <Text style={trStyle()}>{potd.lesson.latin}</Text>
           <Text style={styles.meaning}>{potd.lesson.meaning}</Text>
           <View style={[styles.rowWrap, { marginTop: 10, justifyContent: 'center' }]}>
             <Button small onPress={() => say(potd.lesson.phrase, potd.course.name)}>🔊 Listen</Button>
@@ -4895,6 +5106,16 @@ export default function App() {
         <Text style={styles.progressText}>{done} of {totalLessons} lessons completed</Text>
         <ProgressBar value={done / totalLessons} />
       </Card>
+      {mode === 'arabic' && (
+        <Card>
+          <Text style={styles.sectionTitleFirst}>New to Arabic script?</Text>
+          <Text style={styles.muted}>Every phrase comes with Latin letters showing how to say it. Learn the 28 letters at your own pace.</Text>
+          <View style={[styles.rowWrap, { marginTop: 8 }]}>
+            <Button small active onPress={() => setLettersOpen(true)}>The Arabic letters</Button>
+            <Button small onPress={() => setReadHelp(r => !r)}>{readHelp ? 'Latin letters: on' : 'Latin letters: off'}</Button>
+          </View>
+        </Card>
+      )}
       <Text style={styles.sectionTitle}>{mode === 'english' ? 'English courses' : 'Available dialects'}</Text>
       {courseList.map(c => (
         <CourseCard key={c.name} item={{ ...c, wordCount: wordBankFor(c.name).reduce((n, g) => n + g.words.length, 0) }} completed={completed} best={bestScores[c.name]} speedBest={speedBest[c.name]} level={levels[c.name] && levels[c.name].label} onOpen={() => startCourse(c.name)} onTest={() => startTest(c.name)} onSpeed={() => startSpeed(c.name)} onWords={WORD_BANK[c.name] ? () => openWords(c.name) : null} />
@@ -4926,7 +5147,7 @@ export default function App() {
         <View style={styles.phraseBox}>
           <Text style={styles.eyebrow}>YOUR PHRASE</Text>
           <Text style={current.lang === 'en' ? styles.phraseEn : styles.arabic}>{lesson.phrase}</Text>
-          <Text style={styles.translit}>{lesson.latin}</Text>
+          <Text style={trStyle()}>{lesson.latin}</Text>
           <Text style={styles.meaning}>{lesson.meaning}</Text>
           <View style={[styles.rowWrap, { marginTop: 12 }]}>
             <Button small onPress={() => say(lesson.phrase, current.name)}>🔊 Listen</Button>
@@ -4936,7 +5157,7 @@ export default function App() {
         <Card>
           <Text style={styles.eyebrow}>A POSSIBLE REPLY</Text>
           <Text style={current.lang === 'en' ? styles.phraseEnSmall : styles.arabicSmall}>{lesson.reply}</Text>
-          <Text style={styles.translit}>{lesson.replyLatin}</Text>
+          <Text style={trStyle()}>{lesson.replyLatin}</Text>
           <Text style={[styles.body, { textAlign: 'center' }]}>{lesson.replyMeaning}</Text>
           <Button small onPress={() => say(lesson.reply, current.name)}>🔊 Listen to the reply</Button>
         </Card>
@@ -5044,7 +5265,7 @@ export default function App() {
         <Card style={{ marginTop: 14 }}>
           <Text style={styles.body}>{q.prompt}</Text>
           {!!q.arabic && <Text style={c.lang === 'en' ? styles.phraseEn : styles.arabic}>{q.arabic}</Text>}
-          {!!q.transliteration && <Text style={styles.translit}>{q.transliteration}</Text>}
+          {!!q.transliteration && <Text style={trStyle()}>{q.transliteration}</Text>}
           {!!q.context && <Text style={styles.meaning}>{q.context}</Text>}
           <View style={{ marginTop: 10 }}>
             {q.options.map((option, k) => {
@@ -5201,7 +5422,7 @@ export default function App() {
           <Text style={[styles.body, { marginTop: 14 }]}>{q.prompt}</Text>
           {!!q.phrase && <Text style={en ? styles.phraseEn : styles.arabic}>{q.phrase}</Text>}
           {!!q.phrase && !en && <TouchableOpacity onPress={() => say(q.phrase, c.name, false, true)} style={[styles.onbHear, { alignSelf: 'center', marginLeft: 0 }]}><Text style={{ fontSize: 18 }}>🔊</Text></TouchableOpacity>}
-          {!!q.latin && <Text style={styles.translit}>{q.latin}</Text>}
+          {!!q.latin && <Text style={trStyle()}>{q.latin}</Text>}
           <View style={{ marginTop: 10 }}>
             {options.map((option, k) => (
               <AnswerTile key={`${pl.i}-${option}`} idx={k} text={option} status={pl.choice === option ? 'picked' : 'idle'} onPress={() => setPlacement({ ...pl, choice: option })} />
@@ -5286,7 +5507,7 @@ export default function App() {
           <Text style={styles.body}>{q.prompt}</Text>
           {!!q.arabic && <Text style={(current && current.lang === 'en') ? styles.phraseEn : styles.arabic}>{q.arabic}</Text>}
           {!!q.arabic && <Button small onPress={() => say(q.arabic, course)}>🔊 Listen</Button>}
-          {!!q.transliteration && <Text style={styles.translit}>{q.transliteration}</Text>}
+          {!!q.transliteration && <Text style={trStyle()}>{q.transliteration}</Text>}
           {!!q.context && <Text style={styles.meaning}>{q.context}</Text>}
           <View style={{ marginTop: 10 }}>
             {q.options.map((option, k) => {
@@ -5909,6 +6130,18 @@ export default function App() {
         </View>
         <Button active onPress={saveProfile}>Save profile</Button>
       </Card>
+
+      {mode === 'arabic' && (
+        <Card>
+          <Text style={styles.sectionTitleFirst}>Reading Arabic</Text>
+          <Text style={styles.muted}>Choose how phrases are shown in lessons and games.</Text>
+          <View style={[styles.rowWrap, { marginTop: 8 }]}>
+            <Button small active={readHelp} onPress={() => setReadHelp(true)}>Latin letters first</Button>
+            <Button small active={!readHelp} onPress={() => setReadHelp(false)}>Arabic script first</Button>
+            <Button small onPress={() => setLettersOpen(true)}>The Arabic letters</Button>
+          </View>
+        </Card>
+      )}
 
       <BackupCard onBacked={() => setHints(h => ({ ...h, backup: true }))} />
 
@@ -6795,6 +7028,7 @@ export default function App() {
   return (
     <SafeAreaView style={styles.safe}>
       <StatusBar barStyle="light-content" backgroundColor={BG} />
+      <LettersGuide visible={lettersOpen} onClose={() => setLettersOpen(false)} onSay={t => say(t, 'Egyptian Arabic', false, true)} />
       <View style={[styles.topbar, isIOSWeb() && isStandalone() ? { paddingTop: 36 } : null]}>
         {LOGO && USE_IMAGE_LOGO ? (
           <Image source={LOGO} style={styles.topLogo} resizeMode="contain" accessibilityLabel="Beyt Al-Lahjat" />
@@ -6911,6 +7145,8 @@ const styles = StyleSheet.create({
   arabicSmall: { fontSize: 27, color: WHITE, textAlign: 'right', marginBottom: 8, writingDirection: 'rtl' },
   arabicOption: { fontSize: 18, writingDirection: 'rtl', textAlign: 'right' },
   translit: { fontSize: 15, color: Y, textAlign: 'center', marginBottom: 7 },
+  translitBig: { fontSize: 20, fontWeight: '800', color: Y, textAlign: 'center', marginBottom: 7 },
+  translitHero: { fontSize: 32, fontWeight: '900', color: Y, textAlign: 'center', marginTop: 8, marginBottom: 4 },
   meaning: { fontSize: 16, color: WHITE, textAlign: 'center' },
   body: { fontSize: 14, color: WHITE, lineHeight: 22, marginTop: 7 },
   quizCard: { backgroundColor: '#2E2A12', borderWidth: 3, borderColor: '#6E6630', borderRadius: 16, padding: 16, marginBottom: 14 },
@@ -6932,6 +7168,7 @@ const styles = StyleSheet.create({
   gameTile: { padding: 12, borderWidth: 1, borderColor: '#6E6630', borderRadius: 10, marginTop: 8, backgroundColor: '#383214', minHeight: 50, justifyContent: 'center' },
   gameTileText: { color: WHITE, fontSize: 14, fontWeight: '700', textAlign: 'center' },
   gameTileAr: { fontSize: 18, writingDirection: 'rtl' },
+  gameTileSub: { fontSize: 12, color: Y, textAlign: 'center', marginTop: 2 },
   gameTileSel: { borderColor: Y, borderWidth: 2, backgroundColor: '#2B2800' },
   gameTileDone: { borderColor: '#00FF66', backgroundColor: '#06391C', opacity: 0.7 },
   gameTileBad: { borderColor: '#FF3030', backgroundColor: '#651313' },
