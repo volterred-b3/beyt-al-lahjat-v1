@@ -188,6 +188,8 @@ const AR_EXACT = {
   "Preview it": "جرّبه",
   "Customize": "خصّص",
   "Customize now →": "خصّص الآن ←",
+  "App language": "لغة التطبيق",
+  "Choose English if you understand the lessons in English. Your courses stay the same.": "اختر الإنجليزية إذا كنت تفهم الدروس بالإنجليزية. دوراتك تبقى كما هي.",
   "WEEKLY SPEED ROUND": "سباق السرعة الأسبوعي",
   "Be the first on the board this week.": "كن الأول في اللوحة هذا الأسبوع.",
   "Play a speed round": "العب جولة سرعة",
@@ -3712,11 +3714,13 @@ export default function App() {
   const [onbGoal, setOnbGoal] = useState(20);
   const onbPlaceRef = useRef(false);
   const [mode, setMode] = useState('arabic'); // 'arabic' = learn Arabic · 'english' = learn English
+  const [uiEn, setUiEn] = useState(false); // people learning English who would rather use the app itself in English
+  const [uiEnDraft, setUiEnDraft] = useState(false);
   const [modeDraft, setModeDraft] = useState(
     typeof navigator !== 'undefined' && /^ar/i.test(navigator.language || '') ? 'english' : 'arabic'
   );
   // The whole interface turns Arabic for people learning English (and while they are choosing that on the first screen)
-  const uiAr = mode === 'english' || (!onboarded && modeDraft === 'english');
+  const uiAr = (mode === 'english' && !uiEn) || (!onboarded && modeDraft === 'english' && !uiEnDraft);
   UI_AR = uiAr;
   useEffect(() => {
     if (!isWeb) return;
@@ -4201,6 +4205,7 @@ export default function App() {
       if (saved.profileName) setProfileName(saved.profileName);
       setOnboarded(!!saved.onboarded || (!!saved.profileName && saved.profileName !== 'Guest learner'));
       if (saved.mode === 'english' || saved.mode === 'arabic') setMode(saved.mode);
+      if (saved.uiEn === true) setUiEn(true);
       if (saved.levels) setLevels(saved.levels);
       if (saved.blockNames) setBlockNames(saved.blockNames);
       if (saved.survey) setSurvey(saved.survey);
@@ -4232,9 +4237,9 @@ export default function App() {
   useEffect(() => {
     if (!hydrated) return;
     AsyncStorage.setItem(STORE_KEY, JSON.stringify({
-      userKey: keyRef.current, trk: trkRef.current, completed, bestScores, profileName, bio, profileDialect, dmSeen, autoVoice, habit, onboarded, mode, levels, blockNames, survey, myStyle, seenLevel, speedBest, hints, qHist, notif, wordsDone, duelWins, refClaimed, welcomeDone, shareBonus, lastCourse: course, readHelp
+      userKey: keyRef.current, trk: trkRef.current, completed, bestScores, profileName, bio, profileDialect, dmSeen, autoVoice, habit, onboarded, mode, uiEn, levels, blockNames, survey, myStyle, seenLevel, speedBest, hints, qHist, notif, wordsDone, duelWins, refClaimed, welcomeDone, shareBonus, lastCourse: course, readHelp
     })).catch(() => {});
-  }, [hydrated, completed, bestScores, profileName, bio, profileDialect, dmSeen, autoVoice, habit, onboarded, mode, levels, blockNames, survey, myStyle, seenLevel, speedBest, hints, qHist, notif, wordsDone, duelWins, refClaimed, welcomeDone, shareBonus, course, readHelp]);
+  }, [hydrated, completed, bestScores, profileName, bio, profileDialect, dmSeen, autoVoice, habit, onboarded, mode, uiEn, levels, blockNames, survey, myStyle, seenLevel, speedBest, hints, qHist, notif, wordsDone, duelWins, refClaimed, welcomeDone, shareBonus, course, readHelp]);
 
   /* ── Level-up: tell people what they just unlocked (only when no other pop-up is open) ── */
   useEffect(() => {
@@ -5221,6 +5226,7 @@ export default function App() {
     const finish = () => {
       setProfileName(nameDraft.trim());
       setMode(modeDraft);
+      setUiEn(modeDraft === 'english' && uiEnDraft);
       setProfileDialect(onbDialect);
       setCourse(onbDialect);
       setGoal(onbGoal);
@@ -5255,6 +5261,12 @@ export default function App() {
                   <Button small active={modeDraft === 'arabic'} onPress={() => setModeDraft('arabic')}>I’m learning Arabic</Button>
                   <Button small active={modeDraft === 'english'} onPress={() => setModeDraft('english')}>أتعلّم الإنجليزية · English</Button>
                 </View>
+                {modeDraft === 'english' && (
+                  <View style={[styles.rowWrap, { marginBottom: 6 }]}>
+                    <Button small active={!uiEnDraft} onPress={() => setUiEnDraft(false)}>التطبيق بالعربية</Button>
+                    <Button small active={uiEnDraft} onPress={() => setUiEnDraft(true)}>App in English</Button>
+                  </View>
+                )}
                 {modeDraft === 'arabic' && (
                   <>
                     <Text style={[styles.muted, { marginTop: 6 }]}>Can you read Arabic letters?</Text>
@@ -6667,6 +6679,16 @@ export default function App() {
         </View>
         <Text style={styles.tiny}>Switching only changes the courses you see. Community stays the same for everyone.</Text>
       </Card>
+      {mode === 'english' && (
+        <Card>
+          <Text style={styles.sectionTitleFirst}>App language</Text>
+          <View style={styles.rowWrap}>
+            <Button small active={!uiEn} onPress={() => setUiEn(false)}>التطبيق بالعربية</Button>
+            <Button small active={uiEn} onPress={() => setUiEn(true)}>App in English</Button>
+          </View>
+          <Text style={styles.tiny}>Choose English if you understand the lessons in English. Your courses stay the same.</Text>
+        </Card>
+      )}
       <Card>
         <Text style={styles.sectionTitleFirst}>Your progress</Text>
         <View style={styles.stats}>
