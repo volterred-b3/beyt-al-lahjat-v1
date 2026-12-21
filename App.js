@@ -134,6 +134,20 @@ const AR_EXACT = {
   "This phone doesn’t have an Arabic voice installed yet. Open Settings › System › Languages & input › Text-to-speech output › Google (⚙) › Install voice data, download Arabic, then reload this page. Tip: use Chrome.": "لا يحتوي هاتفك على صوت عربي مثبّت بعد. افتح الإعدادات ‹ النظام ‹ اللغات والإدخال ‹ إخراج تحويل النص إلى كلام ‹ Google (⚙) ‹ تثبيت بيانات الصوت، نزّل العربية، ثم أعد تحميل هذه الصفحة. نصيحة: استخدم Chrome.",
   "This device doesn’t have a voice for this language installed. On iPhone, open Settings › Accessibility › Spoken Content › Voices and add it. On a computer, add the language in your system’s text-to-speech settings.": "لا يحتوي جهازك على صوت لهذه اللغة. على iPhone افتح الإعدادات ‹ تسهيلات الاستخدام ‹ المحتوى المنطوق ‹ الأصوات وأضفه. وعلى الحاسوب أضف اللغة من إعدادات تحويل النص إلى كلام في نظامك.",
   "Voices not supported here": "الأصوات غير مدعومة هنا",
+  "This window can’t play the voice. Open the app in Chrome to hear it.": "هذه النافذة لا تستطيع تشغيل الصوت. افتح التطبيق في Chrome لتسمعه.",
+  "Open in Chrome": "افتح في Chrome",
+  "Can’t listen right now": "لا أستطيع الاستماع الآن",
+  "Can’t listen right now?": "لا تستطيع الاستماع الآن؟",
+  "🔇 Can’t listen right now": "🔇 لا أستطيع الاستماع الآن",
+  "🎧 Listening is off · tap to turn on": "🎧 الاستماع متوقف · اضغط لتشغيله",
+  "🎧 Listening is off": "🎧 الاستماع متوقف",
+  "READ AND CHOOSE": "اقرأ واختر",
+  "Read it, then choose what it means.": "اقرأ ثم اختر المعنى الصحيح.",
+  "Listening off": "إيقاف الاستماع",
+  "Listening on": "تشغيل الاستماع",
+  "Turn this on if you’re somewhere quiet or your sound isn’t working. Listening games become reading games and voices stop playing by themselves. You can turn it off any time.": "فعّل هذا إن كنت في مكان هادئ أو كان الصوت لا يعمل. تتحول ألعاب الاستماع إلى ألعاب قراءة وتتوقف الأصوات عن العمل تلقائيًا. يمكنك إيقافه في أي وقت.",
+  "Open in Chrome?": "هل تريد الفتح في Chrome؟",
+  "You’re viewing Beyt Al-Lahjat inside another app. Voices and reminders work best in Chrome. Chrome starts fresh, so if you already have progress here, tap “Copy my backup code” in Profile first.": "أنت تشاهد بيت اللهجات داخل تطبيق آخر. تعمل الأصوات والتذكيرات بشكل أفضل في Chrome. سيبدأ Chrome من جديد، فإن كان لديك تقدّم هنا فاضغط «انسخ رمز النسخ الاحتياطي» في الملف الشخصي أولًا.",
   "This browser can’t read text aloud. Try Chrome or Safari.": "هذا المتصفح لا يستطيع القراءة بصوت عالٍ. جرّب Chrome أو Safari.",
   "Could not play audio": "تعذّر تشغيل الصوت",
   "Please try again.": "الرجاء المحاولة مرة أخرى.",
@@ -173,6 +187,7 @@ const AR_EXACT = {
   "Later": "لاحقًا",
   "Preview it": "جرّبه",
   "Customize": "خصّص",
+  "Customize now →": "خصّص الآن ←",
   "Nice one!": "أحسنت!",
   "Leave practice?": "هل تريد ترك التدريب؟",
   "You’ll lose the progress on this lesson.": "ستفقد تقدمك في هذا الدرس.",
@@ -331,6 +346,7 @@ const AR_EXACT = {
   "You finished every lesson here. Try the end-of-unit test next.": "أنهيت كل الدروس هنا. جرّب اختبار نهاية الوحدة.",
   "Your progress is saved.": "تم حفظ تقدمك.",
   "(includes +5 for no mistakes)": "(تشمل +5 لعدم وجود أخطاء)",
+  "Finish for now": "إنهاء الآن",
   "Back to courses": "العودة إلى الدورات",
   "Connect": "تواصل",
   "Share how it went, or ask native speakers if you’re saying it right.": "شارك كيف سار الأمر، أو اسأل المتحدثين الأصليين إن كنت تقولها صحيحة.",
@@ -1688,6 +1704,15 @@ let voiceCache = null;
 // object ourselves, and wait a moment between stop and speak (Android Chrome drops speech otherwise).
 const hasWebSpeech = () => Platform.OS === 'web' && typeof window !== 'undefined' && !!window.speechSynthesis && typeof SpeechSynthesisUtterance !== 'undefined';
 const isAndroidWeb = () => Platform.OS === 'web' && typeof navigator !== 'undefined' && /android/i.test(navigator.userAgent || '');
+// Inside another app's own browser window (Instagram, Facebook, TikTok, WhatsApp links...) phones often have no voice at all.
+const inAppBrowser = () => Platform.OS === 'web' && typeof navigator !== 'undefined' && /; wv\)|FBAN|FBAV|FB_IAB|Instagram|TikTok|musical_ly|BytedanceWebview|Snapchat|LinkedInApp|MicroMessenger|Line\//i.test(navigator.userAgent || '');
+// Android only: asks the phone to open this same page in Chrome (falls back to the normal page if Chrome isn't there).
+const openInChrome = () => {
+  try {
+    const l = window.location;
+    window.location.href = 'intent://' + l.host + l.pathname + l.search + '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(l.href) + ';end';
+  } catch (e) { /* ignore */ }
+};
 
 let noVoiceList = false; // set when a phone showed no voices at all after a full wait, so later taps don't wait again
 const webVoices = () => new Promise(resolve => {
@@ -1844,7 +1869,7 @@ const playRemoteUrl = (url, slow, info) => new Promise(resolve => {
   const viaServer = url.indexOf('/api/tts') >= 0;
   a.onplaying = () => { if (a.src && a.src.indexOf('data:') === 0) return; if (info) info.remote = viaServer ? 'our server' : 'Google directly'; done('ok'); };
   a.onerror = () => { if (info) info.remoteErr = (viaServer ? 'server' : 'google') + ' audio failed'; done('error'); };
-  timer = setTimeout(() => { if (info) info.remoteErr = (viaServer ? 'server' : 'google') + ' too slow'; done('error'); }, 7000);
+  timer = setTimeout(() => { if (info) info.remoteErr = (viaServer ? 'server' : 'google') + ' too slow'; done('error'); }, viaServer ? 4500 : 3000);
   try {
     a.pause();
     a.src = url;
@@ -2382,7 +2407,7 @@ const MatchStep = ({ step, onSay, onDone, onFx }) => {
   );
 };
 
-const PickStep = ({ step, kind, autoVoice, onSay, onDone, onFx }) => {
+const PickStep = ({ step, kind, autoVoice, onSay, onDone, onFx, onToggleListen }) => {
   const [choice, setChoice] = useState(null);
   const [sent, setSent] = useState(false);
   useEffect(() => { if (kind === 'listen' && autoVoice) onSay(step.text, false, true); }, []);
@@ -2391,13 +2416,32 @@ const PickStep = ({ step, kind, autoVoice, onSay, onDone, onFx }) => {
   const choose = option => { if (answered) return; setChoice(option); if (onFx) onFx(option === step.correct ? 'right' : 'wrong'); };
   return (
     <View>
-      {kind === 'listen' ? (
+      {kind === 'read' ? (
+        <View style={{ alignItems: 'center' }}>
+          <Text style={styles.body}>Read it, then choose what it means.</Text>
+          <OnbPop delay={60} style={[styles.phraseBox, { marginTop: 10, alignSelf: 'stretch' }]}>
+            {READ_HELP && AR_RE.test(step.text) && !!subOf(step.text) && <Text style={styles.translitHero}>{subOf(step.text)}</Text>}
+            <Text style={AR_RE.test(step.text) ? (READ_HELP ? styles.arabicSmall : styles.arabic) : styles.phraseEn}>{step.text}</Text>
+            {!(READ_HELP && AR_RE.test(step.text)) && !!subOf(step.text) && <Text style={trStyle()}>{subOf(step.text)}</Text>}
+          </OnbPop>
+          {!answered && !!onToggleListen && (
+            <TouchableOpacity onPress={onToggleListen} style={{ marginTop: 12, paddingVertical: 7, paddingHorizontal: 16, borderRadius: 999, borderWidth: 1, borderColor: '#6B6330', backgroundColor: 'transparent' }}>
+              <Text style={{ color: '#E8DFA8', fontWeight: '800', fontSize: 13 }}>{'🎧 Listening is off · tap to turn on'}</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+      ) : kind === 'listen' ? (
         <View style={{ alignItems: 'center' }}>
           <Text style={styles.body}>Listen, then choose what it means.</Text>
           <View style={[styles.rowWrap, { justifyContent: 'center', marginTop: 10 }]}>
             <Button active onPress={() => onSay(step.text)}>🔊 Play</Button>
             <Button onPress={() => onSay(step.text, true)}>Slow</Button>
           </View>
+          {!answered && !!onToggleListen && (
+            <TouchableOpacity onPress={onToggleListen} style={{ marginTop: 12, paddingVertical: 7, paddingHorizontal: 16, borderRadius: 999, borderWidth: 1, borderColor: '#6B6330', backgroundColor: 'transparent' }}>
+              <Text style={{ color: '#E8DFA8', fontWeight: '800', fontSize: 13 }}>{'🔇 Can’t listen right now'}</Text>
+            </TouchableOpacity>
+          )}
           {answered && <Text style={AR_RE.test(step.text) ? styles.arabic : styles.phraseEn}>{step.text}</Text>}
           {answered && !!subOf(step.text) && <Text style={trStyle()}>{subOf(step.text)}</Text>}
         </View>
@@ -2463,7 +2507,7 @@ const BuildStep = ({ step, rtl, onSay, onDone, onFx }) => {
 };
 
 /* Animated "how close am I to the next level" bar shown after a lesson or speed round */
-const LevelProgress = ({ before, after }) => {
+const LevelProgress = ({ before, after, onCustomize }) => {
   const lvBefore = levelFromXp(before);
   const lvAfter = levelFromXp(after);
   const frac = (xp, lv) => Math.max(0, Math.min(1, (xp - xpForLevel(lv)) / (xpForLevel(lv + 1) - xpForLevel(lv))));
@@ -2495,6 +2539,7 @@ const LevelProgress = ({ before, after }) => {
         <View style={styles.levelUpBanner}>
           <Text style={styles.levelUpText}>Level up! You reached level {lvAfter}</Text>
           {gotNow.length > 0 && <Text style={styles.levelUpSub}>Unlocked: {gotNow.map(x => `${x.icon} ${x.name}`).join(' · ')}</Text>}
+          {gotNow.length > 0 && onCustomize && lvAfter >= PROFILE_FROM && <View style={{ marginTop: 10 }}><Button active onPress={onCustomize}>Customize now →</Button></View>}
         </View>
       )}
       <View style={[styles.row, { marginBottom: 6 }]}>
@@ -3277,7 +3322,7 @@ const Medal = ({ glyph = '✓', size = 76, bounce = true }) => {
 };
 
 // Lesson game screen: full-screen, a title card, sounds, instant reveals, confetti and combo praise
-const LessonStage = ({ flow, c, l, say, autoVoice, sfxOff, onToggleSfx, onLeave, onNext }) => {
+const LessonStage = ({ flow, c, l, say, autoVoice, noListen, onToggleListen, sfxOff, onToggleSfx, onLeave, onNext }) => {
   const [intro, setIntro] = useState(true);
   const [fx, setFx] = useState(null);
   const combo = useRef(0);
@@ -3302,7 +3347,7 @@ const LessonStage = ({ flow, c, l, say, autoVoice, sfxOff, onToggleSfx, onLeave,
     else if (kind === 'miss') playSfx('wrong');
   };
   const sayC = (t, slow, quiet) => say(t, c.name, slow, quiet);
-  const STEP_LABEL = { teach: 'LEARN IT', words: 'MORE EXPRESSIONS', match: 'MATCH THE PAIRS', listen: 'LISTEN AND CHOOSE', build: 'BUILD THE SENTENCE', check: 'QUICK CHECK' };
+  const STEP_LABEL = { teach: 'LEARN IT', words: 'MORE EXPRESSIONS', match: 'MATCH THE PAIRS', listen: noListen ? 'READ AND CHOOSE' : 'LISTEN AND CHOOSE', build: 'BUILD THE SENTENCE', check: 'QUICK CHECK' };
   const big = { color: '#fff', fontWeight: '900', textAlign: 'center' };
   return (
     <View style={styles.stageFull}>
@@ -3331,10 +3376,10 @@ const LessonStage = ({ flow, c, l, say, autoVoice, sfxOff, onToggleSfx, onLeave,
               {fx && fx.kind === 'wrong' && <FloatUp key={`fx${fx.id}`} color="#ffd8d8" size={22}>Not quite</FloatUp>}
             </View>
             <View style={styles.stageCard}>
-              {st.type === 'teach' && <TeachStep key={flow.step} step={st} lesson={l} course={c} autoVoice={autoVoice} onSay={sayC} onDone={() => onNext(0)} />}
+              {st.type === 'teach' && <TeachStep key={flow.step} step={st} lesson={l} course={c} autoVoice={autoVoice && !noListen} onSay={sayC} onDone={() => onNext(0)} />}
               {st.type === 'words' && <WordsStep key={flow.step} step={st} onSay={sayC} onDone={() => onNext(0)} />}
               {st.type === 'match' && <MatchStep key={flow.step} step={st} onSay={sayC} onDone={onNext} onFx={onFx} />}
-              {(st.type === 'listen' || st.type === 'check') && <PickStep key={flow.step} step={st} kind={st.type} autoVoice={autoVoice} onSay={sayC} onDone={onNext} onFx={onFx} />}
+              {(st.type === 'listen' || st.type === 'check') && <PickStep key={flow.step} step={st} kind={st.type === 'listen' && noListen ? 'read' : st.type} autoVoice={autoVoice && !noListen} onSay={sayC} onDone={onNext} onFx={onFx} onToggleListen={st.type === 'listen' ? onToggleListen : undefined} />}
               {st.type === 'build' && <BuildStep key={flow.step} step={st} rtl={c.lang === 'ar'} onSay={t => say(t, c.name)} onDone={onNext} onFx={onFx} />}
             </View>
           </OnbIn>
@@ -3514,6 +3559,9 @@ export default function App() {
   const [speed, setSpeed] = useState(null); // 60-second speed round
   const [speedBest, setSpeedBest] = useState({});
   const [hints, setHints] = useState({}); // one-time tips the person has dismissed
+  // "Can't listen right now": swaps listening games for reading ones and stops voices playing by themselves (kept with the hints, so it is saved)
+  const noListen = !!hints.noListen;
+  const setNoListen = v => { setHints(h => ({ ...h, noListen: typeof v === 'function' ? v(!!h.noListen) : v })); if (v === true) track('no_listen', true); };
   const [wb, setWb] = useState({ course: null, group: null, practice: null, search: '', msg: '' }); // word bank screen
   const [wordsDone, setWordsDone] = useState({}); // word sets practised before
   const [chal, setChal] = useState({ list: [], loaded: false, view: 'list', target: null, active: null, result: null, busy: false });
@@ -3581,22 +3629,31 @@ export default function App() {
   const unread = myId ? inbox.filter(c => c.user_id !== myId && c.id > (dmSeen[c.convo_id] || 0)).length : 0;
 
   const showDialog = (title, message, buttons) => setDialog({ title, message, buttons });
+  // From the results screen straight to Profile: the level-up pop-up is marked as seen so it doesn't appear again on top
+  const goCustomize = () => { setSeenLevel(level); setFlow(null); setSpeed(null); setCourse(null); setTab('Profile'); };
   const closeDialog = () => setDialog(null);
 
   const say = async (text, dialect, slow, quiet) => {
     const r = await speakText(text, dialect, slow);
     if (quiet) return; // automatic sounds in games never pop up error messages
+    const offBtn = noListen ? [] : [{ text: 'Can’t listen right now', onPress: () => setNoListen(true) }];
+    if (['no-voice', 'unsupported', 'error', 'stalled'].includes(r)) track('voice_fail', true);
     if (r === 'no-voice') {
       showDialog('No voice found', isAndroidWeb()
         ? 'This phone doesn’t have an Arabic voice installed yet. Open Settings › System › Languages & input › Text-to-speech output › Google (⚙) › Install voice data, download Arabic, then reload this page. Tip: use Chrome.'
-        : 'This device doesn’t have a voice for this language installed. On iPhone, open Settings › Accessibility › Spoken Content › Voices and add it. On a computer, add the language in your system’s text-to-speech settings.');
+        : 'This device doesn’t have a voice for this language installed. On iPhone, open Settings › Accessibility › Spoken Content › Voices and add it. On a computer, add the language in your system’s text-to-speech settings.', [...offBtn, { text: 'Close', primary: offBtn.length === 0 }]);
     } else if (r === 'unsupported') {
-      showDialog('Voices not supported here', 'This browser can’t read text aloud. Try Chrome or Safari.');
+      if (isAndroidWeb()) {
+        showDialog('Voices not supported here', 'This window can’t play the voice. Open the app in Chrome to hear it.',
+          [{ text: 'Open in Chrome', primary: true, onPress: () => openInChrome() }, ...offBtn, { text: 'Close' }]);
+      } else {
+        showDialog('Voices not supported here', 'This browser can’t read text aloud. Try Chrome or Safari.', [...offBtn, { text: 'Close', primary: offBtn.length === 0 }]);
+      }
     } else if (r === 'error') {
-      showDialog('Could not play audio', 'Please try again.');
+      showDialog('Could not play audio', 'Please try again.', [...offBtn, { text: 'Close', primary: offBtn.length === 0 }]);
     } else if (r === 'stalled') {
       showDialog('No sound played', 'Your phone didn’t start the voice. Check the volume and the side silent switch, then try the sound check.',
-        [{ text: 'Sound check', primary: true, onPress: () => checkVoices() }, { text: 'Close' }]);
+        [{ text: 'Sound check', primary: true, onPress: () => checkVoices() }, ...offBtn, { text: 'Close' }]);
     }
   };
 
@@ -3623,6 +3680,12 @@ export default function App() {
       fetch(API_URL + '/api/track', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', 'X-User-Key': keyRef.current }, body: JSON.stringify(payload) })
         .then(r => { if (r && r.ok && payload.start) trkRef.current = true; }).catch(() => {});
     } catch (e) { /* counting is optional */ }
+  };
+  // Lesson progress for the usage stats: which step people reach and where they stop. Course/lesson numbers and step types only.
+  const trackStep = (f, step, q) => {
+    if (!keyRef.current || !f) return;
+    const st = f.steps[step];
+    sendTrack({ lesson: { c: f.course, i: f.idx, s: step, n: f.steps.length, t: st ? st.type : 'done', d: st ? 0 : 1, q: q ? 1 : 0 } });
   };
   const track = (name, once) => {
     if (!keyRef.current) return;
@@ -4019,14 +4082,28 @@ export default function App() {
     return () => { cancelled = true; clearInterval(t); };
   }, [hydrated, tab, dmPeerId]);
 
+  /* ── Opened inside another app's browser (Android): offer Chrome, where voices work ── */
+  useEffect(() => {
+    if (!hydrated || !onboarded || Platform.OS !== 'web' || !isAndroidWeb() || !inAppBrowser()) return undefined;
+    let seen = false;
+    try { seen = !!window.localStorage.getItem('beyt-inapp-seen'); } catch (e) { /* ignore */ }
+    if (seen) return undefined;
+    const t = setTimeout(() => {
+      try { window.localStorage.setItem('beyt-inapp-seen', '1'); } catch (e) { /* ignore */ }
+      showDialog('Open in Chrome?', 'You’re viewing Beyt Al-Lahjat inside another app. Voices and reminders work best in Chrome. Chrome starts fresh, so if you already have progress here, tap “Copy my backup code” in Profile first.',
+        [{ text: 'Open in Chrome', primary: true, onPress: () => openInChrome() }, { text: 'Not now' }]);
+    }, 3000);
+    return () => clearTimeout(t);
+  }, [hydrated, onboarded]);
+
   /* ── Say each lesson aloud when it opens ── */
   useEffect(() => {
-    if (!hydrated || !autoVoice || tab !== 'Lesson' || !lesson || !current) return undefined;
+    if (!hydrated || !autoVoice || noListen || tab !== 'Lesson' || !lesson || !current) return undefined;
     const t = setTimeout(() => {
       speakText(lesson.phrase, current.name, false).then(() => speakText(lesson.reply, current.name, false, true));
     }, 500);
     return () => { clearTimeout(t); try { Speech.stop(); } catch (e) { /* ignore */ } };
-  }, [hydrated, autoVoice, tab, course, lessonIndex]);
+  }, [hydrated, autoVoice, noListen, tab, course, lessonIndex]);
 
   /* ── Daily habit ── */
   const award = amount => {
@@ -4174,6 +4251,7 @@ export default function App() {
     let steps = buildLessonFlow(name, idx);
     if (!steps.length) return;
     track('lesson_start');
+    trackStep({ course: name, idx, steps }, 0);
     setMoreOpen(false);
     setCourse(name);
     setLessonIndex(idx);
@@ -4188,6 +4266,7 @@ export default function App() {
     const key = `${f.course}-${f.idx}`;
     const wasNew = !completed[key];
     track('lesson_done');
+    trackStep({ course: f.course, idx: f.idx, steps: f.steps }, f.steps.length);
     setCompleted(p => ({ ...p, [key]: true }));
     delete paidSteps.current[key];
     const bonus = mistakes === 0 ? award(5) : null;
@@ -4208,6 +4287,7 @@ export default function App() {
     if (f.wasNew && amt > 0) { if (paid.includes(f.step)) amt = 0; else paidSteps.current[key] = [...paid, f.step]; }
     const r = amt > 0 ? award(amt) : null;
     const next = { ...f, mistakes, earned: f.earned + amt, goal: f.goal || !!(r && r.reachedGoal) };
+    if (f.step < n - 1) trackStep(f, f.step + 1);
     if (f.step < n - 1) setFlow({ ...next, step: f.step + 1, toast: amt > 0 ? { amt, id: Date.now() } : null });
     else completeFlow(next, mistakes);
   };
@@ -4221,7 +4301,7 @@ export default function App() {
 
   const leaveFlow = () => showDialog('Leave practice?', 'You’ll lose the progress on this lesson.', [
     { text: 'Stay' },
-    { text: 'Leave', primary: true, onPress: () => { setFlow(null); setTab('Lesson'); } }
+    { text: 'Leave', primary: true, onPress: () => { trackStep(flow, flow ? flow.step : 0, true); setFlow(null); setTab('Lesson'); } }
   ]);
 
   // Post something to the community feed (after the person confirms the wording)
@@ -4623,7 +4703,7 @@ export default function App() {
             (info.remote ? 'The online voice was played but you heard nothing. Turn up the MEDIA volume (not the ringer), check Bluetooth isn’t sending the sound elsewhere, and try again.' : started
               ? 'The voice is being played but is silent. On iPhone: turn the side switch off silent, raise the volume, and check Settings › Accessibility › Spoken Content › Voices › Arabic has a voice downloaded.'
               : 'Close the app completely and open it again. If it still fails, open the site in Safari (or Chrome on Android) instead of the installed app, and restart the phone. Tell us what this screen says.'),
-            [{ text: 'Close', primary: true }]);
+            [...(noListen ? [] : [{ text: 'Can’t listen right now', onPress: () => setNoListen(true) }]), { text: 'Close', primary: noListen }]);
         };
         showDialog('Did you hear the Arabic voice?', '', [{ text: 'Yes', primary: true, onPress: () => heard(true) }, { text: 'No', onPress: () => heard(false) }]);
       });
@@ -4638,9 +4718,15 @@ export default function App() {
       } }, { text: 'Close' }]);
   };
 
-  const loadStats = async () => {
-    try { setAdminStats(await api('/api/admin/stats', { admin: adminKey })); } catch (e) { showDialog('Couldn’t load the stats', e.message); }
+  const loadStats = async (quiet) => {
+    try { setAdminStats(await api('/api/admin/stats', { admin: adminKey })); } catch (e) { if (quiet !== true) showDialog('Couldn’t load the stats', e.message); }
   };
+  // Keep the numbers fresh while the Usage screen is open
+  useEffect(() => {
+    if (tab !== 'Stats' || adminReports === null) return undefined;
+    const iv = setInterval(() => loadStats(true), 45000);
+    return () => clearInterval(iv);
+  }, [tab, adminReports, adminKey]);
   const leaveOut = async (what) => {
     try {
       const body = what === 'clear' ? { clear: true } : what === 'device' ? { self: true } : { names: ['Tester', 'Aadam (host)', 'Aadam'] };
@@ -5283,10 +5369,15 @@ export default function App() {
         <View style={styles.stageFull}>
         <ScrollView contentContainerStyle={[styles.content, { maxWidth: 560, width: '100%', alignSelf: 'center', paddingTop: 28 }]}>
           <FinishHero sm={sm} mistakes={flow.mistakes} sfxOff={!!hints.sfxOff} />
-          <LevelProgress key={`${flow.course}-${flow.idx}-${sm.before}`} before={sm.before} after={sm.after} />
+          <LevelProgress key={`${flow.course}-${flow.idx}-${sm.before}`} before={sm.before} after={sm.after} onCustomize={goCustomize} />
           {sm.last
             ? <Button active onPress={() => { setFlow(null); setCourse(null); setTab('Learn'); }}>Back to courses</Button>
-            : <Button active onPress={() => beginLesson(flow.course, flow.idx + 1)}>Next lesson ›</Button>}
+            : (
+              <>
+                <Button active onPress={() => beginLesson(flow.course, flow.idx + 1)}>Next lesson ›</Button>
+                <Button onPress={() => { setFlow(null); setCourse(null); setTab('Learn'); }}>Finish for now</Button>
+              </>
+            )}
           <Card style={styles.todayCard}>
             <Text style={styles.eyebrow}>SAY IT TO THE COMMUNITY</Text>
             <Text style={styles.body}>{`Post “${l.phrase}” and native speakers will tell you if it sounds right.`}</Text>
@@ -5334,7 +5425,7 @@ export default function App() {
             <Text style={styles.heroText}>{speed.right} right · {speed.wrong} wrong · best combo {speed.bestCombo}{speed.isBest ? ' · New personal best!' : ''}</Text>
             {!!speed.reward && <Text style={[styles.body, { color: BG, fontWeight: '900' }]}>{rewardText(speed.reward)}</Text>}
           </View>
-          {speed.after != null && <LevelProgress key={`speed-${speed.before}`} before={speed.before} after={speed.after} />}
+          {speed.after != null && <LevelProgress key={`speed-${speed.before}`} before={speed.before} after={speed.after} onCustomize={goCustomize} />}
           <Button active onPress={() => startSpeed(speed.course)}>Play again</Button>
           <Button onPress={() => shareResult(speed.course, `Scored ${speed.score} in the 60-second speed round`)}>Share my score</Button>
           <Button onPress={() => setTab('Learn')}>Back to courses</Button>
@@ -6234,6 +6325,15 @@ export default function App() {
         </Card>
       )}
 
+      <Card>
+        <Text style={styles.sectionTitleFirst}>Can’t listen right now?</Text>
+        <Text style={styles.muted}>Turn this on if you’re somewhere quiet or your sound isn’t working. Listening games become reading games and voices stop playing by themselves. You can turn it off any time.</Text>
+        <View style={[styles.rowWrap, { marginTop: 8 }]}>
+          <Button small active={noListen} onPress={() => setNoListen(true)}>Listening off</Button>
+          <Button small active={!noListen} onPress={() => setNoListen(false)}>Listening on</Button>
+        </View>
+      </Card>
+
       <BackupCard onBacked={() => setHints(h => ({ ...h, backup: true }))} />
 
       <Card>
@@ -6586,8 +6686,9 @@ export default function App() {
             const pct = (a, b) => (b ? `${Math.round(100 * a / b)}%` : '–');
             const CH = { direct: 'Direct link or typed', instagram: 'Instagram', tiktok: 'TikTok', facebook: 'Facebook', whatsapp: 'WhatsApp', x: 'X / Twitter', google: 'Google', youtube: 'YouTube', reddit: 'Reddit', snapchat: 'Snapchat', telegram: 'Telegram', linkedin: 'LinkedIn', search: 'Other search', existing: 'Already using it before counting began' };
             const chName = k => CH[k] || (String(k).startsWith('web:') ? String(k).slice(4) : k);
-            const FT = { named: 'Chose a name', lesson_start: 'Started lessons', lesson_done: 'Finished lessons', words: 'Word practice', battle_sent: 'Battles sent', battle_played: 'Battles played', group_started: 'Group battles started', group_played: 'Group battles played', post: 'Community posts', chat: 'Chat messages', dm_sent: 'Private messages', install: 'Added to home screen', notif_on: 'Turned on notifications', survey: 'Answered the survey', share: 'Shared the app' };
+            const FT = { voice_fail: 'Voice didn’t work', no_listen: 'Turned listening off', named: 'Chose a name', lesson_start: 'Started lessons', lesson_done: 'Finished lessons', words: 'Word practice', battle_sent: 'Battles sent', battle_played: 'Battles played', group_started: 'Group battles started', group_played: 'Group battles played', post: 'Community posts', chat: 'Chat messages', dm_sent: 'Private messages', install: 'Added to home screen', notif_on: 'Turned on notifications', survey: 'Answered the survey', share: 'Shared the app' };
             const maxA = Math.max(1, ...st.series.map(d => d.active));
+            const STEP_NAME = { teach: 'Learning card', listen: 'Listening question', build: 'Building a sentence', words: 'Expressions card', match: 'Matching game', check: 'Final question', done: 'Finished' };
             const Row = ({ r }) => (
               <View style={{ marginTop: 8 }}>
                 <Text style={styles.body}>{chName(r.k)} · {r.people} {r.people === 1 ? 'person' : 'people'}</Text>
@@ -6600,6 +6701,7 @@ export default function App() {
                   <Text style={styles.cardTitle}>{st.active.today} today · {st.active.week} this week · {st.active.month} this month</Text>
                   <Text style={styles.body}>{st.fresh.today} new today · {st.fresh.week} new this week · {st.returning_today} returning today</Text>
                   <Text style={styles.body}>Time in the app: {st.avg_mins.today} min per person today · {st.avg_mins.week} min per person per day this week</Text>
+                  {st.generated ? <Text style={styles.tiny}>Updated {new Date(st.generated).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} · refreshes by itself while this screen is open</Text> : null}
                   <Text style={styles.tiny}>{st.total} people counted so far ({st.existing_before_tracking} were already using it before counting began). Time counts only while the app is on screen and being used. Updated when you open or refresh this page.</Text>
                 </Card>
                 <Card>
@@ -6632,11 +6734,47 @@ export default function App() {
                   <Text style={styles.tiny}>New people only. Percentages are of everyone who opened the app.</Text>
                 </Card>
                 <Card>
+                  <Text style={styles.cardTitle}>Are people coming back?</Text>
+                  {(st.retention || []).map(r => (
+                    <Text key={r.day} style={styles.body}>{r.day === 1 ? 'Back the next day or later' : `Back ${r.day}+ days after joining`}: {r.back} of {r.people} <Text style={styles.tiny}>({pct(r.back, r.people)})</Text></Text>
+                  ))}
+                  <Text style={styles.tiny}>New people only, and only those who joined long enough ago to judge. Under 20 people is a rough guide, not a result.</Text>
+                </Card>
+                {st.lessons && (
+                  <Card>
+                    <Text style={styles.cardTitle}>Lessons: where people stop</Text>
+                    {st.lessons.rows === 0 ? <Text style={styles.body}>No lesson steps recorded yet. This fills in as people use the newest version of the app.</Text> : (
+                      <>
+                        <Text style={styles.body}>Lessons started: {st.lessons.rows} · finished: {st.lessons.done} <Text style={styles.tiny}>({pct(st.lessons.done, st.lessons.rows)})</Text> · left on purpose: {st.lessons.quit}</Text>
+                        <Text style={styles.body}>People who started a lesson but never finished one: {st.lessons.never_finished}</Text>
+                        <Text style={[styles.tiny, { marginTop: 8 }]}>WHERE THE UNFINISHED ONES STOPPED</Text>
+                        {st.lessons.stop_at.map(r => <Text key={`${r.type}-${r.step}`} style={styles.body}>Step {r.step + 1} · {STEP_NAME[r.type] || r.type}: {r.n} <Text style={styles.tiny}>({pct(r.n, st.lessons.rows - st.lessons.done)})</Text></Text>)}
+                        {st.lessons.first_lesson_stops.length > 0 && (
+                          <>
+                            <Text style={[styles.tiny, { marginTop: 8 }]}>LESSON 1 ONLY, THE LAST STEP SEEN</Text>
+                            {st.lessons.first_lesson_stops.map(r => <Text key={r.type} style={styles.body}>{STEP_NAME[r.type] || r.type}: {r.n}</Text>)}
+                          </>
+                        )}
+                        <Text style={[styles.tiny, { marginTop: 8 }]}>FINISHED BY LESSON NUMBER</Text>
+                        {st.lessons.by_lesson.map(r => <Text key={r.idx} style={styles.body}>Lesson {r.idx + 1}: {r.done} of {r.started} <Text style={styles.tiny}>({pct(r.done, r.started)})</Text></Text>)}
+                        <Text style={[styles.tiny, { marginTop: 8 }]}>BY COURSE</Text>
+                        {st.lessons.by_course.map(r => <Text key={r.course} style={styles.body}>{r.course}: {r.done} of {r.started} finished <Text style={styles.tiny}>({r.people} {r.people === 1 ? 'person' : 'people'})</Text></Text>)}
+                      </>
+                    )}
+                    <Text style={styles.tiny}>One count per person per lesson. “Stopped at” is the furthest step they reached.</Text>
+                  </Card>
+                )}
+                <Card>
+                  <Text style={styles.cardTitle}>What the people who stayed did</Text>
+                  <Text style={styles.tiny}>Of new people who did each thing, how many came back on a later day. Everyone: {pct((st.new_total || {}).back || 0, (st.new_total || {}).people || 0)}. This shows what goes together with staying, not what causes it.</Text>
+                  {(st.sticky || []).filter(f => f.people >= 3).map(f => <Text key={f.name} style={styles.body}>{FT[f.name] || f.name}: {f.back} of {f.people} came back <Text style={styles.tiny}>({pct(f.back, f.people)})</Text></Text>)}
+                </Card>
+                <Card>
                   <Text style={styles.cardTitle}>What people use</Text>
                   {st.features.length === 0 && <Text style={styles.body}>Nothing counted yet.</Text>}
                   {st.features.map(f => <Text key={f.name} style={styles.body}>{FT[f.name] || f.name}: {f.people} {f.people === 1 ? 'person' : 'people'} <Text style={styles.tiny}>({f.total} times)</Text></Text>)}
                   {st.referrals && <Text style={styles.body}>Invite links opened: {st.referrals.opened} · friends who finished a lesson: {st.referrals.finished}</Text>}
-                  <Button small onPress={loadStats}>Refresh</Button>
+                  <Button small onPress={() => loadStats()}>Refresh</Button>
                   <Text style={styles.cardTitle}>Leave my own accounts out</Text>
                   <Text style={styles.tiny}>{st.left_out ? `${st.left_out} of your accounts are left out of these numbers.` : 'Your own accounts are counted in these numbers.'}</Text>
                   <View style={styles.rowWrap}>
@@ -7143,7 +7281,7 @@ export default function App() {
         ? renderPractice()
         : (() => {
           const fc = ALL_COURSES.find(x => x.name === flow.course);
-          return <LessonStage key={`${flow.course}-${flow.idx}`} flow={flow} c={fc} l={fc.lessons[flow.idx]} say={say} autoVoice={autoVoice} sfxOff={!!hints.sfxOff}
+          return <LessonStage key={`${flow.course}-${flow.idx}`} flow={flow} c={fc} l={fc.lessons[flow.idx]} say={say} autoVoice={autoVoice} noListen={noListen} onToggleListen={() => setNoListen(v => !v)} sfxOff={!!hints.sfxOff}
             onToggleSfx={() => setHints(h => ({ ...h, sfxOff: !h.sfxOff }))} onLeave={leaveFlow} onNext={flowNext} />;
         })())}
       {!onboarded && renderOnboarding()}
