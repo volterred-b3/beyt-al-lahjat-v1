@@ -188,6 +188,25 @@ const AR_EXACT = {
   "Preview it": "جرّبه",
   "Customize": "خصّص",
   "Customize now →": "خصّص الآن ←",
+  "WEEKLY SPEED ROUND": "سباق السرعة الأسبوعي",
+  "Be the first on the board this week.": "كن الأول في اللوحة هذا الأسبوع.",
+  "Play a speed round": "العب جولة سرعة",
+  "You’re hidden from the board. Change this in Settings.": "أنت مخفي من اللوحة. يمكنك التغيير من الإعدادات.",
+  "Weekly leaderboard": "لوحة المتصدرين الأسبوعية",
+  "You are hidden from the weekly speed-round leaderboard.": "أنت مخفي من لوحة المتصدرين الأسبوعية.",
+  "Your name and best score can appear on the weekly speed-round leaderboard.": "قد يظهر اسمك وأفضل نتيجة لك في لوحة المتصدرين الأسبوعية.",
+  "Show me on the leaderboard": "أظهرني في اللوحة",
+  "Hide me from the leaderboard": "أخفني من اللوحة",
+  "Challenge a friend": "تحدَّ صديقًا",
+  "Ask about this phrase": "اسأل عن هذه العبارة",
+  "Ask the community": "اسأل المجتمع",
+  "This posts a question in Community. Edit it first if you like. Your lesson stays where it is.": "سيُنشر سؤالك في المجتمع. يمكنك تعديله أولًا. درسك يبقى كما هو.",
+  "Post question": "انشر السؤال",
+  "Posting…": "جارٍ النشر…",
+  "Question posted": "تم نشر السؤال",
+  "Members can answer it in Community. You can carry on with your lesson.": "يمكن للأعضاء الإجابة عنه في المجتمع. تابع درسك.",
+  "QUESTION OF THE DAY": "سؤال اليوم",
+  "Share your answer": "شارك إجابتك",
   "Ask, share and learn from native speakers": "اسأل وشارك وتعلّم من الناطقين الأصليين",
   "Battles": "التحديات",
   "Ask a question or share a phrase…": "اطرح سؤالًا أو شارك عبارة…",
@@ -838,6 +857,9 @@ const AR_EXACT = {
   "Includes +5 for no mistakes": "يشمل +5 لعدم وجود أخطاء"
 };
 const AR_PATTERNS_RAW = [
+  ["Resets in {0}", "يتجدد بعد {0}"],
+  ["{0} pts", "{0} نقطة"],
+  ["Last week’s champion: {0} · {1} pts", "بطل الأسبوع الماضي: {0} · {1} نقطة"],
   ["{0} ({1}) means “{2}”.", "{0} ({1}) تعني «{2}»."],
   ["What does this {0} expression mean?", "ما معنى هذا التعبير في {0}؟"],
   ["Which {0} reply was taught in this lesson?", "ما رد {0} الذي تعلمناه في هذا الدرس؟"],
@@ -2393,7 +2415,7 @@ const TileButton = ({ children, onPress, style, textStyle, disabled, sub }) => (
   </TouchableOpacity>
 );
 
-const TeachStep = ({ step, lesson, course, autoVoice, onSay, onDone }) => {
+const TeachStep = ({ step, lesson, course, autoVoice, onSay, onDone, onAsk }) => {
   const en = course.lang === 'en';
   const isPhrase = step.part === 'phrase';
   const text = isPhrase ? lesson.phrase : lesson.reply;
@@ -2411,6 +2433,7 @@ const TeachStep = ({ step, lesson, course, autoVoice, onSay, onDone }) => {
       <View style={[styles.rowWrap, { marginTop: 12 }]}>
         <Button small onPress={() => onSay(text)}>🔊 Listen</Button>
         <Button small onPress={() => onSay(text, true)}>Slow</Button>
+        {!!onAsk && isPhrase && <Button small onPress={() => onAsk({ text, latin: lesson.latin, meaning: lesson.meaning, course })}>Ask about this phrase</Button>}
       </View>
       <Button active onPress={onDone}>Got it</Button>
     </View>
@@ -2665,6 +2688,61 @@ const CourseCard = ({ item, completed, best, speedBest, level, onOpen, onTest, o
         <TouchableOpacity onPress={onWords} style={{ marginTop: 10 }}><Text style={styles.testLinkText}>Word bank · {item.wordCount} words →</Text></TouchableOpacity>
       )}
     </View>
+  );
+};
+
+const QOTD_AR = [
+  'What’s a word or phrase you grew up hearing at home?', 'Which dialect did you hear first, and where?', 'What’s a phrase you wish you had learned sooner?',
+  'How do you greet family and friends in your dialect?', 'What’s a saying your family uses, and what does it mean?', 'Which food word do you love saying in your dialect?',
+  'What’s a funny mix-up you had while learning or speaking?', 'What’s one word that sounds different in another dialect you know?', 'How do you say “thank you” and “you’re welcome” where you’re from?',
+  'What tip helps you remember Arabic letters or sounds?', 'What do you say when you’re happy, tired or surprised?', 'What would you like a native speaker to explain this week?',
+  'How does your family say goodbye?', 'What’s the hardest sound in Arabic for you, and what helped?'
+];
+const QOTD_EN = [
+  'What English word or phrase did you learn this week?', 'What English phrase do you use most at work or school?', 'What is hard about English pronunciation for you?',
+  'What helped you remember a tricky English word?', 'What is your favourite English expression, and why?', 'What would you like a native English speaker to explain?',
+  'Which English words sound the same to you but mean different things?'
+];
+const questionOfTheDay = en => { const p = en ? QOTD_EN : QOTD_AR; return p[Math.floor(Date.now() / 86400000) % p.length]; };
+
+const boardResets = ms => {
+  const sec = Math.max(0, Math.floor((ms - Date.now()) / 1000));
+  const d = Math.floor(sec / 86400); const h = Math.floor((sec % 86400) / 3600);
+  return d > 0 ? `${d}d ${h}h` : `${Math.max(1, h)}h`;
+};
+const WeeklyBoard = ({ data, rows = 3, onPlay }) => {
+  if (!data || !Array.isArray(data.top)) return null;
+  const list = data.top.slice(0, rows);
+  const mineShown = list.some(r => r.me);
+  return (
+    <Card style={styles.todayCard}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <Text style={styles.eyebrow}>WEEKLY SPEED ROUND</Text>
+        <Text style={styles.tiny}>{`Resets in ${boardResets(data.resets_at)}`}</Text>
+      </View>
+      {list.length === 0 ? (
+        <>
+          <Text style={styles.body}>Be the first on the board this week.</Text>
+          {!!onPlay && <View style={[styles.rowWrap, { marginTop: 8 }]}><Button small active onPress={onPlay}>Play a speed round</Button></View>}
+        </>
+      ) : list.map(r => (
+        <View key={r.user_id} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 6, borderTopWidth: r.rank === 1 ? 0 : 1, borderTopColor: '#4A431A' }}>
+          <Text style={{ width: 26, color: r.rank === 1 ? Y : MUTED, fontWeight: '900', fontSize: 14 }}>{r.rank}</Text>
+          <Avatar id={r.avatar} ring={r.ring} size={30} flat />
+          <Text style={{ flex: 1, marginLeft: 10, color: r.me ? Y : '#fff', fontWeight: '800', fontSize: 14 }} numberOfLines={1}>{r.me ? 'You' : deco(r.name, { badge: r.badge })}</Text>
+          <Text style={{ color: r.me ? Y : '#fff', fontWeight: '900', fontSize: 14 }}>{`${r.best} pts`}</Text>
+        </View>
+      ))}
+      {!!data.mine && !mineShown && (
+        <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 6, borderTopWidth: 1, borderTopColor: '#4A431A' }}>
+          <Text style={{ width: 26, color: Y, fontWeight: '900', fontSize: 14 }}>{data.mine.rank}</Text>
+          <Text style={{ flex: 1, marginLeft: 40, color: Y, fontWeight: '800', fontSize: 14 }}>You</Text>
+          <Text style={{ color: Y, fontWeight: '900', fontSize: 14 }}>{`${data.mine.best} pts`}</Text>
+        </View>
+      )}
+      {!!data.last_winner && <Text style={[styles.tiny, { marginTop: 6 }]}>{`Last week’s champion: ${data.last_winner.me ? 'You' : data.last_winner.name} · ${data.last_winner.best} pts`}</Text>}
+      {!!data.hidden && <Text style={[styles.tiny, { marginTop: 4 }]}>You’re hidden from the board. Change this in Settings.</Text>}
+    </Card>
   );
 };
 
@@ -3434,7 +3512,7 @@ const Medal = ({ glyph = '✓', size = 76, bounce = true }) => {
 };
 
 // Lesson game screen: full-screen, a title card, sounds, instant reveals, confetti and combo praise
-const LessonStage = ({ flow, c, l, say, autoVoice, noListen, onToggleListen, sfxOff, onToggleSfx, onLeave, onNext, onCombo }) => {
+const LessonStage = ({ flow, c, l, say, autoVoice, noListen, onToggleListen, sfxOff, onToggleSfx, onLeave, onNext, onCombo, onAsk }) => {
   const [intro, setIntro] = useState(true);
   const [fx, setFx] = useState(null);
   const combo = useRef(0);
@@ -3505,7 +3583,7 @@ const LessonStage = ({ flow, c, l, say, autoVoice, noListen, onToggleListen, sfx
               {!!flow.toast && <FloatUp key={`xp${flow.toast.id}`} color={Y} size={24}>{`+${flow.toast.amt} XP`}</FloatUp>}
             </View>
             <View style={styles.stageCard}>
-              {st.type === 'teach' && <TeachStep key={flow.step} step={st} lesson={l} course={c} autoVoice={autoVoice && !noListen} onSay={sayC} onDone={() => onNext(0)} />}
+              {st.type === 'teach' && <TeachStep key={flow.step} step={st} lesson={l} course={c} autoVoice={autoVoice && !noListen} onSay={sayC} onDone={() => onNext(0)} onAsk={onAsk} />}
               {st.type === 'words' && <WordsStep key={flow.step} step={st} onSay={sayC} onDone={() => onNext(0)} />}
               {st.type === 'match' && <MatchStep key={flow.step} step={st} onSay={sayC} onDone={onNext} onFx={onFx} onBanner={onBanner} />}
               {(st.type === 'listen' || st.type === 'check') && <PickStep key={flow.step} step={st} kind={st.type === 'listen' && noListen ? 'read' : st.type} autoVoice={autoVoice && !noListen} onSay={sayC} onDone={onNext} onFx={onFx} onToggleListen={st.type === 'listen' ? onToggleListen : undefined} onBanner={onBanner} />}
@@ -3694,6 +3772,8 @@ export default function App() {
   const [showComposer, setShowComposer] = useState(false);
   const [openPostId, setOpenPostId] = useState(null);
   const [exView, setExView] = useState('find');
+  const [lb, setLb] = useState(null);
+  const [ask, setAsk] = useState(null); // { text, dialect } while the "ask about this phrase" sheet is open
   const [profView, setProfView] = useState('main'); // main | edit | look | settings
   const [lookTab, setLookTab] = useState('Avatar');
   const openLook = () => { setProfView('look'); setTab('Profile'); };
@@ -4552,6 +4632,32 @@ export default function App() {
     setTimeout(() => setSpeed(sp => (sp && !sp.over ? { ...sp, picked: null, i: sp.i + 1 } : sp)), ok ? 350 : 900);
   };
 
+  const loadLb = async () => {
+    if (!API_URL || !keyRef.current) return;
+    try { setLb(await api('/api/speed/top')); } catch (e) { /* the board is optional */ }
+  };
+  const askAbout = p => {
+    const en = p.course && p.course.lang === 'en';
+    const intro = en
+      ? `Question about “${p.text}”: when would a native speaker say this, and is there a more natural way to say it?`
+      : `Question about “${p.text}” (${p.latin}), which means “${p.meaning}”: when would a native speaker say this, and is there a more natural way to say it?`;
+    setAsk({ text: intro, dialect: en ? 'General' : p.course.name });
+  };
+  const sendAsk = async () => {
+    if (!ask || !ask.text.trim() || !requireServer()) return;
+    setBusy(true);
+    try {
+      const r = await api('/api/posts', { method: 'POST', body: { text: ask.text, tag: 'Question', dialect: ask.dialect, name: profileName } });
+      setPosts(p => [mapPost(r.post), ...p]);
+      track('post'); track('lesson_ask');
+      setAsk(null);
+      showDialog('Question posted', 'Members can answer it in Community. You can carry on with your lesson.');
+    } catch (e) {
+      showDialog('Could not publish', e.message);
+    }
+    setBusy(false);
+  };
+  useEffect(() => { if (hydrated && API_URL && onboarded && (tab === 'Home' || tab === 'Speed')) loadLb(); }, [hydrated, tab, onboarded]);
   const finishSpeed = () => {
     if (speedPaid.current || !speed) return;
     speedPaid.current = true;
@@ -4561,6 +4667,9 @@ export default function App() {
     const prev = speedBest[speed.course] || 0;
     if (speed.score > prev) setSpeedBest(b => ({ ...b, [speed.course]: speed.score }));
     setSpeed(sp => ({ ...sp, over: true, picked: null, reward, before, after: before + reward.xp, isBest: sp.score > prev }));
+    if (API_URL && keyRef.current && speed.score > 0) {
+      api('/api/speed/score', { method: 'POST', body: { score: speed.score, name: profileName, dialect: speed.course } }).then(loadLb).catch(() => {});
+    }
   };
 
   useEffect(() => {
@@ -5302,6 +5411,8 @@ export default function App() {
           <PlayTile icon="👥" title="Group battle" sub={grp.open.length > 0 ? `${grp.open.length} open` : 'Play with friends'} hot={grp.open.length > 0} onPress={openGroupBattles} />
         </View>
 
+        <WeeklyBoard data={lb} rows={3} onPlay={() => startSpeed(rc.name)} />
+
         {tip === 'inapp' && (
           <Card style={styles.todayCard}>
             <Text style={styles.eyebrow}>OPEN IN YOUR BROWSER</Text>
@@ -5511,10 +5622,16 @@ export default function App() {
           <FinishHero sm={sm} mistakes={flow.mistakes} sfxOff={!!hints.sfxOff} />
           <LevelProgress key={`${flow.course}-${flow.idx}-${sm.before}`} before={sm.before} after={sm.after} onCustomize={goCustomize} />
           {sm.last
-            ? <Button active onPress={() => { setFlow(null); setCourse(null); setTab('Learn'); }}>Back to courses</Button>
+            ? (
+              <>
+                <Button active onPress={() => { setFlow(null); setCourse(null); setTab('Learn'); }}>Back to courses</Button>
+                <Button onPress={() => { setFlow(null); setCourse(null); openChallenges(null); }}>Challenge a friend</Button>
+              </>
+            )
             : (
               <>
                 <Button active onPress={() => beginLesson(flow.course, flow.idx + 1)}>Next lesson ›</Button>
+                <Button onPress={() => { setFlow(null); setCourse(null); openChallenges(null); }}>Challenge a friend</Button>
                 <Button onPress={() => { setFlow(null); setCourse(null); setTab('Learn'); }}>Finish for now</Button>
               </>
             )}
@@ -5590,6 +5707,7 @@ export default function App() {
             {!!speed.reward && <Text style={[styles.body, { color: BG, fontWeight: '900' }]}>{rewardText(speed.reward)}</Text>}
           </View>
           {speed.after != null && <LevelProgress key={`speed-${speed.before}`} before={speed.before} after={speed.after} onCustomize={goCustomize} />}
+          <WeeklyBoard data={lb} rows={10} />
           <Button active onPress={() => startSpeed(speed.course)}>Play again</Button>
           <Button onPress={() => shareResult(speed.course, `Scored ${speed.score} in the 60-second speed round`)}>Share my score</Button>
           <Button onPress={() => setTab('Learn')}>Back to courses</Button>
@@ -6653,6 +6771,13 @@ export default function App() {
       )}
       <Text style={{ color: MUTED, fontSize: 11, fontWeight: '800', letterSpacing: 1.2, marginTop: 18, marginBottom: 8 }}>YOUR DATA</Text>
       <BackupCard onBacked={() => setHints(h => ({ ...h, backup: true }))} />
+      {!!lb && (
+        <Card>
+          <Text style={styles.sectionTitleFirst}>Weekly leaderboard</Text>
+          <Text style={styles.muted}>{lb.hidden ? 'You are hidden from the weekly speed-round leaderboard.' : 'Your name and best score can appear on the weekly speed-round leaderboard.'}</Text>
+          <Button small onPress={async () => { try { await api('/api/speed/hide', { method: 'POST', body: { hidden: !lb.hidden } }); loadLb(); } catch (e) { showDialog('Could not change this', e.message); } }}>{lb.hidden ? 'Show me on the leaderboard' : 'Hide me from the leaderboard'}</Button>
+        </Card>
+      )}
       <Card>
         <Text style={styles.sectionTitleFirst}>Privacy and safety</Text>
         <Text style={styles.muted}>What we keep, what we don’t, and how to reach us.</Text>
@@ -7156,6 +7281,13 @@ export default function App() {
 
         {cv === 'Feed' && (
           <>
+            <Card style={[styles.todayCard, { marginTop: 12 }]}>
+              <Text style={styles.eyebrow}>QUESTION OF THE DAY</Text>
+              <Text style={[styles.body, { fontWeight: '800' }]}>{questionOfTheDay(mode === 'english')}</Text>
+              <View style={[styles.rowWrap, { marginTop: 8 }]}>
+                <Button small active onPress={() => { setPostTag('Discussion'); setPostText(`${questionOfTheDay(mode === 'english')}\n\n`); setShowComposer(true); }}>Share your answer</Button>
+              </View>
+            </Card>
             {searchOpen && <TextInput style={[styles.input, { marginTop: 12 }]} placeholder="Search conversations..." placeholderTextColor={MUTED} value={feedSearch} onChangeText={setFeedSearch} autoFocus />}
             <TouchableOpacity activeOpacity={0.9} onPress={() => setShowComposer(true)} style={{ marginTop: 12, backgroundColor: CARD, borderRadius: 20, borderWidth: 2, borderColor: '#4A431A', padding: 12 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
@@ -7678,7 +7810,7 @@ export default function App() {
         ? renderPractice()
         : (() => {
           const fc = ALL_COURSES.find(x => x.name === flow.course);
-          return <LessonStage key={`${flow.course}-${flow.idx}`} flow={flow} c={fc} l={fc.lessons[flow.idx]} say={say} autoVoice={autoVoice} noListen={noListen} onToggleListen={() => setNoListen(v => !v)} sfxOff={!!hints.sfxOff}
+          return <LessonStage onAsk={askAbout} key={`${flow.course}-${flow.idx}`} flow={flow} c={fc} l={fc.lessons[flow.idx]} say={say} autoVoice={autoVoice} noListen={noListen} onToggleListen={() => setNoListen(v => !v)} sfxOff={!!hints.sfxOff}
             onToggleSfx={() => setHints(h => ({ ...h, sfxOff: !h.sfxOff }))} onLeave={leaveFlow} onNext={flowNext} onCombo={n => setFlow(f => (f ? { ...f, maxCombo: Math.max(f.maxCombo || 0, n) } : f))} />;
         })())}
       {!onboarded && renderOnboarding()}
@@ -7701,6 +7833,20 @@ export default function App() {
         const cc = ALL_COURSES.find(c => c.name === (profileDialect || course)) || ALL_COURSES[0];
         return <TabIntro key={tab} kind={tab} phrase={cc.lessons[0].phrase} meaning={cc.lessons[0].meaning} onClose={() => setHints(h => ({ ...h, ['tour' + tab]: true }))} />;
       })()}
+      <Modal transparent visible={!!ask} animationType="fade" onRequestClose={() => setAsk(null)}>
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalBox}>
+            <Text style={styles.modalTitle}>Ask the community</Text>
+            <Text style={styles.muted}>This posts a question in Community. Edit it first if you like. Your lesson stays where it is.</Text>
+            <TextInput style={[styles.input, { minHeight: 110, textAlignVertical: 'top', marginTop: 8 }]} multiline maxLength={500} placeholderTextColor={MUTED}
+              value={ask ? ask.text : ''} onChangeText={t => setAsk(a => (a ? { ...a, text: t } : a))} />
+            <View style={styles.modalActions}>
+              <Button small onPress={() => setAsk(null)}>Cancel</Button>
+              <Button small active disabled={busy} onPress={sendAsk}>{busy ? 'Posting…' : 'Post question'}</Button>
+            </View>
+          </View>
+        </View>
+      </Modal>
       <Dialog dialog={dialog} onClose={closeDialog} />
     </SafeAreaView>
   );
