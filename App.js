@@ -188,6 +188,63 @@ const AR_EXACT = {
   "Preview it": "جرّبه",
   "Customize": "خصّص",
   "Customize now →": "خصّص الآن ←",
+  "Ask, share and learn from native speakers": "اسأل وشارك وتعلّم من الناطقين الأصليين",
+  "Battles": "التحديات",
+  "Ask a question or share a phrase…": "اطرح سؤالًا أو شارك عبارة…",
+  "Phrase": "عبارة",
+  "NEEDS AN ANSWER": "يحتاج إجابة",
+  "Post options": "خيارات المنشور",
+  "Comment options": "خيارات التعليق",
+  "New post": "منشور جديد",
+  "Type": "النوع",
+  "Write an answer…": "اكتب إجابة…",
+  "Write a comment…": "اكتب تعليقًا…",
+  "No answers yet. Be the first to help.": "لا إجابات بعد. كن أول من يساعد.",
+  "Practise with real speakers": "تدرّب مع متحدثين حقيقيين",
+  "Find people": "ابحث عن أشخاص",
+  "My partners": "شركائي",
+  "SUGGESTED FOR YOU": "مقترحون لك",
+  "Say hi": "قل مرحبًا",
+  "Be one of the first": "كن من الأوائل",
+  "Send request": "أرسل الطلب",
+  "START WITH A QUESTION": "ابدأ بسؤال",
+  "View full profile": "عرض الملف الكامل",
+  "COMPLETE YOUR PROFILE": "أكمل ملفك الشخصي",
+  "Edit profile": "تعديل الملف",
+  "Customize look": "خصّص مظهرك",
+  "BADGES": "الشارات",
+  "Settings": "الإعدادات",
+  "LEARNING": "التعلّم",
+  "SOUND": "الصوت",
+  "REMINDERS": "التذكيرات",
+  "YOUR DATA": "بياناتك",
+  "HELP": "المساعدة",
+  "This is how others see you": "هكذا يراك الآخرون",
+  "Ring": "الإطار",
+  "Your choice saves automatically. Other members see it next to your name.": "يُحفظ اختيارك تلقائيًا. يراه الأعضاء بجانب اسمك.",
+  "Nicely done!": "أحسنت!",
+  "Great job!": "عمل رائع!",
+  "Awesome!": "رائع!",
+  "Correct!": "صحيح!",
+  "Well done!": "أحسنت!",
+  "Nice one!": "جميل!",
+  "Not quite": "ليس تمامًا",
+  "All matched!": "تمت المطابقة!",
+  "All matched! No mistakes": "تمت المطابقة بلا أخطاء!",
+  "LAST ONE": "الأخيرة",
+  "TOTAL XP": "إجمالي XP",
+  "COMBO": "سلسلة",
+  "TIME": "الوقت",
+  "Continue lesson →": "تابع الدرس ←",
+  "CONTINUE": "تابع",
+  "Play": "العب",
+  "Quiz battle": "تحدي الأسئلة",
+  "Group battle": "تحدي المجموعة",
+  "Challenge a member": "تحدَّ عضوًا",
+  "60 seconds": "٦٠ ثانية",
+  "Practice": "تدرّب",
+  "Play with friends": "العب مع الأصدقاء",
+  "No mistakes.": "بلا أخطاء.",
   "Nice one!": "أحسنت!",
   "Leave practice?": "هل تريد ترك التدريب؟",
   "You’ll lose the progress on this lesson.": "ستفقد تقدمك في هذا الدرس.",
@@ -798,6 +855,13 @@ const AR_PATTERNS_RAW = [
   ["It is: {0}", "إنها: {0}"],
   ["Level up! You reached level {0}", "ارتقيت! وصلت إلى المستوى {0}"],
   ["Unlocked: {0}", "تم فتح: {0}"],
+  ["Lvl {0}", "المستوى {0}"],
+  ["Lesson {0} · {1}", "الدرس {0} · {1}"],
+  ["Unstoppable! Combo x{0}", "لا يُوقَف! سلسلة x{0}"],
+  ["On fire! Combo x{0}", "مشتعل! سلسلة x{0}"],
+  ["{0} XP to your daily goal · keep your {1}-day streak", "بقي {0} XP لهدفك اليومي · حافظ على سلسلة {1} يومًا"],
+  ["{0} XP to your daily goal", "بقي {0} XP لهدفك اليومي"],
+  ["Do a lesson today to keep your {0}-day streak.", "أنجز درسًا اليوم لتحافظ على سلسلة {0} يومًا."],
   ["{0} / {1} XP · {2} XP to level {3}", "{0} / {1} XP · بقي {2} XP للمستوى {3}"],
   ["🔥 So close! Just {0} XP to go.", "🔥 اقتربت جدًا! بقي {0} XP فقط."],
   ["Next reward · level {0} ({1} XP away)", "المكافأة التالية · المستوى {0} (بقي {1} XP)"],
@@ -2194,13 +2258,25 @@ const ProgressBar = ({ value }) => (
   </View>
 );
 
-const Avatar = ({ id, ring, size = 64, fallback = '🌍' }) => {
+const timeAgo = at => {
+  if (!at) return '';
+  const t = at < 1e12 ? at * 1000 : at;
+  const m = Math.max(0, Math.round((Date.now() - t) / 60000));
+  if (m < 1) return 'just now';
+  if (m < 60) return `${m} min ago`;
+  const h = Math.round(m / 60);
+  if (h < 24) return `${h} h ago`;
+  return `${Math.round(h / 24)} d ago`;
+};
+const POST_KINDS = [['Question', '❓', 'Question'], ['Expression', '💬', 'Phrase'], ['Culture', '🎭', 'Culture'], ['Discussion', '🗣', 'Discussion']];
+const kindLabel = t => (POST_KINDS.find(k => k[0] === t) || [t, '', t])[2];
+const Avatar = ({ id, ring, size = 64, fallback = '🌍', flat }) => {
   const a = AVATAR_MAP[id];
   const c = (RING_MAP[ring] || RING_MAP.gold).color;
   return (
     <View style={{
       width: size, height: size, borderRadius: size / 2, borderWidth: Math.max(3, Math.round(size / 16)),
-      borderColor: a ? c : '#444', backgroundColor: '#222', alignItems: 'center', justifyContent: 'center', alignSelf: 'center', marginBottom: 8
+      borderColor: a ? c : '#444', backgroundColor: '#222', alignItems: 'center', justifyContent: 'center', alignSelf: 'center', marginBottom: flat ? 0 : 8
     }}>
       <Text style={{ fontSize: Math.round(size * 0.48) }}>{a ? a.icon : fallback}</Text>
     </View>
@@ -2361,7 +2437,7 @@ const WordsStep = ({ step, onSay, onDone }) => (
   </View>
 );
 
-const MatchStep = ({ step, onSay, onDone, onFx }) => {
+const MatchStep = ({ step, onSay, onDone, onFx, onBanner }) => {
   const [left] = useState(() => shuffle(step.pairs));
   const [right] = useState(() => shuffle(step.pairs));
   const [sel, setSel] = useState(null); // { side: 'L' | 'R', id } - you can start from either column
@@ -2370,6 +2446,7 @@ const MatchStep = ({ step, onSay, onDone, onFx }) => {
   const [mistakes, setMistakes] = useState(0);
   const [sent, setSent] = useState(false);
   const all = Object.keys(done).length === step.pairs.length;
+  useEffect(() => { if (all && onBanner) onBanner({ ok: true, title: mistakes === 0 ? 'All matched! No mistakes' : 'All matched!', text: null, go: () => { setSent(true); onDone(mistakes); } }); }, [all]);
   const tap = (side, p) => {
     if (done[p.id]) return;
     if (side === 'L') onSay(p.left, false, true);
@@ -2402,18 +2479,19 @@ const MatchStep = ({ step, onSay, onDone, onFx }) => {
           ))}
         </View>
       </View>
-      {all && !sent && <Button active onPress={() => { setSent(true); onDone(mistakes); }}>{mistakes === 0 ? 'Perfect! Continue ›' : 'Continue ›'}</Button>}
+      {all && !sent && !onBanner && <Button active onPress={() => { setSent(true); onDone(mistakes); }}>{mistakes === 0 ? 'Perfect! Continue ›' : 'Continue ›'}</Button>}
     </View>
   );
 };
 
-const PickStep = ({ step, kind, autoVoice, onSay, onDone, onFx, onToggleListen }) => {
+const PickStep = ({ step, kind, autoVoice, onSay, onDone, onFx, onToggleListen, onBanner }) => {
   const [choice, setChoice] = useState(null);
   const [sent, setSent] = useState(false);
   useEffect(() => { if (kind === 'listen' && autoVoice) onSay(step.text, false, true); }, []);
   const answered = choice !== null;
   const ok = choice === step.correct;
   const choose = option => { if (answered) return; setChoice(option); if (onFx) onFx(option === step.correct ? 'right' : 'wrong'); };
+  useEffect(() => { if (answered && onBanner) onBanner({ ok, text: ok ? null : `The answer is: ${step.correct}`, go: () => { setSent(true); onDone(ok ? 0 : 1); } }); }, [choice]);
   return (
     <View>
       {kind === 'read' ? (
@@ -2454,13 +2532,13 @@ const PickStep = ({ step, kind, autoVoice, onSay, onDone, onFx, onToggleListen }
             status={!answered ? 'idle' : option === step.correct ? 'right' : option === choice ? 'wrong' : 'dim'} />
         ))}
       </View>
-      {answered && !ok && <Text style={styles.feedbackText}>The answer is: {step.correct}</Text>}
-      {answered && !sent && <Button active onPress={() => { setSent(true); onDone(ok ? 0 : 1); }}>Continue</Button>}
+      {answered && !ok && !onBanner && <Text style={styles.feedbackText}>The answer is: {step.correct}</Text>}
+      {answered && !sent && !onBanner && <Button active onPress={() => { setSent(true); onDone(ok ? 0 : 1); }}>Continue</Button>}
     </View>
   );
 };
 
-const BuildStep = ({ step, rtl, onSay, onDone, onFx }) => {
+const BuildStep = ({ step, rtl, onSay, onDone, onFx, onBanner }) => {
   const [placed, setPlaced] = useState([]); // tile ids in the order tapped
   const [result, setResult] = useState(null); // null | 'ok' | 'bad'
   const [sent, setSent] = useState(false);
@@ -2476,6 +2554,7 @@ const BuildStep = ({ step, rtl, onSay, onDone, onFx }) => {
     }
   };
   const remove = id => { if (!result) setPlaced(p => p.filter(x => x !== id)); };
+  useEffect(() => { if (result && onBanner) onBanner({ ok: result === 'ok', text: result === 'ok' ? null : `It is: ${step.target}`, go: () => { setSent(true); onDone(result === 'ok' ? 0 : 1); } }); }, [result]);
   const dir = rtl ? 'row-reverse' : 'row';
   const lat = alignLatin(step.words, step.latin);
   const tileSub = text => (READ_HELP && AR_RE.test(text) ? ((lat && lat[text]) || latinFor(text)) : '');
@@ -2494,14 +2573,15 @@ const BuildStep = ({ step, rtl, onSay, onDone, onFx }) => {
           : <TileButton key={t.id} onPress={() => add(t.id)} style={styles.gameChip} textStyle={AR_RE.test(t.text) ? styles.gameTileAr : null} sub={tileSub(t.text)}>{t.text}</TileButton>))}
       </View>
       {!result && placed.length > 0 && <Button small onPress={() => setPlaced([])}>Reset</Button>}
-      {!!result && (
+      {!!result && !!onBanner && <View style={{ marginTop: 10 }}><Button small onPress={() => onSay(step.target)}>🔊 Listen</Button></View>}
+      {!!result && !onBanner && (
         <View style={[styles.feedbackBox, result === 'ok' ? styles.feedbackCorrect : styles.feedbackWrong]}>
           <Text style={[styles.feedbackTitle, { color: result === 'ok' ? GOOD : BAD }]}>{result === 'ok' ? '✓ Perfect!' : '✕ Not quite'}</Text>
           {result === 'bad' && <Text style={styles.feedbackText}>It is: {step.target}</Text>}
           <View style={{ marginTop: 8 }}><Button small onPress={() => onSay(step.target)}>🔊 Listen</Button></View>
         </View>
       )}
-      {!!result && !sent && <Button active onPress={() => { setSent(true); onDone(result === 'ok' ? 0 : 1); }}>Continue ›</Button>}
+      {!!result && !sent && !onBanner && <Button active onPress={() => { setSent(true); onDone(result === 'ok' ? 0 : 1); }}>Continue ›</Button>}
     </View>
   );
 };
@@ -2638,6 +2718,38 @@ const GoalBar = ({ value }) => {
     </View>
   );
 };
+
+// Daily-goal ring (web uses an SVG circle; elsewhere a simple round badge)
+const GoalRing = ({ value, big, small, size = 78 }) => {
+  const r = size / 2 - 7;
+  const c = 2 * Math.PI * r;
+  const v = Math.max(0, Math.min(1, value));
+  return (
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+      {isWeb && (
+        <svg width={size} height={size} style={{ position: 'absolute', left: 0, top: 0 }}>
+          <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#4A431A" strokeWidth="7" />
+          <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#FFC400" strokeWidth="7" strokeLinecap="round" strokeDasharray={`${c * v} ${c}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
+        </svg>
+      )}
+      <Text style={{ color: '#fff', fontSize: 18, fontWeight: '900' }}>{big}</Text>
+      <Text style={{ color: MUTED, fontSize: 9 }}>{small}</Text>
+    </View>
+  );
+};
+// One tile on the Home "Play" grid
+const PlayTile = ({ icon, title, sub, hot, onPress }) => (
+  <TouchableOpacity activeOpacity={0.85} onPress={onPress} style={{ flex: 1, backgroundColor: CARD, borderRadius: 18, borderWidth: 2, borderColor: hot ? Y : '#4A431A', padding: 12, marginBottom: 10 }}>
+    <Text style={{ fontSize: 22 }}>{icon}</Text>
+    <Text style={{ color: '#fff', fontSize: 14, fontWeight: '800', marginTop: 6 }}>{title}</Text>
+    <Text style={{ color: hot ? Y : MUTED, fontSize: 11, marginTop: 2 }}>{sub}</Text>
+  </TouchableOpacity>
+);
+const HomeChip = ({ children }) => (
+  <View style={{ backgroundColor: CARD, borderWidth: 1.5, borderColor: '#4A431A', borderRadius: 999, paddingVertical: 5, paddingHorizontal: 10, marginLeft: 6 }}>
+    <Text style={{ color: '#fff', fontSize: 12, fontWeight: '800' }}>{children}</Text>
+  </View>
+);
 
 const WeekStrip = ({ habit, today }) => {
   const days = [-6, -5, -4, -3, -2, -1, 0].map(n => addDays(today, n));
@@ -3322,10 +3434,13 @@ const Medal = ({ glyph = '✓', size = 76, bounce = true }) => {
 };
 
 // Lesson game screen: full-screen, a title card, sounds, instant reveals, confetti and combo praise
-const LessonStage = ({ flow, c, l, say, autoVoice, noListen, onToggleListen, sfxOff, onToggleSfx, onLeave, onNext }) => {
+const LessonStage = ({ flow, c, l, say, autoVoice, noListen, onToggleListen, sfxOff, onToggleSfx, onLeave, onNext, onCombo }) => {
   const [intro, setIntro] = useState(true);
   const [fx, setFx] = useState(null);
   const combo = useRef(0);
+  const [comboN, setComboN] = useState(0);
+  const [banner, setBanner] = useState(null);
+  const prog = useRef(new Animated.Value(0)).current;
   const pop = useRef(new Animated.Value(reduceMotion() ? 1 : 0.4)).current;
   useEffect(() => { sfxMuted = !!sfxOff; }, [sfxOff]);
   useEffect(() => {
@@ -3340,22 +3455,38 @@ const LessonStage = ({ flow, c, l, say, autoVoice, noListen, onToggleListen, sfx
   const onFx = kind => {
     if (kind === 'right') {
       combo.current += 1;
+      setComboN(combo.current); if (onCombo) onCombo(combo.current);
       playSfx('correct'); if (combo.current >= 3) playSfx('combo', Math.min(combo.current, 5));
       setFx({ kind, id: Date.now(), n: combo.current });
-    } else if (kind === 'wrong') { combo.current = 0; playSfx('wrong'); setFx({ kind, id: Date.now() }); }
+    } else if (kind === 'wrong') { combo.current = 0; setComboN(0); playSfx('wrong'); setFx({ kind, id: Date.now() }); }
     else if (kind === 'pair') playSfx('correct');
-    else if (kind === 'miss') playSfx('wrong');
+    else if (kind === 'miss') { combo.current = 0; setComboN(0); playSfx('wrong'); }
   };
+  const PRAISE = ['Nicely done!', 'Great job!', 'Awesome!', 'Correct!', 'Well done!', 'Nice one!'];
+  const onBanner = b => {
+    const n = combo.current;
+    const title = !b.ok ? (b.title || 'Not quite') : b.title || (n >= 5 ? `Unstoppable! Combo x${n}` : n >= 3 ? `On fire! Combo x${n}` : PRAISE[Math.floor(Math.random() * PRAISE.length)]);
+    setBanner({ ok: b.ok, title, text: b.text, go: b.go });
+  };
+  useEffect(() => { setBanner(null); }, [flow.step]);
+  const hot = comboN >= 5;
+  const fillTo = intro ? 0 : Math.min(1, (flow.step + (banner ? 1 : 0)) / Math.max(1, flow.steps.length));
+  useEffect(() => { Animated.timing(prog, { toValue: fillTo, duration: 380, useNativeDriver: false }).start(); }, [fillTo]);
+  const lastStep = flow.step === flow.steps.length - 1 && flow.steps[flow.step].type !== 'teach';
   const sayC = (t, slow, quiet) => say(t, c.name, slow, quiet);
   const STEP_LABEL = { teach: 'LEARN IT', words: 'MORE EXPRESSIONS', match: 'MATCH THE PAIRS', listen: noListen ? 'READ AND CHOOSE' : 'LISTEN AND CHOOSE', build: 'BUILD THE SENTENCE', check: 'QUICK CHECK' };
+  const stepLabel = t => (lastStep && t !== 'teach' && t !== 'words' ? 'LAST ONE' : STEP_LABEL[t] || '');
   const big = { color: '#fff', fontWeight: '900', textAlign: 'center' };
   return (
     <View style={styles.stageFull}>
-      <ScrollView contentContainerStyle={{ flexGrow: 1, padding: 18, paddingTop: 28, maxWidth: 560, width: '100%', alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={{ flexGrow: 1, padding: 18, paddingTop: 28, paddingBottom: banner ? 200 : 18, maxWidth: 560, width: '100%', alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
           <TouchableOpacity onPress={onLeave} style={{ padding: 8 }}><Text style={{ color: '#fff', fontSize: 20, fontWeight: '900' }}>✕</Text></TouchableOpacity>
-          <View style={{ flexDirection: 'row' }}>
-            {flow.steps.map((_, k) => <View key={k} style={{ width: k === flow.step && !intro ? 22 : 10, height: 10, borderRadius: 5, marginHorizontal: 3, backgroundColor: k < flow.step ? Y : k === flow.step && !intro ? '#fff' : '#5A5320' }} />)}
+          <View style={{ flex: 1, marginHorizontal: 8, paddingTop: 14 }}>
+            {comboN >= 3 && <Text style={{ position: 'absolute', right: 0, top: 0, color: hot ? '#FFE680' : Y, fontSize: 10, fontWeight: '800', letterSpacing: 0.8 }}>COMBO x{comboN}</Text>}
+            <View style={{ height: 11, borderRadius: 6, backgroundColor: CARD, borderWidth: 1, borderColor: '#4A431A', overflow: 'hidden' }}>
+              <Animated.View style={[{ height: '100%', borderRadius: 6, backgroundColor: hot ? '#FFE680' : Y, width: prog.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }, hot && isWeb ? { boxShadow: '0 0 12px #FFC400' } : null]} />
+            </View>
           </View>
           <TouchableOpacity onPress={onToggleSfx} style={{ padding: 8 }}><Text style={{ fontSize: 20 }}>{sfxOff ? '🔇' : '🔊'}</Text></TouchableOpacity>
         </View>
@@ -3369,32 +3500,62 @@ const LessonStage = ({ flow, c, l, say, autoVoice, noListen, onToggleListen, sfx
           </View>
         ) : (
           <OnbIn key={flow.step}>
-            <Text style={[styles.eyebrow, { marginTop: 6 }]}>{STEP_LABEL[st.type] || ''}</Text>
+            <Text style={[styles.eyebrow, { marginTop: 6 }]}>{stepLabel(st.type)}</Text>
             <View style={{ height: 36, justifyContent: 'center' }}>
               {!!flow.toast && <FloatUp key={`xp${flow.toast.id}`} color={Y} size={24}>{`+${flow.toast.amt} XP`}</FloatUp>}
-              {fx && fx.kind === 'right' && <FloatUp key={`fx${fx.id}`} color="#fff" size={26}>{fx.n >= 2 ? praise(fx.n) : 'Correct'}</FloatUp>}
-              {fx && fx.kind === 'wrong' && <FloatUp key={`fx${fx.id}`} color="#ffd8d8" size={22}>Not quite</FloatUp>}
             </View>
             <View style={styles.stageCard}>
               {st.type === 'teach' && <TeachStep key={flow.step} step={st} lesson={l} course={c} autoVoice={autoVoice && !noListen} onSay={sayC} onDone={() => onNext(0)} />}
               {st.type === 'words' && <WordsStep key={flow.step} step={st} onSay={sayC} onDone={() => onNext(0)} />}
-              {st.type === 'match' && <MatchStep key={flow.step} step={st} onSay={sayC} onDone={onNext} onFx={onFx} />}
-              {(st.type === 'listen' || st.type === 'check') && <PickStep key={flow.step} step={st} kind={st.type === 'listen' && noListen ? 'read' : st.type} autoVoice={autoVoice && !noListen} onSay={sayC} onDone={onNext} onFx={onFx} onToggleListen={st.type === 'listen' ? onToggleListen : undefined} />}
-              {st.type === 'build' && <BuildStep key={flow.step} step={st} rtl={c.lang === 'ar'} onSay={t => say(t, c.name)} onDone={onNext} onFx={onFx} />}
+              {st.type === 'match' && <MatchStep key={flow.step} step={st} onSay={sayC} onDone={onNext} onFx={onFx} onBanner={onBanner} />}
+              {(st.type === 'listen' || st.type === 'check') && <PickStep key={flow.step} step={st} kind={st.type === 'listen' && noListen ? 'read' : st.type} autoVoice={autoVoice && !noListen} onSay={sayC} onDone={onNext} onFx={onFx} onToggleListen={st.type === 'listen' ? onToggleListen : undefined} onBanner={onBanner} />}
+              {st.type === 'build' && <BuildStep key={flow.step} step={st} rtl={c.lang === 'ar'} onSay={t => say(t, c.name)} onDone={onNext} onFx={onFx} onBanner={onBanner} />}
             </View>
           </OnbIn>
         )}
       </ScrollView>
       {fx && fx.kind === 'right' && <Confetti key={`cf${fx.id}`} count={16} />}
+      {banner && (
+        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: banner.ok ? '#1F3A12' : '#3A1A12', borderTopWidth: 2, borderTopColor: banner.ok ? '#7BD34A' : '#E5604A', paddingHorizontal: 18, paddingTop: 16, paddingBottom: 24, zIndex: 80 }}>
+          <View style={{ maxWidth: 560, width: '100%', alignSelf: 'center' }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}><Text style={{ color: banner.ok ? '#7BD34A' : '#FF8A75', fontSize: 18, fontWeight: '800' }}>{banner.ok ? '✓ ' : '✕ '}</Text><Text style={{ color: banner.ok ? '#7BD34A' : '#FF8A75', fontSize: 18, fontWeight: '800' }}>{banner.title}</Text></View>
+            {!!banner.text && <Text style={{ color: '#fff', fontSize: 14, marginTop: 4 }}>{banner.text}</Text>}
+            <TouchableOpacity activeOpacity={0.85} onPress={() => { const go = banner.go; setBanner(null); go(); }}
+              style={{ marginTop: 12, backgroundColor: banner.ok ? '#7BD34A' : '#E5604A', borderRadius: 999, paddingVertical: 14, alignItems: 'center', borderBottomWidth: 4, borderBottomColor: banner.ok ? '#3B6E1D' : '#9A3A28' }}>
+              <Text style={{ color: '#10200a', fontSize: 16, fontWeight: '900' }}>Continue</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      )}
     </View>
   );
 };
 
 // Lesson finished: a badge mark, the XP counting up, confetti and a fanfare
+const fmtTime = n => `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`;
+const StatTile = ({ label, value, color, last }) => (
+  <View style={{ flex: 1, marginRight: last ? 0 : 8, borderWidth: 2, borderColor: color, borderRadius: 14, overflow: 'hidden', backgroundColor: CARD }}>
+    <View style={{ backgroundColor: color, paddingVertical: 4, alignItems: 'center' }}><Text style={{ color: BG, fontSize: 9, fontWeight: '800', letterSpacing: 0.8 }}>{label}</Text></View>
+    <View style={{ paddingVertical: 12, alignItems: 'center' }}><Text style={{ color: '#fff', fontSize: 20, fontWeight: '900' }}>{value}</Text></View>
+  </View>
+);
+const Celebration = ({ sm, sfxOff, onSkip }) => {
+  useEffect(() => { sfxMuted = !!sfxOff; wakeAudio(); playSfx('win'); }, []);
+  return (
+    <View style={styles.stageFull}>
+      <TouchableOpacity activeOpacity={1} onPress={onSkip} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 30 }}>
+        <Medal glyph={sm.perfect ? '★' : '✓'} size={130} />
+        <Text style={[styles.eyebrow, { marginTop: 28, marginBottom: 4 }]}>{sm.last ? 'UNIT COMPLETE' : 'LESSON COMPLETE'}</Text>
+        <Text style={{ color: '#fff', fontSize: 38, fontWeight: '900', textAlign: 'center' }}>{sm.perfect ? 'Perfect' : 'Well done'}</Text>
+        <Text style={[styles.muted, { textAlign: 'center', marginTop: 6 }]}>{sm.perfect ? 'No mistakes.' : 'Your progress is saved.'}</Text>
+      </TouchableOpacity>
+      <Confetti count={30} />
+    </View>
+  );
+};
 const FinishHero = ({ sm, mistakes, sfxOff }) => {
   const [shown, setShown] = useState(0);
   useEffect(() => {
-    sfxMuted = !!sfxOff; wakeAudio(); playSfx('win');
     const total = sm.reward.xp;
     if (!total) return undefined;
     let n = 0;
@@ -3413,6 +3574,11 @@ const FinishHero = ({ sm, mistakes, sfxOff }) => {
         {sm.last ? 'You finished every lesson here. Try the end-of-unit test next.' : 'Your progress is saved.'}
       </Text>
       {sm.perfect && <Text style={styles.tiny}>Includes +5 for no mistakes</Text>}
+      <View style={{ flexDirection: 'row', alignSelf: 'stretch', marginTop: 16 }}>
+        <StatTile label="TOTAL XP" value={String(sm.after)} color={Y} />
+        <StatTile label="COMBO" value={`x${sm.combo || 0}`} color="#FFE680" />
+        <StatTile label="TIME" value={fmtTime(sm.secs || 0)} color={MUTED} last />
+      </View>
     </View>
   );
 };
@@ -3526,6 +3692,14 @@ export default function App() {
   const [feedFilter, setFeedFilter] = useState('All');
   const [feedSearch, setFeedSearch] = useState('');
   const [showComposer, setShowComposer] = useState(false);
+  const [openPostId, setOpenPostId] = useState(null);
+  const [exView, setExView] = useState('find');
+  const [profView, setProfView] = useState('main'); // main | edit | look | settings
+  const [lookTab, setLookTab] = useState('Avatar');
+  const openLook = () => { setProfView('look'); setTab('Profile'); };
+  const [hiTarget, setHiTarget] = useState(null);
+  const [hiText, setHiText] = useState('');
+  const [searchOpen, setSearchOpen] = useState(false);
   const [postText, setPostText] = useState('');
   const [postTag, setPostTag] = useState('Discussion');
   const [postDialect, setPostDialect] = useState('General');
@@ -3555,6 +3729,7 @@ export default function App() {
   const [dmInfo, setDmInfo] = useState(null); // { status, initiator } for the open private chat
   const [adminSuspended, setAdminSuspended] = useState([]);
   const [survey, setSurvey] = useState({ done: false, later: 0 }); // saved on this device
+  const [celeDone, setCeleDone] = useState(false); // the short full-screen celebration before the stats
   const [flow, setFlow] = useState(null); // lesson practice in progress: { course, idx, steps, step, mistakes, summary }
   const [speed, setSpeed] = useState(null); // 60-second speed round
   const [speedBest, setSpeedBest] = useState({});
@@ -3630,7 +3805,8 @@ export default function App() {
 
   const showDialog = (title, message, buttons) => setDialog({ title, message, buttons });
   // From the results screen straight to Profile: the level-up pop-up is marked as seen so it doesn't appear again on top
-  const goCustomize = () => { setSeenLevel(level); setFlow(null); setSpeed(null); setCourse(null); setTab('Profile'); };
+  useEffect(() => { if (tab !== 'Profile') setProfView('main'); }, [tab]);
+  const goCustomize = () => { setSeenLevel(level); setFlow(null); setSpeed(null); setCourse(null); openLook(); };
   const closeDialog = () => setDialog(null);
 
   const say = async (text, dialect, slow, quiet) => {
@@ -3876,7 +4052,7 @@ export default function App() {
 
   const mapPost = (p, comments = []) => ({
     id: p.id, authorId: p.user_id, user: p.user_name, dialect: p.dialect, tag: p.tag, text: p.text,
-    likes: p.likes || 0, liked: !!p.liked,
+    likes: p.likes || 0, liked: !!p.liked, at: p.created_at || 0,
     avatar: p.avatar || '', ring: p.ring || '', badge: p.badge || '',
     flag: (ALL_COURSES.find(c => c.name === p.dialect) || {}).flag || '🌍',
     comments: comments.map(c => ({ id: c.id, authorId: c.user_id, user: c.user_name, text: c.text, avatar: c.avatar || '', ring: c.ring || '', badge: c.badge || '' }))
@@ -3994,7 +4170,7 @@ export default function App() {
       : nx ? `Next up: ${nx.icon} ${nx.name} at level ${nx.level} (${toGo(nx.level)} XP to go).` : 'You’ve unlocked everything.';
     showDialog(`Level ${level}!`, `${fresh.length ? `You unlocked:\n${fresh.map(x => `${x.icon} ${x.name}`).join('\n')}\n\n` : ''}${first}`, [
       { text: 'Later' },
-      { text: level < PROFILE_FROM ? 'Preview it' : 'Customize', primary: true, onPress: () => setTab('Profile') }
+      { text: level < PROFILE_FROM ? 'Preview it' : 'Customize', primary: true, onPress: () => openLook() }
     ]);
   }, [hydrated, level, seenLevel, dialog, tab]);
 
@@ -4157,13 +4333,16 @@ export default function App() {
     if (left(pd)) return pd;
     return courseList.find(left) || cur || courseList[0];
   };
-  const continueLearning = () => {
-    const c = pickResumeCourse();
+  const nextLessonOf = c => {
     const from = (levels[c.name] && levels[c.name].start) || 0;
     let idx = c.lessons.findIndex((_, i) => i >= from && !completed[`${c.name}-${i}`]);
     if (idx < 0) idx = c.lessons.findIndex((_, i) => !completed[`${c.name}-${i}`]);
     if (idx < 0) idx = 0;
-    beginLesson(c.name, idx);
+    return idx;
+  };
+  const continueLearning = () => {
+    const c = pickResumeCourse();
+    beginLesson(c.name, nextLessonOf(c));
   };
 
   // First visit: after the name and language screen, go straight into Lesson 1 (no Home screen first).
@@ -4251,13 +4430,14 @@ export default function App() {
     let steps = buildLessonFlow(name, idx);
     if (!steps.length) return;
     track('lesson_start');
+    setCeleDone(false);
     trackStep({ course: name, idx, steps }, 0);
     setMoreOpen(false);
     setCourse(name);
     setLessonIndex(idx);
     setSelected(null);
     setPlacement(null);
-    setFlow({ course: name, idx, steps, step: 0, mistakes: 0, summary: null, startXp: habitRef.current.xp, earned: 0, goal: false, toast: null, wasNew: !completed[`${name}-${idx}`] });
+    setFlow({ course: name, idx, steps, step: 0, mistakes: 0, summary: null, startedAt: Date.now(), maxCombo: 0, startXp: habitRef.current.xp, earned: 0, goal: false, toast: null, wasNew: !completed[`${name}-${idx}`] });
     setTab('Practice');
   };
   const startFlow = () => beginLesson(course, lessonIndex);
@@ -4273,7 +4453,7 @@ export default function App() {
     const total = f.earned + (bonus ? bonus.xp : 0);
     const streakNow = bonus ? bonus.streak : streakOf(habitRef.current, dayKey());
     const reward = { xp: total, streak: streakNow, reachedGoal: f.goal || !!(bonus && bonus.reachedGoal) };
-    setFlow({ ...f, mistakes, toast: null, summary: { reward, before: f.startXp, after: f.startXp + total, perfect: mistakes === 0, last: f.idx >= LESSONS_PER_COURSE - 1, wasNew } });
+    setFlow({ ...f, mistakes, toast: null, summary: { reward, before: f.startXp, after: f.startXp + total, perfect: mistakes === 0, last: f.idx >= LESSONS_PER_COURSE - 1, wasNew, combo: f.maxCombo || 0, secs: Math.max(1, Math.round((Date.now() - (f.startedAt || Date.now())) / 1000)) } });
   };
 
   const flowNext = m => {
@@ -4292,6 +4472,13 @@ export default function App() {
     else completeFlow(next, mistakes);
   };
   // The "+XP" pop-up fades by itself, so the games just keep flowing
+  const hasSummary = !!(flow && flow.summary);
+  useEffect(() => {
+    if (!hasSummary || celeDone) return undefined;
+    const ms = typeof window !== 'undefined' && window.__BEYT_CELE_MS !== undefined ? window.__BEYT_CELE_MS : 1500;
+    const t = setTimeout(() => setCeleDone(true), ms);
+    return () => clearTimeout(t);
+  }, [hasSummary, celeDone]);
   const toastId = flow && flow.toast ? flow.toast.id : 0;
   useEffect(() => {
     if (!toastId) return undefined;
@@ -5072,150 +5259,51 @@ export default function App() {
         : streak === 0 && habit.xp === 0
           ? 'Finish a lesson to start your streak.'
           : 'A lesson is worth 10 XP and a test 15–25 XP.';
+    const rc = pickResumeCourse();
+    const rIdx = nextLessonOf(rc);
+    const rLesson = rc.lessons[rIdx];
+    const goalLeft = Math.max(0, habit.goal - todayXp);
+    // Only one tip at a time, so the screen stays calm
+    const tip = (!!inAppBrowserName() && !inappHide) ? 'inapp'
+      : (level >= PROFILE_FROM && !myStyle.avatar) ? 'newlook'
+      : (onboarded && done >= 3 && !hints.backup && !hints.backupSkip) ? 'backup'
+      : (isWeb && !installed && !hints.install && done >= 1) ? 'install'
+      : (isWeb && pushSupported() && !notif.on && notifPermission() === 'default' && !hints.notif && done >= 1) ? 'notif'
+      : (isWeb && done >= 1 && !hints.invite) ? 'invite'
+      : (!survey.done && Date.now() > (survey.later || 0) && (done >= 2 || habit.xp >= 30)) ? 'survey'
+      : (level < PROFILE_FROM) ? 'lockedlook' : '';
     return (
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.greeting}>{onboarded ? `Hi, ${profileName}` : 'Welcome'}</Text>
-        <Text style={[styles.muted, { marginBottom: 16 }]}>{goalReached ? 'Great work today.' : 'Ready for today’s lesson?'}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.greeting}>{onboarded ? `Hi, ${profileName}` : 'Welcome'}</Text>
+            <Text style={styles.muted}>{goalReached ? 'Great work today.' : 'Ready for today’s lesson?'}</Text>
+          </View>
+          <View style={{ flexDirection: 'row' }}>
+            <HomeChip>{`🔥 ${streak}`}</HomeChip>
+            <HomeChip>{`Lvl ${level}`}</HomeChip>
+          </View>
+        </View>
 
         <Card style={styles.todayCard}>
-          <View style={styles.row}>
-            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <Text style={styles.flame}>🔥</Text>
-              <Pop value={streak} style={styles.streakNum} />
-              <Text style={styles.streakLabel}> day streak</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <GoalRing value={habit.goal ? todayXp / habit.goal : 0} big={String(Math.min(todayXp, 999))} small={`/ ${habit.goal} XP`} />
+            <View style={{ flex: 1, marginLeft: 14 }}>
+              <Text style={styles.eyebrow}>CONTINUE</Text>
+              <Text style={{ color: '#fff', fontSize: 17, fontWeight: '900', marginTop: 2 }}>{rc.flag} {rc.name}</Text>
+              <Text style={styles.muted}>{rLesson ? `Lesson ${rIdx + 1} · ${rLesson.title}` : ''}</Text>
             </View>
-            <Text style={styles.xpLabel}>{todayXp} / {habit.goal} XP</Text>
           </View>
-          <GoalBar value={Math.min(1, todayXp / habit.goal)} />
-          <Text style={styles.tiny}>{msg}</Text>
-          <Button active={!goalReached} onPress={continueLearning}>{goalReached ? 'Keep going →' : 'Do today’s lesson →'}</Button>
-          <TouchableOpacity onPress={() => setShowDetails(v => !v)}>
-            <Text style={styles.linkSmall}>{showDetails ? 'Hide details ▴' : 'This week ▾'}</Text>
-          </TouchableOpacity>
-          {showDetails && (
-            <>
-              <WeekStrip habit={habit} today={today} />
-              <Text style={[styles.tiny, { textAlign: 'center' }]}>
-                Level {level} · {habit.xp} XP · ❄ {habit.freezes} streak freeze{habit.freezes === 1 ? '' : 's'}
-              </Text>
-            </>
-          )}
+          <View style={{ marginTop: 14 }}>
+            <Button active onPress={continueLearning}>{goalReached ? 'Keep going →' : 'Continue lesson →'}</Button>
+          </View>
+          <Text style={[styles.tiny, { textAlign: 'center' }]}>{goalReached ? 'Daily goal reached. Come back tomorrow to keep your streak growing.' : streak > 0 && todayXp === 0 ? `Do a lesson today to keep your ${streak}-day streak.` : streak === 0 && habit.xp === 0 ? 'Finish a lesson to start your streak.' : `${goalLeft} XP to your daily goal${streak > 0 ? ` · keep your ${streak}-day streak` : ''}`}</Text>
         </Card>
 
-        {onboarded && (
-          <OnbIn key="home-community">
-            <Card style={styles.todayCard}>
-              <Text style={styles.eyebrow}>COMMUNITY · LIVE</Text>
-              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                                <Text style={[styles.body, { flex: 1, marginBottom: 0 }]}>
-                  {grp.open.length > 0
-                    ? `${grp.open.length} group quiz battle${grp.open.length === 1 ? ' is' : 's are'} open. Jump in and compete!`
-                    : feedPosts[0]
-                      ? `${feedPosts[0].user}: “${feedPosts[0].text.length > 70 ? feedPosts[0].text.slice(0, 70) + '…' : feedPosts[0].text}”`
-                      : 'Learners and native speakers share phrases and play quiz battles here.'}
-                </Text>
-              </View>
-              <View style={[styles.rowWrap, { marginTop: 10 }]}>
-                <Button small active onPress={openGroupBattles}>Quiz battles</Button>
-                <Button small onPress={() => goTab('Community')}>Say hello</Button>
-              </View>
-            </Card>
-          </OnbIn>
-        )}
-
-        {pendingChal === 0 && onboarded && (
-          <Card style={styles.todayCard}>
-            <Text style={styles.eyebrow}>QUIZ BATTLE</Text>
-            <Text style={styles.body}>Test your dialect against another member.</Text>
-            <View style={[styles.rowWrap, { marginTop: 8 }]}><Button small active onPress={() => openChallenges(null)}>Start a battle</Button></View>
-          </Card>
-        )}
-
-        {pendingChal > 0 && (
-          <Card style={styles.todayCard}>
-            <Text style={styles.eyebrow}>QUIZ BATTLE</Text>
-            <Text style={styles.body}>{pendingChal === 1 ? 'You have a challenge waiting.' : `You have ${pendingChal} challenges waiting.`}</Text>
-            <View style={[styles.rowWrap, { marginTop: 8 }]}><Button small active onPress={() => openChallenges(null)}>See challenges</Button></View>
-          </Card>
-        )}
-
-        {!!inAppBrowserName() && !inappHide && (
-          <Card style={styles.todayCard}>
-            <Text style={styles.eyebrow}>OPEN IN YOUR BROWSER</Text>
-            <Text style={styles.body}>You’re inside another app’s browser, where installing and reminders don’t work. Open this page in {isIOSWeb() ? 'Safari' : 'Chrome'} instead: tap the ••• menu at the top or bottom, then “Open in browser”.</Text>
-            <View style={[styles.rowWrap, { marginTop: 8 }]}>
-              <Button small active onPress={shareApp}>Copy link</Button>
-              <Button small onPress={() => setInappHide(true)}>Got it</Button>
-            </View>
-          </Card>
-        )}
-
-        {onboarded && done >= 3 && !hints.backup && !hints.backupSkip && (
-          <Card style={styles.todayCard}>
-            <Text style={styles.eyebrow}>BACK UP YOUR PROGRESS</Text>
-            <Text style={styles.body}>There are no accounts, so save a backup code in case you change phone or reinstall.</Text>
-            <View style={[styles.rowWrap, { marginTop: 8 }]}>
-              <Button small active onPress={async () => { const r = await copyBackup(); if (r.ok) { setHints(h => ({ ...h, backup: true })); showDialog('Backup code copied', 'Paste it into Notes or send it to yourself. Keep it private.'); } else setTab('Profile'); }}>Copy backup code</Button>
-              <Button small onPress={() => setHints(h => ({ ...h, backupSkip: true }))}>Not now</Button>
-            </View>
-          </Card>
-        )}
-
-        {isWeb && done >= 1 && !hints.invite && (
-          <Card style={styles.todayCard}>
-            <Text style={styles.eyebrow}>SHARE & EARN</Text>
-            <Text style={styles.body}>Invite a friend: you get +{REF_XP} XP, they get +{WELCOME_XP} XP, and you unlock special badges and avatars.</Text>
-            <View style={[styles.rowWrap, { marginTop: 8 }]}>
-              <Button small active onPress={() => setTab('Invite')}>See rewards</Button>
-              <Button small onPress={() => setHints(h => ({ ...h, invite: true }))}>Not now</Button>
-            </View>
-          </Card>
-        )}
-
-        {isWeb && !installed && !hints.install && done >= 1 && (
-          <Card style={styles.todayCard}>
-            <Text style={styles.eyebrow}>GET THE APP</Text>
-            <Text style={styles.body}>Put Beyt Al-Lahjat on your home screen. It opens full-screen like any app, with no app store.{isIOSWeb() ? ' Reminders work once it’s installed.' : ''}</Text>
-            <Text style={styles.tiny}>Installing doesn’t give us access to your phone, contacts, camera or microphone.</Text>
-            <View style={[styles.rowWrap, { marginTop: 10 }]}>
-              <Button small active onPress={doInstall}>{installEvt ? 'Install' : 'How to install'}</Button>
-              <Button small onPress={() => setTab('Privacy')}>Privacy and safety</Button>
-              <Button small onPress={() => setHints(h => ({ ...h, install: true }))}>Not now</Button>
-            </View>
-          </Card>
-        )}
-
-        {isWeb && pushSupported() && !notif.on && notifPermission() === 'default' && !hints.notif && done >= 1 && (
-          <Card style={styles.todayCard}>
-            <Text style={styles.eyebrow}>DAILY REMINDER</Text>
-            <Text style={styles.body}>Want a gentle nudge to keep your streak? We’ll send at most one reminder a day, and tell you when someone messages you. You can turn it off any time in Profile.</Text>
-            <View style={[styles.rowWrap, { marginTop: 10 }]}>
-              <Button small active disabled={notifBusy} onPress={enableNotifications}>{notifBusy ? 'Turning on…' : 'Turn on'}</Button>
-              <Button small onPress={() => setHints(h => ({ ...h, notif: true }))}>Not now</Button>
-            </View>
-          </Card>
-        )}
-
-        {level < PROFILE_FROM ? (
-          <Card>
-            <Text style={styles.eyebrow}>YOUR LOOK · LOCKED</Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <View style={{ marginRight: 14 }}><Avatar id="" size={58} fallback="🌍" /></View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.body}>Earn avatars, ring colours and badges as you level up. Other members see them next to your name.</Text>
-              </View>
-            </View>
-            <ProgressBar value={habit.xp / xpForLevel(PROFILE_FROM)} />
-            <Text style={styles.tiny}>Your first avatar unlocks at level {PROFILE_FROM} · {Math.max(0, xpForLevel(PROFILE_FROM) - habit.xp)} XP to go</Text>
-            <View style={[styles.rowWrap, { marginTop: 10 }]}><Button small onPress={() => setTab('Profile')}>Preview what you’ll get</Button></View>
-          </Card>
-        ) : !myStyle.avatar ? (
-          <Card style={styles.todayCard}>
-            <Text style={styles.eyebrow}>NEW · YOUR LOOK</Text>
-            <Text style={styles.body}>You’ve unlocked profile customizing! Pick an avatar, ring colour and badge.</Text>
-            <View style={[styles.rowWrap, { marginTop: 10 }]}><Button small active onPress={() => setTab('Profile')}>Pick your look →</Button></View>
-          </Card>
-        ) : null}
+        <Card>
+          <WeekStrip habit={habit} today={today} />
+          <Text style={[styles.tiny, { textAlign: 'center' }]}>❄ {habit.freezes} streak freeze{habit.freezes === 1 ? '' : 's'} · {habit.xp} XP in total</Text>
+        </Card>
 
         {!potd ? (
           <Card>
@@ -5241,7 +5329,97 @@ export default function App() {
         </Card>
         )}
 
-        {!survey.done && Date.now() > (survey.later || 0) && (done >= 2 || habit.xp >= 30) && (
+        <Text style={[styles.sectionTitleFirst, { marginTop: 4 }]}>Play</Text>
+        <View style={{ flexDirection: 'row' }}>
+          <PlayTile icon="⚔️" title="Quiz battle" sub={pendingChal > 0 ? `${pendingChal} waiting` : 'Challenge a member'} hot={pendingChal > 0} onPress={() => openChallenges(null)} />
+          <View style={{ width: 10 }} />
+          <PlayTile icon="⚡" title="Speed round" sub="60 seconds" onPress={() => startSpeed(rc.name)} />
+        </View>
+        <View style={{ flexDirection: 'row' }}>
+          <PlayTile icon="📖" title="Words" sub="Practice" onPress={() => openWords(rc.name)} />
+          <View style={{ width: 10 }} />
+          <PlayTile icon="👥" title="Group battle" sub={grp.open.length > 0 ? `${grp.open.length} open` : 'Play with friends'} hot={grp.open.length > 0} onPress={openGroupBattles} />
+        </View>
+
+        {tip === 'inapp' && (
+          <Card style={styles.todayCard}>
+            <Text style={styles.eyebrow}>OPEN IN YOUR BROWSER</Text>
+            <Text style={styles.body}>You’re inside another app’s browser, where installing and reminders don’t work. Open this page in {isIOSWeb() ? 'Safari' : 'Chrome'} instead: tap the ••• menu at the top or bottom, then “Open in browser”.</Text>
+            <View style={[styles.rowWrap, { marginTop: 8 }]}>
+              <Button small active onPress={shareApp}>Copy link</Button>
+              <Button small onPress={() => setInappHide(true)}>Got it</Button>
+            </View>
+          </Card>
+        )}
+
+        {tip === 'backup' && (
+          <Card style={styles.todayCard}>
+            <Text style={styles.eyebrow}>BACK UP YOUR PROGRESS</Text>
+            <Text style={styles.body}>There are no accounts, so save a backup code in case you change phone or reinstall.</Text>
+            <View style={[styles.rowWrap, { marginTop: 8 }]}>
+              <Button small active onPress={async () => { const r = await copyBackup(); if (r.ok) { setHints(h => ({ ...h, backup: true })); showDialog('Backup code copied', 'Paste it into Notes or send it to yourself. Keep it private.'); } else setTab('Profile'); }}>Copy backup code</Button>
+              <Button small onPress={() => setHints(h => ({ ...h, backupSkip: true }))}>Not now</Button>
+            </View>
+          </Card>
+        )}
+
+        {tip === 'invite' && (
+          <Card style={styles.todayCard}>
+            <Text style={styles.eyebrow}>SHARE & EARN</Text>
+            <Text style={styles.body}>Invite a friend: you get +{REF_XP} XP, they get +{WELCOME_XP} XP, and you unlock special badges and avatars.</Text>
+            <View style={[styles.rowWrap, { marginTop: 8 }]}>
+              <Button small active onPress={() => setTab('Invite')}>See rewards</Button>
+              <Button small onPress={() => setHints(h => ({ ...h, invite: true }))}>Not now</Button>
+            </View>
+          </Card>
+        )}
+
+        {tip === 'install' && (
+          <Card style={styles.todayCard}>
+            <Text style={styles.eyebrow}>GET THE APP</Text>
+            <Text style={styles.body}>Put Beyt Al-Lahjat on your home screen. It opens full-screen like any app, with no app store.{isIOSWeb() ? ' Reminders work once it’s installed.' : ''}</Text>
+            <Text style={styles.tiny}>Installing doesn’t give us access to your phone, contacts, camera or microphone.</Text>
+            <View style={[styles.rowWrap, { marginTop: 10 }]}>
+              <Button small active onPress={doInstall}>{installEvt ? 'Install' : 'How to install'}</Button>
+              <Button small onPress={() => setTab('Privacy')}>Privacy and safety</Button>
+              <Button small onPress={() => setHints(h => ({ ...h, install: true }))}>Not now</Button>
+            </View>
+          </Card>
+        )}
+
+        {tip === 'notif' && (
+          <Card style={styles.todayCard}>
+            <Text style={styles.eyebrow}>DAILY REMINDER</Text>
+            <Text style={styles.body}>Want a gentle nudge to keep your streak? We’ll send at most one reminder a day, and tell you when someone messages you. You can turn it off any time in Profile.</Text>
+            <View style={[styles.rowWrap, { marginTop: 10 }]}>
+              <Button small active disabled={notifBusy} onPress={enableNotifications}>{notifBusy ? 'Turning on…' : 'Turn on'}</Button>
+              <Button small onPress={() => setHints(h => ({ ...h, notif: true }))}>Not now</Button>
+            </View>
+          </Card>
+        )}
+
+        {tip === 'lockedlook' ? (
+          <Card>
+            <Text style={styles.eyebrow}>YOUR LOOK · LOCKED</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <View style={{ marginRight: 14 }}><Avatar id="" size={58} fallback="🌍" /></View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.body}>Earn avatars, ring colours and badges as you level up. Other members see them next to your name.</Text>
+              </View>
+            </View>
+            <ProgressBar value={habit.xp / xpForLevel(PROFILE_FROM)} />
+            <Text style={styles.tiny}>Your first avatar unlocks at level {PROFILE_FROM} · {Math.max(0, xpForLevel(PROFILE_FROM) - habit.xp)} XP to go</Text>
+            <View style={[styles.rowWrap, { marginTop: 10 }]}><Button small onPress={() => openLook()}>Preview what you’ll get</Button></View>
+          </Card>
+        ) : tip === 'newlook' ? (
+          <Card style={styles.todayCard}>
+            <Text style={styles.eyebrow}>NEW · YOUR LOOK</Text>
+            <Text style={styles.body}>You’ve unlocked profile customizing! Pick an avatar, ring colour and badge.</Text>
+            <View style={[styles.rowWrap, { marginTop: 10 }]}><Button small active onPress={() => openLook()}>Pick your look →</Button></View>
+          </Card>
+        ) : null}
+
+        {tip === 'survey' && (
           <Card style={styles.todayCard}>
             <Text style={styles.eyebrow}>HELP SHAPE THE APP · 1 MINUTE</Text>
             <Text style={styles.body}>Tell us what you think and earn <Text style={{ fontWeight: '800', color: Y }}>{SURVEY_REWARD_XP} XP</Text>, a free streak freeze and a Founding tester badge.</Text>
@@ -5257,7 +5435,7 @@ export default function App() {
           <TouchableOpacity onPress={() => goTab('Community')}><Text style={styles.linkSmall}>See all ›</Text></TouchableOpacity>
         </View>
         {renderBanner()}
-        {feedPosts.slice(0, 2).map(p => (
+        {feedPosts.slice(0, 1).map(p => (
           <Card key={p.id}>
             <TouchableOpacity onPress={() => openProfile({ id: p.authorId, name: p.user }, 'Home')}>
               <Text style={styles.postMeta}>{p.flag} {deco(p.user, p)} · {p.dialect}</Text>
@@ -5365,6 +5543,7 @@ export default function App() {
     const l = c.lessons[flow.idx];
     if (flow.summary) {
       const sm = flow.summary;
+      if (!celeDone) return <Celebration sm={sm} sfxOff={!!hints.sfxOff} onSkip={() => setCeleDone(true)} />;
       return (
         <View style={styles.stageFull}>
         <ScrollView contentContainerStyle={[styles.content, { maxWidth: 560, width: '100%', alignSelf: 'center', paddingTop: 28 }]}>
@@ -5877,6 +6056,8 @@ export default function App() {
     ]);
   };
   useEffect(() => { if (hydrated && API_URL && tab === 'Community' && communityView === 'Challenges' && grp.mode === 'group') loadGroups(); }, [hydrated, tab, communityView, grp.mode]);
+  // Home shows how many group battles are open
+  useEffect(() => { if (hydrated && API_URL && onboarded && myId && tab === 'Home') loadGroups(); }, [hydrated, onboarded, myId, tab]);
   useEffect(() => { if (hydrated && onboarded && tab === 'Community' && communityView === 'Challenges' && !hints.tourBattles && hints.tourCommunity) setHowOpen(true); }, [hydrated, onboarded, tab, communityView, hints.tourCommunity]);
   useEffect(() => { if (hydrated && API_URL && tab === 'Home' && onboarded) loadGroups(); }, [hydrated, tab, onboarded]);
   useEffect(() => { if (hydrated && API_URL && (tab === 'Home' || tab === 'Community')) loadChallenges(); }, [hydrated, tab]);
@@ -6255,7 +6436,7 @@ export default function App() {
             </Card>
           );
         })}
-        <Button onPress={() => setTab('Profile')}>Pick your look →</Button>
+        <Button onPress={() => openLook()}>Pick your look →</Button>
         <Text style={styles.tiny}>Fair play: only new people who really start learning count, and up to {REF_CAP} friends. Your link contains your anonymous ID, not your name.</Text>
       </ScrollView>
     );
@@ -6292,9 +6473,17 @@ export default function App() {
     );
   };
 
-  const renderProfile = () => (
-    <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-      <Header title="Your profile" sub="Saved on this device. Press Save to share it in Language exchange." />
+  const renderProfile = () => {
+    const wrap = children => <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">{children}</ScrollView>;
+    const backBar = (title, to = 'main') => (
+      <TouchableOpacity onPress={() => setProfView(to)} style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}>
+        <Text style={{ color: '#fff', fontSize: 22 }}>‹  </Text><Text style={{ color: '#fff', fontSize: 17, fontWeight: '900' }}>{title}</Text>
+      </TouchableOpacity>
+    );
+    if (profView === 'edit') {
+      return wrap(<>
+        {backBar('Edit profile')}
+        <Text style={styles.muted}>Saved on this device. Press Save to share it in Language exchange.</Text>
       <Card>
         <Avatar id={myStyle.avatar} ring={myStyle.ring} size={84} />
         <Text style={[styles.cardTitle, { textAlign: 'center' }]}>{deco(profileName, myStyle)}</Text>
@@ -6312,6 +6501,103 @@ export default function App() {
         </View>
         <Button active onPress={saveProfile}>Save profile</Button>
       </Card>
+      </>);
+    }
+    if (profView === 'look') {
+      const shown = { ...myStyle, ...(preview || {}) };
+      const items = lookTab === 'Avatar' ? AVATARS : lookTab === 'Ring' ? RINGS : BADGES;
+      const key = lookTab === 'Avatar' ? 'avatar' : lookTab === 'Ring' ? 'ring' : 'badge';
+      const next = [...AVATARS, ...RINGS, ...BADGES.filter(b => b.level)].filter(x => x.level > level).sort((a, b) => a.level - b.level)[0];
+      return wrap(<>
+        {backBar('Customize your look')}
+        <View style={{ alignItems: 'center' }}>
+          <Avatar id={shown.avatar} ring={shown.ring} size={92} fallback="🌍" />
+          <Text style={{ color: '#fff', fontSize: 16, fontWeight: '900' }}>{deco(profileName, shown)}</Text>
+          {preview ? (
+            <>
+              <Text style={[styles.tiny, { textAlign: 'center', marginTop: 4 }]}>Preview only · {preview.need} to unlock it</Text>
+              <View style={{ marginTop: 8 }}><Button small onPress={() => setPreview(null)}>Stop previewing</Button></View>
+            </>
+          ) : <Text style={styles.tiny}>This is how others see you</Text>}
+        </View>
+        <View style={{ flexDirection: 'row', marginTop: 14 }}>
+          {['Avatar', 'Ring', 'Badge'].map((t, i) => (
+            <TouchableOpacity key={t} onPress={() => setLookTab(t)} style={{ flex: 1, marginRight: i < 2 ? 8 : 0, alignItems: 'center', borderRadius: 999, paddingVertical: 8, backgroundColor: lookTab === t ? Y : CARD, borderWidth: 1.5, borderColor: lookTab === t ? Y : '#4A431A' }}>
+              <Text style={{ color: lookTab === t ? BG : '#fff', fontWeight: '800', fontSize: 13 }}>{t}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 12, marginHorizontal: -4 }}>
+          {lookTab === 'Badge' && (
+            <TouchableOpacity onPress={() => chooseStyle({ badge: '' })} style={{ width: '25%', padding: 4 }}>
+              <View style={{ backgroundColor: CARD, borderWidth: 2.5, borderColor: !myStyle.badge ? Y : '#4A431A', borderRadius: 18, paddingVertical: 12, alignItems: 'center' }}>
+                <Text style={{ fontSize: 22, color: MUTED }}>∅</Text><Text style={{ color: MUTED, fontSize: 9, marginTop: 2 }}>None</Text>
+              </View>
+            </TouchableOpacity>
+          )}
+          {items.map(it => {
+            const ok = unlockedBy(it, styleState);
+            const on = preview && preview[key] ? preview[key] === it.id : myStyle[key] === it.id;
+            return (
+              <TouchableOpacity key={it.id} onPress={() => (ok ? chooseStyle({ [key]: it.id }) : tryOn({ [key]: it.id, need: unlockHint(it) }))} style={{ width: '25%', padding: 4 }}>
+                <View style={{ backgroundColor: CARD, borderWidth: 2.5, borderColor: on ? Y : '#4A431A', borderRadius: 18, paddingVertical: 12, alignItems: 'center', opacity: ok ? 1 : 0.6 }}>
+                  {lookTab === 'Ring' ? <Text style={{ fontSize: 22, color: ok ? it.color : MUTED }}>●</Text> : <Text style={{ fontSize: 22 }}>{ok ? it.icon : '🔒'}</Text>}
+                  <Text style={{ color: on ? Y : MUTED, fontSize: 9, marginTop: 2 }} numberOfLines={1}>{ok ? (on ? 'Selected' : it.name) : lockTag(it)}</Text>
+                </View>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+        {next ? <Text style={[styles.tiny, { textAlign: 'center', marginTop: 12 }]}>Next unlock: {next.icon} {next.name} at level {next.level} · {Math.max(0, xpForLevel(next.level) - habit.xp)} XP to go</Text> : <Text style={styles.tiny}>You’ve unlocked every level reward.</Text>}
+        <Text style={[styles.tiny, { textAlign: 'center' }]}>Your choice saves automatically. Other members see it next to your name.</Text>
+      </>);
+    }
+    if (profView === 'settings') {
+      return wrap(<>
+        {backBar('Settings')}
+      <Text style={{ color: MUTED, fontSize: 11, fontWeight: '800', letterSpacing: 1.2, marginTop: 18, marginBottom: 8 }}>LEARNING</Text>
+      <Card>
+        <Text style={styles.sectionTitleFirst}>I’m learning</Text>
+        <View style={styles.rowWrap}>
+          <Button small active={mode === 'arabic'} onPress={() => { setMode('arabic'); setCourse(null); setProfileDialect('None'); }}>Arabic</Button>
+          <Button small active={mode === 'english'} onPress={() => { setMode('english'); setCourse(null); setProfileDialect('None'); }}>English · الإنجليزية</Button>
+        </View>
+        <Text style={styles.tiny}>Switching only changes the courses you see. Community stays the same for everyone.</Text>
+      </Card>
+      <Card>
+        <Text style={styles.sectionTitleFirst}>Your progress</Text>
+        <View style={styles.stats}>
+          <View style={styles.stat}><Text style={styles.statNumber}>{streak}</Text><Text style={styles.tiny}>🔥 Streak</Text></View>
+          <View style={styles.stat}><Text style={styles.statNumber}>{level}</Text><Text style={styles.tiny}>Level</Text></View>
+          <View style={styles.stat}><Text style={styles.statNumber}>{done}</Text><Text style={styles.tiny}>of {totalLessons} lessons</Text></View>
+        </View>
+        <ProgressBar value={done / totalLessons} />
+        {courseList.map(c => (
+          <Text key={c.name} style={styles.body}>
+            {c.flag} {c.name}: {c.lessons.filter((_, i) => completed[`${c.name}-${i}`]).length}/{LESSONS_PER_COURSE}
+            {bestScores[c.name] !== undefined ? ` · best test ${bestScores[c.name]}%` : ''}
+          </Text>
+        ))}
+        <Text style={styles.label}>Daily goal</Text>
+        <View style={styles.rowWrap}>
+          {GOALS.map(([label, xp]) => (
+            <Button key={label} small active={habit.goal === xp} onPress={() => setGoal(xp)}>{label} · {xp} XP</Button>
+          ))}
+        </View>
+        <Text style={styles.tiny}>Best streak: {habit.best} days · {habit.xp} XP total</Text>
+        <Text style={styles.label}>Achievements</Text>
+        <View style={styles.rowWrap}>
+          {STREAK_BADGES.map(n => (
+            <View key={n} style={[styles.badge, habit.best >= n && styles.badgeOn]}>
+              <Text style={[styles.badgeText, habit.best >= n && { color: BG }]}>{habit.best >= n ? '🏅' : '🔒'} {n}-day streak</Text>
+            </View>
+          ))}
+          <View style={[styles.badge, survey.done && styles.badgeOn]}>
+            <Text style={[styles.badgeText, survey.done && { color: BG }]}>{survey.done ? '⭐' : '🔒'} Founding tester</Text>
+          </View>
+        </View>
+      </Card>
+
 
       {mode === 'arabic' && (
         <Card>
@@ -6324,7 +6610,7 @@ export default function App() {
           </View>
         </Card>
       )}
-
+      <Text style={{ color: MUTED, fontSize: 11, fontWeight: '800', letterSpacing: 1.2, marginTop: 18, marginBottom: 8 }}>SOUND</Text>
       <Card>
         <Text style={styles.sectionTitleFirst}>Can’t listen right now?</Text>
         <Text style={styles.muted}>Turn this on if you’re somewhere quiet or your sound isn’t working. Listening games become reading games and voices stop playing by themselves. You can turn it off any time.</Text>
@@ -6333,72 +6619,12 @@ export default function App() {
           <Button small active={!noListen} onPress={() => setNoListen(false)}>Listening on</Button>
         </View>
       </Card>
-
-      <BackupCard onBacked={() => setHints(h => ({ ...h, backup: true }))} />
-
       <Card>
-        <Text style={styles.sectionTitleFirst}>Customize your look</Text>
-        {(() => {
-          const shown = { ...myStyle, ...(preview || {}) };
-          return (
-            <View style={{ marginVertical: 6 }}>
-              <Avatar id={shown.avatar} ring={shown.ring} size={72} fallback="🌍" />
-              <Text style={[styles.cardTitle, { textAlign: 'center' }]}>{deco(profileName, shown)}</Text>
-              {preview ? (
-                <>
-                  <Text style={[styles.tiny, { textAlign: 'center', color: Y }]}>Preview only you can see{preview.need ? ` · unlocks: ${preview.need}` : ''}</Text>
-                  <View style={{ alignItems: 'center' }}><Button small onPress={() => setPreview(null)}>Stop previewing</Button></View>
-                </>
-              ) : null}
-            </View>
-          );
-        })()}
-        <Text style={styles.muted}>Level up, or invite friends, to unlock avatars, ring colours and badges that other members see next to your name.</Text>
-        <Text style={styles.label}>Avatar</Text>
-        <View style={styles.rowWrap}>
-          {AVATARS.map(a => {
-            const ok = unlockedBy(a, styleState); const on = preview && preview.avatar ? preview.avatar === a.id : myStyle.avatar === a.id;
-            return (
-              <TouchableOpacity key={a.id} onPress={() => (ok ? chooseStyle({ avatar: a.id }) : tryOn({ avatar: a.id, need: unlockHint(a) }))} style={[styles.badge, on && styles.badgeOn, !ok && { opacity: 0.55 }]}>
-                <Text style={[styles.badgeText, on && { color: BG }]}>{ok ? a.icon : '🔒'} {a.name}{ok ? '' : ` · ${lockTag(a)}`}</Text>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
-        <Text style={styles.label}>Ring colour</Text>
-        <View style={styles.rowWrap}>
-          {RINGS.map(r => {
-            const ok = unlockedBy(r, styleState); const on = preview && preview.ring ? preview.ring === r.id : myStyle.ring === r.id;
-            return (
-              <TouchableOpacity key={r.id} onPress={() => (ok ? chooseStyle({ ring: r.id }) : tryOn({ ring: r.id, need: unlockHint(r) }))} style={[styles.badge, on && styles.badgeOn, !ok && { opacity: 0.55 }]}>
-                <Text style={[styles.badgeText, on && { color: BG }]}>
-                  <Text style={{ color: ok ? r.color : MUTED }}>●</Text> {r.name}{ok ? '' : ` · ${lockTag(r)}`}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
-        <Text style={styles.label}>Badge next to your name</Text>
-        <View style={styles.rowWrap}>
-          <TouchableOpacity onPress={() => chooseStyle({ badge: '' })} style={[styles.badge, !myStyle.badge && styles.badgeOn]}>
-            <Text style={[styles.badgeText, !myStyle.badge && { color: BG }]}>None</Text>
-          </TouchableOpacity>
-          {BADGES.map(b => {
-            const ok = unlockedBy(b, styleState); const on = preview && preview.badge ? preview.badge === b.id : myStyle.badge === b.id;
-            return (
-              <TouchableOpacity key={b.id} onPress={() => (ok ? chooseStyle({ badge: b.id }) : tryOn({ badge: b.id, need: unlockHint(b) }))} style={[styles.badge, on && styles.badgeOn, !ok && { opacity: 0.55 }]}>
-                <Text style={[styles.badgeText, on && { color: BG }]}>{ok ? b.icon : '🔒'} {b.name}{ok ? '' : ` · ${lockTag(b)}`}</Text>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
-        {(() => {
-          const next = [...AVATARS, ...RINGS, ...BADGES.filter(b => b.level)].filter(x => x.level > level).sort((a, b) => a.level - b.level)[0];
-          if (!next) return <Text style={styles.tiny}>You’ve unlocked every level reward.</Text>;
-          return <Text style={styles.tiny}>Next unlock: {next.icon} {next.name} at level {next.level} · {Math.max(0, xpForLevel(next.level) - habit.xp)} XP to go</Text>;
-        })()}
+        <Text style={styles.sectionTitleFirst}>Voices</Text>
+        <Text style={styles.muted}>Not hearing the Arabic voice? See what your device has installed.</Text>
+        <Button small onPress={checkVoices}>🔊 Check voices</Button>
       </Card>
-
+      <Text style={{ color: MUTED, fontSize: 11, fontWeight: '800', letterSpacing: 1.2, marginTop: 18, marginBottom: 8 }}>REMINDERS</Text>
       {isWeb && (
         <Card>
           <Text style={styles.sectionTitleFirst}>App and notifications</Text>
@@ -6440,19 +6666,24 @@ export default function App() {
           <View style={[styles.rowWrap, { marginTop: 12 }]}><Button small onPress={() => setTab('Invite')}>Share the app, earn XP</Button></View>
         </Card>
       )}
-
+      <Text style={{ color: MUTED, fontSize: 11, fontWeight: '800', letterSpacing: 1.2, marginTop: 18, marginBottom: 8 }}>YOUR DATA</Text>
+      <BackupCard onBacked={() => setHints(h => ({ ...h, backup: true }))} />
       <Card>
         <Text style={styles.sectionTitleFirst}>Privacy and safety</Text>
         <Text style={styles.muted}>What we keep, what we don’t, and how to reach us.</Text>
         <View style={styles.rowWrap}><Button small onPress={() => setTab('Privacy')}>Read more</Button></View>
       </Card>
-
       <Card>
-        <Text style={styles.sectionTitleFirst}>Voices</Text>
-        <Text style={styles.muted}>Not hearing the Arabic voice? See what your device has installed.</Text>
-        <Button small onPress={checkVoices}>🔊 Check voices</Button>
+        <Text style={styles.sectionTitleFirst}>Blocked people</Text>
+        {safety.blocked.length === 0 && <Text style={styles.muted}>You haven’t blocked anyone. You can block someone from their profile, a chat or a post.</Text>}
+        {safety.blocked.map(id => (
+          <View key={id} style={[styles.row, { marginTop: 8 }]}>
+            <Text style={styles.body}>{blockNames[id] || 'Member'}</Text>
+            <Button small onPress={() => unblockPerson(id)}>Unblock</Button>
+          </View>
+        ))}
       </Card>
-
+      <Text style={{ color: MUTED, fontSize: 11, fontWeight: '800', letterSpacing: 1.2, marginTop: 18, marginBottom: 8 }}>HELP</Text>
       <Card>
         <Text style={styles.sectionTitleFirst}>Feedback</Text>
         {survey.done ? (
@@ -6467,61 +6698,6 @@ export default function App() {
           </>
         )}
       </Card>
-
-      <Card>
-        <Text style={styles.sectionTitleFirst}>Blocked people</Text>
-        {safety.blocked.length === 0 && <Text style={styles.muted}>You haven’t blocked anyone. You can block someone from their profile, a chat or a post.</Text>}
-        {safety.blocked.map(id => (
-          <View key={id} style={[styles.row, { marginTop: 8 }]}>
-            <Text style={styles.body}>{blockNames[id] || 'Member'}</Text>
-            <Button small onPress={() => unblockPerson(id)}>Unblock</Button>
-          </View>
-        ))}
-      </Card>
-
-      <Card>
-        <Text style={styles.sectionTitleFirst}>I’m learning</Text>
-        <View style={styles.rowWrap}>
-          <Button small active={mode === 'arabic'} onPress={() => { setMode('arabic'); setCourse(null); setProfileDialect('None'); }}>Arabic</Button>
-          <Button small active={mode === 'english'} onPress={() => { setMode('english'); setCourse(null); setProfileDialect('None'); }}>English · الإنجليزية</Button>
-        </View>
-        <Text style={styles.tiny}>Switching only changes the courses you see. Community stays the same for everyone.</Text>
-      </Card>
-
-      <Card>
-        <Text style={styles.sectionTitleFirst}>Your progress</Text>
-        <View style={styles.stats}>
-          <View style={styles.stat}><Text style={styles.statNumber}>{streak}</Text><Text style={styles.tiny}>🔥 Streak</Text></View>
-          <View style={styles.stat}><Text style={styles.statNumber}>{level}</Text><Text style={styles.tiny}>Level</Text></View>
-          <View style={styles.stat}><Text style={styles.statNumber}>{done}</Text><Text style={styles.tiny}>of {totalLessons} lessons</Text></View>
-        </View>
-        <ProgressBar value={done / totalLessons} />
-        {courseList.map(c => (
-          <Text key={c.name} style={styles.body}>
-            {c.flag} {c.name}: {c.lessons.filter((_, i) => completed[`${c.name}-${i}`]).length}/{LESSONS_PER_COURSE}
-            {bestScores[c.name] !== undefined ? ` · best test ${bestScores[c.name]}%` : ''}
-          </Text>
-        ))}
-        <Text style={styles.label}>Daily goal</Text>
-        <View style={styles.rowWrap}>
-          {GOALS.map(([label, xp]) => (
-            <Button key={label} small active={habit.goal === xp} onPress={() => setGoal(xp)}>{label} · {xp} XP</Button>
-          ))}
-        </View>
-        <Text style={styles.tiny}>Best streak: {habit.best} days · {habit.xp} XP total</Text>
-        <Text style={styles.label}>Achievements</Text>
-        <View style={styles.rowWrap}>
-          {STREAK_BADGES.map(n => (
-            <View key={n} style={[styles.badge, habit.best >= n && styles.badgeOn]}>
-              <Text style={[styles.badgeText, habit.best >= n && { color: BG }]}>{habit.best >= n ? '🏅' : '🔒'} {n}-day streak</Text>
-            </View>
-          ))}
-          <View style={[styles.badge, survey.done && styles.badgeOn]}>
-            <Text style={[styles.badgeText, survey.done && { color: BG }]}>{survey.done ? '⭐' : '🔒'} Founding tester</Text>
-          </View>
-        </View>
-      </Card>
-
       <TouchableOpacity onPress={() => setShowAdminCard(v => !v)} style={{ alignItems: 'center', padding: 10 }}>
         <Text style={styles.linkSmall}>{isAdmin ? 'Moderator tools are on' : 'Moderator sign-in'}</Text>
       </TouchableOpacity>
@@ -6547,8 +6723,61 @@ export default function App() {
         </Card>
       )}
       <Text style={[styles.tiny, { textAlign: 'center' }]}>Beyt Al-Lahjat · Learn. Connect. Share.</Text>
-    </ScrollView>
-  );
+
+      </>);
+    }
+    // main
+    const nextU = [...AVATARS, ...RINGS, ...BADGES.filter(b => b.level)].filter(x => x.level > level).sort((a, b) => a.level - b.level)[0];
+    const lvStart = xpForLevel(level); const lvEnd = xpForLevel(level + 1);
+    const inLv = Math.max(0, habit.xp - lvStart); const spanLv = Math.max(1, lvEnd - lvStart);
+    const flag = (ALL_COURSES.find(c => c.name === profileDialect) || {}).flag;
+    return wrap(<>
+      <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}>
+        <TouchableOpacity onPress={() => setProfView('settings')} style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: CARD, borderWidth: 1.5, borderColor: '#4A431A', alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ fontSize: 16, color: '#fff' }}>⚙</Text>
+        </TouchableOpacity>
+      </View>
+      <View style={{ alignItems: 'center' }}>
+        <Avatar id={myStyle.avatar} ring={myStyle.ring} size={88} />
+        <Text style={{ color: '#fff', fontSize: 21, fontWeight: '900' }}>{deco(profileName || 'Your name', myStyle)}</Text>
+        <Text style={styles.muted}>{profileDialect !== 'None' ? `${flag || '🌍'} ${mode === 'english' ? 'Speaks' : 'Learning'} ${profileDialect}` : 'Choose a dialect in Edit profile'}</Text>
+        {!!bio && <Text style={[styles.body, { textAlign: 'center', marginTop: 6, paddingHorizontal: 20 }]}>{bio}</Text>}
+      </View>
+      <Card>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+          <Text style={{ color: '#fff', fontSize: 13, fontWeight: '800' }}>Level {level}</Text>
+          <Text style={styles.tiny}>{inLv} / {spanLv} XP to level {level + 1}</Text>
+        </View>
+        <View style={{ height: 9, borderRadius: 5, backgroundColor: BG, borderWidth: 1, borderColor: '#4A431A', marginTop: 8, overflow: 'hidden' }}>
+          <View style={{ width: `${Math.min(100, Math.round((inLv / spanLv) * 100))}%`, height: '100%', backgroundColor: Y }} />
+        </View>
+        {!!nextU && <Text style={{ color: Y, fontSize: 11, marginTop: 7 }}>Level {nextU.level} unlocks {nextU.icon} {nextU.name}</Text>}
+      </Card>
+      <View style={{ flexDirection: 'row' }}>
+        {[['🔥', streak, 'DAY STREAK'], ['⭐', habit.xp, 'TOTAL XP'], ['📘', done, 'LESSONS']].map(([ic, v, l], i) => (
+          <View key={l} style={{ flex: 1, marginRight: i < 2 ? 8 : 0, backgroundColor: CARD, borderWidth: 2, borderColor: '#4A431A', borderRadius: 16, paddingVertical: 10, alignItems: 'center' }}>
+            <Text style={{ fontSize: 15 }}>{ic}</Text><Text style={{ color: '#fff', fontSize: 18, fontWeight: '900' }}>{v}</Text><Text style={{ color: MUTED, fontSize: 9, letterSpacing: 0.6 }}>{l}</Text>
+          </View>
+        ))}
+      </View>
+      <View style={{ flexDirection: 'row', marginTop: 14 }}>
+        <View style={{ flex: 1, marginRight: 8 }}><Button onPress={() => setProfView('edit')}>Edit profile</Button></View>
+        <View style={{ flex: 1 }}><Button active onPress={() => setProfView('look')}>Customize look</Button></View>
+      </View>
+      <Text style={{ color: MUTED, fontSize: 11, fontWeight: '800', letterSpacing: 1.2, marginTop: 18, marginBottom: 8 }}>BADGES</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+        {BADGES.map(b => {
+          const ok = unlockedBy(b, styleState);
+          return (
+            <View key={b.id} style={{ width: 66, alignItems: 'center', opacity: ok ? 1 : 0.45 }}>
+              <View style={{ width: 52, height: 52, borderRadius: 16, backgroundColor: CARD, borderWidth: 2, borderColor: ok ? Y : '#4A431A', alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 24 }}>{ok ? b.icon : '🔒'}</Text></View>
+              <Text style={{ color: MUTED, fontSize: 9, marginTop: 4, textAlign: 'center' }} numberOfLines={2}>{b.name}</Text>
+            </View>
+          );
+        })}
+      </ScrollView>
+    </>);
+  };
 
   const renderProfileView = () => {
     if (!viewing) return renderCommunity();
@@ -6807,16 +7036,130 @@ export default function App() {
       (feedFilter === 'All' || p.dialect === feedFilter) &&
       (p.text.toLowerCase().includes(q) || p.user.toLowerCase().includes(q))
     );
+    const postMenu = p => {
+      const own = p.authorId && p.authorId === myId;
+      const buttons = own
+        ? [{ text: 'Delete my post', primary: true, onPress: () => deleteOwn('post', `/api/posts/${p.id}/delete`, () => { setPosts(old => old.filter(x => x.id !== p.id)); setOpenPostId(null); }) }]
+        : [{ text: 'Report', onPress: () => reportPost(p) }, ...(p.authorId ? [{ text: `Block ${p.user}`, onPress: () => blockPerson({ id: p.authorId, name: p.user }) }] : [])];
+      if (isAdmin) buttons.push({ text: 'Remove post', onPress: () => adminRemove('post', p.id, () => { setPosts(old => old.filter(x => x.id !== p.id)); setOpenPostId(null); }) });
+      buttons.push({ text: 'Close' });
+      showDialog('Post options', `Post by ${p.user}`, buttons);
+    };
+    const commentMenu = (p, c) => {
+      const own = c.authorId && c.authorId === myId;
+      const buttons = [];
+      if (own) buttons.push({ text: 'Delete my comment', primary: true, onPress: () => deleteOwn('comment', `/api/comments/${c.id}/delete`, () => setPosts(old => old.map(x => (x.id === p.id ? { ...x, comments: x.comments.filter(y => y.id !== c.id) } : x)))) });
+      if (!own && c.authorId) buttons.push({ text: `Block ${c.user}`, onPress: () => blockPerson({ id: c.authorId, name: c.user }) });
+      if (isAdmin) buttons.push({ text: 'Remove comment', onPress: () => adminRemove('comment', c.id, () => setPosts(old => old.map(x => (x.id === p.id ? { ...x, comments: x.comments.filter(y => y.id !== c.id) } : x)))) });
+      buttons.push({ text: 'Close' });
+      showDialog('Comment options', `Comment by ${c.user}`, buttons);
+    };
+    if (cv === 'Feed' && showComposer) {
+      return (
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <TouchableOpacity onPress={() => setShowComposer(false)}><Text style={{ color: MUTED, fontSize: 15 }}>Cancel</Text></TouchableOpacity>
+            <Text style={{ color: '#fff', fontSize: 17, fontWeight: '900' }}>New post</Text>
+            <View style={{ width: 50 }} />
+          </View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 16 }}>
+            <Avatar id={myStyle.avatar} ring={myStyle.ring} size={40} flat />
+            <Text style={{ color: '#fff', fontSize: 14, marginLeft: 10 }}><Text style={{ fontWeight: '800' }}>{profileName || 'You'}</Text> · posting publicly</Text>
+          </View>
+          <TextInput
+            style={[styles.input, { height: 130, textAlignVertical: 'top', marginTop: 14 }]}
+            multiline maxLength={500} placeholder="What would you like to ask or share?"
+            placeholderTextColor={MUTED} value={postText} onChangeText={setPostText}
+          />
+          <Text style={[styles.tiny, { textAlign: 'right' }]}>{postText.length} / 500</Text>
+          <Text style={styles.label}>Type</Text>
+          <View style={styles.rowWrap}>
+            {POST_KINDS.map(([val, ic, label]) => <Button key={val} small active={postTag === val} onPress={() => setPostTag(val)}>{`${ic} ${label}`}</Button>)}
+          </View>
+          <Text style={styles.label}>Dialect</Text>
+          <View style={styles.rowWrap}>
+            {['General', ...DIALECT_NAMES].map(t => <Button key={t} small active={postDialect === t} onPress={() => setPostDialect(t)}>{t}</Button>)}
+          </View>
+          <Card><Text style={styles.muted}>Posts are public to everyone using the app. Please don’t share private details.</Text></Card>
+          <Button active disabled={busy} onPress={addPost}>{busy ? 'Publishing…' : 'Post'}</Button>
+        </ScrollView>
+      );
+    }
+    const openP = cv === 'Feed' && openPostId ? feedPosts.find(x => x.id === openPostId) : null;
+    if (openP) {
+      const p = openP;
+      return (
+        <View style={{ flex: 1 }}>
+          <ScrollView contentContainerStyle={[styles.content, { paddingBottom: 90 }]} keyboardShouldPersistTaps="handled">
+            <TouchableOpacity onPress={() => setOpenPostId(null)} style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}>
+              <Text style={{ color: '#fff', fontSize: 22 }}>‹  </Text><Text style={{ color: '#fff', fontSize: 17, fontWeight: '900' }}>Post</Text>
+            </TouchableOpacity>
+            <View style={{ backgroundColor: CARD, borderRadius: 20, borderWidth: 2, borderColor: p.tag === 'Question' ? Y : '#4A431A', padding: 14 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <Avatar id={p.avatar} ring={p.ring} size={40} flat />
+                <TouchableOpacity style={{ flex: 1, marginLeft: 10 }} onPress={() => openProfile({ id: p.authorId, name: p.user }, 'Community')}>
+                  <Text style={{ color: '#fff', fontSize: 14, fontWeight: '800' }}>{deco(p.user, p)}{p.authorId && p.authorId === myId ? ' (you)' : ''}</Text>
+                  <Text style={styles.tiny}>{p.flag} {p.dialect}{p.at ? ` · ${timeAgo(p.at)}` : ''}</Text>
+                </TouchableOpacity>
+                <Text style={styles.tag}>{kindLabel(p.tag).toUpperCase()}</Text>
+                <TouchableOpacity onPress={() => postMenu(p)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}><Text style={{ color: MUTED, fontSize: 20, marginLeft: 8 }}>⋯</Text></TouchableOpacity>
+              </View>
+              <Text style={[styles.body, { fontSize: 16, marginTop: 12 }]}>{p.text}</Text>
+              <View style={{ flexDirection: 'row', marginTop: 12 }}>
+                <TouchableOpacity onPress={() => toggleLike(p)}><Text style={{ color: p.liked ? Y : MUTED, fontSize: 13, fontWeight: '700' }}>{p.liked ? '♥' : '♡'} {p.likes}</Text></TouchableOpacity>
+                <Text style={{ color: MUTED, fontSize: 13, marginLeft: 18 }}>💬 {p.comments.length}</Text>
+              </View>
+            </View>
+            <Text style={[styles.eyebrow, { marginTop: 16, color: MUTED }]}>{p.comments.length} {p.tag === 'Question' ? (p.comments.length === 1 ? 'ANSWER' : 'ANSWERS') : (p.comments.length === 1 ? 'COMMENT' : 'COMMENTS')}</Text>
+            {p.comments.length === 0 && <Text style={[styles.muted, { marginTop: 8 }]}>{p.tag === 'Question' ? 'No answers yet. Be the first to help.' : 'No comments yet.'}</Text>}
+            {p.comments.map(c => (
+              <View key={c.id} style={{ flexDirection: 'row', marginTop: 12 }}>
+                <Avatar id={c.avatar} ring={c.ring} size={32} flat />
+                <View style={{ flex: 1, marginLeft: 9, backgroundColor: BG, borderRadius: 14, padding: 10 }}>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                    <TouchableOpacity onPress={() => openProfile({ id: c.authorId, name: c.user }, 'Community')}><Text style={{ color: '#fff', fontSize: 12, fontWeight: '800' }}>{deco(c.user, c)}</Text></TouchableOpacity>
+                    <TouchableOpacity onPress={() => commentMenu(p, c)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}><Text style={{ color: MUTED, fontSize: 16 }}>⋯</Text></TouchableOpacity>
+                  </View>
+                  <Text style={[styles.body, { marginTop: 2 }]}>{c.text}</Text>
+                </View>
+              </View>
+            ))}
+          </ScrollView>
+          <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', alignItems: 'center', padding: 12, backgroundColor: BG, borderTopWidth: 1, borderTopColor: '#4A431A' }}>
+            <TextInput
+              style={[styles.input, { flex: 1, marginTop: 0, marginBottom: 0 }]}
+              placeholder={p.tag === 'Question' ? 'Write an answer…' : 'Write a comment…'} placeholderTextColor={MUTED} maxLength={300}
+              value={commentDrafts[p.id] || ''} onChangeText={v => setCommentDrafts(old => ({ ...old, [p.id]: v }))}
+              onSubmitEditing={() => addComment(p.id)} returnKeyType="send"
+            />
+            <TouchableOpacity onPress={() => addComment(p.id)} style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: Y, alignItems: 'center', justifyContent: 'center', marginLeft: 8 }}>
+              <Text style={{ color: BG, fontSize: 17, fontWeight: '900' }}>➤</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      );
+    }
     return (
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <Header title="Community" sub="A place to share, discuss and connect." />
-        <View style={styles.rowWrap}>
-          {['Feed', 'Chat rooms', 'Messages', 'Challenges', ...(isAdmin ? ['Moderation'] : [])].map(v => (
-            <Button key={v} small active={cv === v} onPress={() => setCommunityView(v)}>
-              {v === 'Messages' && unread > 0 ? `Messages (${unread})` : v === 'Challenges' && pendingChal > 0 ? `Challenges (${pendingChal})` : v}
-            </Button>
-          ))}
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: '#fff', fontSize: 22, fontWeight: '900' }}>Community</Text>
+            <Text style={styles.muted}>Ask, share and learn from native speakers</Text>
+          </View>
+          {cv === 'Feed' && (
+            <TouchableOpacity onPress={() => setSearchOpen(v => !v)} style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: CARD, borderWidth: 1.5, borderColor: '#4A431A', alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ fontSize: 15 }}>🔍</Text>
+            </TouchableOpacity>
+          )}
         </View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 10, borderBottomWidth: 1, borderBottomColor: '#4A431A', flexGrow: 0 }}>
+          {[['Feed', 'Feed', 0], ['Chat rooms', 'Chat rooms', 0], ['Messages', 'Messages', unread], ['Challenges', 'Battles', pendingChal], ...(isAdmin ? [['Moderation', 'Moderation', 0]] : [])].map(([v, label, n]) => (
+            <TouchableOpacity key={v} onPress={() => { setOpenPostId(null); setShowComposer(false); setCommunityView(v); }} style={{ paddingVertical: 10, marginRight: 20, borderBottomWidth: 3, borderBottomColor: cv === v ? Y : 'transparent', flexDirection: 'row', alignItems: 'center' }}>
+              <Text style={{ color: cv === v ? '#fff' : MUTED, fontSize: 14, fontWeight: cv === v ? '800' : '600' }}>{label}</Text>
+              {n > 0 && <View style={{ backgroundColor: Y, borderRadius: 9, paddingHorizontal: 6, paddingVertical: 1, marginLeft: 5 }}><Text style={{ color: BG, fontSize: 10, fontWeight: '900' }}>{n}</Text></View>}
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
         {cv !== 'Moderation' && renderBanner()}
 
         {cv === 'Feed' && !hints.feed && (
@@ -6828,113 +7171,61 @@ export default function App() {
 
         {cv === 'Feed' && (
           <>
-            <TextInput style={styles.input} placeholder="Search conversations..." placeholderTextColor={MUTED} value={feedSearch} onChangeText={setFeedSearch} />
-            <View style={styles.row}>
-              <View style={{ flex: 1 }}>
-                <Button active onPress={() => setShowComposer(v => !v)}>{showComposer ? 'Close composer' : '＋ Create a post'}</Button>
+            {searchOpen && <TextInput style={[styles.input, { marginTop: 12 }]} placeholder="Search conversations..." placeholderTextColor={MUTED} value={feedSearch} onChangeText={setFeedSearch} autoFocus />}
+            <TouchableOpacity activeOpacity={0.9} onPress={() => setShowComposer(true)} style={{ marginTop: 12, backgroundColor: CARD, borderRadius: 20, borderWidth: 2, borderColor: '#4A431A', padding: 12 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <Avatar id={myStyle.avatar} ring={myStyle.ring} size={36} flat />
+                <Text style={{ color: MUTED, fontSize: 14, marginLeft: 10, flex: 1 }}>Ask a question or share a phrase…</Text>
               </View>
-              <Button small onPress={loadPosts}>↻ Refresh</Button>
-            </View>
+              <View style={{ flexDirection: 'row', marginTop: 10 }}>
+                {POST_KINDS.slice(0, 3).map(([val, ic, label], i) => (
+                  <TouchableOpacity key={val} onPress={() => { setPostTag(val); setShowComposer(true); }} style={{ flex: 1, marginRight: i < 2 ? 8 : 0, borderWidth: 1.5, borderColor: '#4A431A', borderRadius: 999, paddingVertical: 7, alignItems: 'center' }}>
+                    <Text style={{ color: '#fff', fontSize: 12, fontWeight: '700' }}>{ic} {label}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </TouchableOpacity>
 
-            {showComposer && (
-              <Card style={{ marginTop: 12 }}>
-                <Text style={styles.sectionTitleFirst}>Create a post</Text>
-                <Text style={styles.muted}>Posts are public to everyone using the app. Share a question, expression, discussion or cultural insight.</Text>
-                <TextInput
-                  style={[styles.input, { height: 110, textAlignVertical: 'top', marginTop: 12 }]}
-                  multiline maxLength={500} placeholder="What would you like to share?"
-                  placeholderTextColor={MUTED} value={postText} onChangeText={setPostText}
-                />
-                <Text style={styles.tiny}>{postText.length}/500 · posting as {profileName}</Text>
-                <Text style={styles.label}>Post type</Text>
-                <View style={styles.rowWrap}>
-                  {POST_TAGS.map(t => <Button key={t} small active={postTag === t} onPress={() => setPostTag(t)}>{t}</Button>)}
-                </View>
-                <Text style={styles.label}>Dialect</Text>
-                <View style={styles.rowWrap}>
-                  {['General', ...DIALECT_NAMES].map(t => <Button key={t} small active={postDialect === t} onPress={() => setPostDialect(t)}>{t}</Button>)}
-                </View>
-                <Button active disabled={busy} onPress={addPost}>{busy ? 'Publishing…' : 'Publish post'}</Button>
-              </Card>
-            )}
-
-            <Text style={styles.sectionTitle}>Explore discussions</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 12 }}>
-              {['All', ...DIALECT_NAMES].map(t => (
-                <TouchableOpacity key={t} onPress={() => setFeedFilter(t)} style={[styles.filter, feedFilter === t && styles.filterActive]}>
-                  <Text style={{ color: feedFilter === t ? BG : WHITE, fontWeight: '700' }}>{t}</Text>
-                </TouchableOpacity>
-              ))}
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 14, marginBottom: 12, flexGrow: 0 }}>
+              {['All', ...DIALECT_NAMES].map(t => {
+                const fl = (ALL_COURSES.find(c => c.name === t) || {}).flag;
+                return (
+                  <TouchableOpacity key={t} onPress={() => setFeedFilter(t)} style={[styles.filter, feedFilter === t && styles.filterActive]}>
+                    <Text style={{ color: feedFilter === t ? BG : WHITE, fontWeight: '700' }}>{fl ? `${fl} ${t.split(' ')[0]}` : t}</Text>
+                  </TouchableOpacity>
+                );
+              })}
             </ScrollView>
 
-            {filtered.map(p => (
-              <Card key={p.id}>
-                <View style={styles.postHeader}>
-                  <TouchableOpacity onPress={() => openProfile({ id: p.authorId, name: p.user }, 'Community')}>
-                    <Text style={styles.postMeta}>{p.flag} {deco(p.user, p)}{p.authorId && p.authorId === myId ? ' (you)' : ''}</Text>
-                  </TouchableOpacity>
-                  <Text style={styles.tag}>{p.tag}</Text>
-                </View>
-                <Text style={styles.tiny}>{p.dialect}</Text>
-                <Text style={styles.body}>{p.text}</Text>
-                <View style={styles.row}>
-                  <TouchableOpacity onPress={() => toggleLike(p)}>
-                    <Text style={styles.like}>{p.liked ? '♥' : '♡'} {p.likes} likes</Text>
-                  </TouchableOpacity>
-                  {p.authorId && p.authorId === myId ? (
-                    <TouchableOpacity onPress={() => deleteOwn('post', `/api/posts/${p.id}/delete`, () => setPosts(old => old.filter(x => x.id !== p.id)))}>
-                      <Text style={styles.reportText}>Delete my post</Text>
-                    </TouchableOpacity>
-                  ) : (
-                    <View style={{ flexDirection: 'row' }}>
-                      <TouchableOpacity onPress={() => reportPost(p)}>
-                        <Text style={styles.reportText}>Report</Text>
-                      </TouchableOpacity>
-                      {!!p.authorId && (
-                        <TouchableOpacity onPress={() => blockPerson({ id: p.authorId, name: p.user })} style={{ marginLeft: 16 }}>
-                          <Text style={styles.reportText}>Block</Text>
-                        </TouchableOpacity>
-                      )}
+            {filtered.map(p => {
+              const needs = p.tag === 'Question' && p.comments.length === 0;
+              const first = p.comments[0];
+              return (
+                <TouchableOpacity key={p.id} activeOpacity={0.92} onPress={() => setOpenPostId(p.id)} style={{ backgroundColor: CARD, borderRadius: 20, borderWidth: 2, borderColor: p.tag === 'Question' ? Y : '#4A431A', padding: 14, marginBottom: 12 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                    <Avatar id={p.avatar} ring={p.ring} size={38} flat />
+                    <View style={{ flex: 1, marginLeft: 10 }}>
+                      <Text style={{ color: '#fff', fontSize: 14, fontWeight: '800' }}>{deco(p.user, p)}{p.authorId && p.authorId === myId ? ' (you)' : ''}</Text>
+                      <Text style={styles.tiny}>{p.flag} {p.dialect}{p.at ? ` · ${timeAgo(p.at)}` : ''}</Text>
+                    </View>
+                    <Text style={styles.tag}>{kindLabel(p.tag).toUpperCase()}</Text>
+                    <TouchableOpacity onPress={() => postMenu(p)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}><Text style={{ color: MUTED, fontSize: 20, marginLeft: 8 }}>⋯</Text></TouchableOpacity>
+                  </View>
+                  <Text style={[styles.body, { marginTop: 10 }]} numberOfLines={6}>{p.text}</Text>
+                  {needs && <Text style={{ color: Y, fontSize: 11, fontWeight: '800', marginTop: 8 }}>NEEDS AN ANSWER</Text>}
+                  {!!first && (
+                    <View style={{ marginTop: 10, backgroundColor: BG, borderRadius: 12, padding: 10 }}>
+                      <Text style={{ color: '#fff', fontSize: 12, fontWeight: '800' }}>{deco(first.user, first)}</Text>
+                      <Text style={[styles.body, { fontSize: 13 }]} numberOfLines={2}>{first.text}</Text>
                     </View>
                   )}
-                </View>
-                {isAdmin && (
-                  <Button small onPress={() => adminRemove('post', p.id, () => setPosts(old => old.filter(x => x.id !== p.id)))}>Remove post</Button>
-                )}
-                <Text style={styles.label}>Discussion · {p.comments.length} comments</Text>
-                {p.comments.map(c => (
-                  <View key={c.id} style={styles.comment}>
-                    <TouchableOpacity onPress={() => openProfile({ id: c.authorId, name: c.user }, 'Community')}>
-                      <Text style={styles.commentUser}>{deco(c.user, c)}</Text>
-                    </TouchableOpacity>
-                    <Text style={styles.body}>{c.text}</Text>
-                    {c.authorId && c.authorId === myId && (
-                      <TouchableOpacity onPress={() => deleteOwn('comment', `/api/comments/${c.id}/delete`, () => setPosts(old => old.map(x => (x.id === p.id ? { ...x, comments: x.comments.filter(y => y.id !== c.id) } : x))))}>
-                        <Text style={styles.reportText}>Delete my comment</Text>
-                      </TouchableOpacity>
-                    )}
-                    {!!c.authorId && c.authorId !== myId && (
-                      <TouchableOpacity onPress={() => blockPerson({ id: c.authorId, name: c.user })}>
-                        <Text style={styles.reportText}>Block {c.user}</Text>
-                      </TouchableOpacity>
-                    )}
-                    {isAdmin && (
-                      <TouchableOpacity onPress={() => adminRemove('comment', c.id, () => setPosts(old => old.map(x => (x.id === p.id ? { ...x, comments: x.comments.filter(y => y.id !== c.id) } : x))))}>
-                        <Text style={styles.reportText}>Remove comment</Text>
-                      </TouchableOpacity>
-                    )}
+                  <View style={{ flexDirection: 'row', marginTop: 12, alignItems: 'center' }}>
+                    <TouchableOpacity onPress={() => toggleLike(p)}><Text style={{ color: p.liked ? Y : MUTED, fontSize: 13, fontWeight: '700' }}>{p.liked ? '♥' : '♡'} {p.likes}</Text></TouchableOpacity>
+                    <Text style={{ color: MUTED, fontSize: 13, marginLeft: 18 }}>💬 {p.comments.length}</Text>
                   </View>
-                ))}
-                <TextInput
-                  style={[styles.input, { marginTop: 10 }]}
-                  placeholder="Write a comment..." placeholderTextColor={MUTED} maxLength={300}
-                  value={commentDrafts[p.id] || ''}
-                  onChangeText={v => setCommentDrafts(old => ({ ...old, [p.id]: v }))}
-                  onSubmitEditing={() => addComment(p.id)} returnKeyType="send"
-                />
-                <Button small active onPress={() => addComment(p.id)}>Add comment</Button>
-              </Card>
-            ))}
+                </TouchableOpacity>
+              );
+            })}
             {filtered.length === 0 && <Text style={styles.muted}>No posts found. Try another filter or search.</Text>}
           </>
         )}
@@ -7028,48 +7319,169 @@ export default function App() {
     );
   };
 
+  const sendHi = async () => {
+    const t = hiTarget; const text = hiText.trim();
+    if (!t || !text || !requireServer()) { if (t && !text) showDialog('Write a message', 'Pick a question or write your own first.'); return; }
+    const existing = inbox.some(c => c.user_id === t.user_id || c.to_id === t.user_id);
+    if (safety.restricted && !existing) { showDialog('Private messages are locked for now', explainRestriction()); return; }
+    try {
+      await api(`/api/dm/${t.user_id}/messages`, { method: 'POST', body: { text, name: profileName, toName: t.name } });
+      track('dm_sent');
+      setHiTarget(null); setHiText(''); setExView('partners');
+      loadInbox();
+      showDialog('Request sent', `Nothing is shared until ${t.name} accepts. You’ll see the chat under My partners.`);
+    } catch (e) {
+      showDialog('Message not sent', e.message);
+    }
+  };
   const renderExchange = () => {
     const q = exchangeSearch.toLowerCase();
     const fits = (name, dialect) =>
       (exchangeFilter === 'All' || dialect === exchangeFilter) &&
       (name.toLowerCase().includes(q) || (dialect || '').toLowerCase().includes(q));
     const real = members.filter(m => m.user_id !== myId && !blockedIds.includes(m.user_id) && fits(m.name, m.dialect));
+    const flagOf = d => (ALL_COURSES.find(c => c.name === d) || {}).flag || '🌍';
+    const myDialect = profileDialect !== 'None' ? profileDialect : pickResumeCourse().name;
+    const suggested = [...real].sort((a, b) => (b.dialect === myDialect) - (a.dialect === myDialect) || (b.bio ? 1 : 0) - (a.bio ? 1 : 0)).slice(0, 4);
+    const profileSteps = [!!profileName, profileDialect !== 'None', !!bio];
+    const stepsDone = profileSteps.filter(Boolean).length;
+    const seg = (id, label) => (
+      <TouchableOpacity key={id} onPress={() => setExView(id)} style={{ flex: 1, alignItems: 'center', borderRadius: 999, paddingVertical: 8, backgroundColor: exView === id ? Y : 'transparent' }}>
+        <Text style={{ color: exView === id ? BG : MUTED, fontSize: 13, fontWeight: '800' }}>{label}</Text>
+      </TouchableOpacity>
+    );
+
+    if (hiTarget) {
+      const t = hiTarget;
+      const dn = t.dialect && t.dialect !== 'General' ? t.dialect.replace(/ Arabic$/, '') : 'your';
+      const starters = [`How do you say “see you soon” in ${dn === 'your' ? 'your dialect' : dn}?`, 'Can you teach me one phrase you use every day?', 'What’s a polite way to say thank you for food?'];
+      return (
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <TouchableOpacity onPress={() => { setHiTarget(null); setHiText(''); }} style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}>
+            <Text style={{ color: '#fff', fontSize: 22 }}>‹  </Text><Text style={{ color: '#fff', fontSize: 17, fontWeight: '900' }}>Say hi to {t.name}</Text>
+          </TouchableOpacity>
+          <View style={{ alignItems: 'center' }}>
+            <Avatar id={t.avatar} ring={t.ring} size={72} fallback={flagOf(t.dialect)} />
+            <Text style={{ color: '#fff', fontSize: 19, fontWeight: '900' }}>{deco(t.name, t)}</Text>
+            <Text style={styles.muted}>{flagOf(t.dialect)} {t.dialect || 'Dialect not set'}</Text>
+            {!!t.bio && <Text style={[styles.body, { textAlign: 'center', marginTop: 8 }]}>{t.bio}</Text>}
+            <TouchableOpacity onPress={() => openProfile({ id: t.user_id, name: t.name }, 'Exchange')}><Text style={{ color: Y, fontSize: 13, marginTop: 8, fontWeight: '700' }}>View full profile</Text></TouchableOpacity>
+          </View>
+          <Text style={[styles.eyebrow, { color: MUTED, marginTop: 18 }]}>START WITH A QUESTION</Text>
+          {starters.map(x => (
+            <TouchableOpacity key={x} onPress={() => setHiText(x)} style={{ backgroundColor: CARD, borderWidth: 1.5, borderColor: hiText === x ? Y : '#4A431A', borderRadius: 14, padding: 12, marginTop: 8, flexDirection: 'row', alignItems: 'center' }}>
+              <Text style={{ color: '#fff', fontSize: 14, flex: 1 }}>{x}</Text>
+              <Text style={{ color: Y, fontSize: 12, fontWeight: '800', marginLeft: 8 }}>{hiText === x ? '✓' : 'Use'}</Text>
+            </TouchableOpacity>
+          ))}
+          <TextInput style={[styles.input, { height: 90, textAlignVertical: 'top', marginTop: 12 }]} multiline maxLength={300} placeholder="Or write your own message…" placeholderTextColor={MUTED} value={hiText} onChangeText={setHiText} />
+          <Button active onPress={sendHi}>Send request</Button>
+          <Text style={[styles.tiny, { textAlign: 'center' }]}>Nothing is shared until {t.name} accepts. You can block or report anyone from their profile.</Text>
+        </ScrollView>
+      );
+    }
+
+    const partners = inbox.filter(c => !(c.status === 'pending' && c.initiator_id && c.initiator_id !== myId));
+    const otherOf = c => { const mine = c.user_id === myId; return { id: mine ? c.to_id : c.user_id, name: mine ? c.to_name : c.user_name }; };
     return (
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <Header title="Language exchange" sub="Meet speakers and learn through conversation." />
-        <TextInput style={styles.input} placeholder="Search speakers or dialects..." placeholderTextColor={MUTED} value={exchangeSearch} onChangeText={setExchangeSearch} />
-        <Text style={styles.sectionTitleFirst}>Find a conversation partner</Text>
-        <View style={[styles.rowWrap, { marginTop: 10 }]}>
-          {['All', ...DIALECT_NAMES].map(t => (
-            <Button key={t} small active={exchangeFilter === t} onPress={() => setExchangeFilter(t)}>{t}</Button>
-          ))}
+        <Text style={{ color: '#fff', fontSize: 22, fontWeight: '900' }}>Language exchange</Text>
+        <Text style={styles.muted}>Practise with real speakers</Text>
+        <View style={{ flexDirection: 'row', backgroundColor: CARD, borderWidth: 1.5, borderColor: '#4A431A', borderRadius: 999, padding: 3, marginTop: 12 }}>
+          {seg('find', 'Find people')}{seg('partners', partners.length ? `My partners (${partners.length})` : 'My partners')}
         </View>
 
-        <Text style={styles.sectionTitle}>Community members</Text>
-        {real.length === 0 && (
-          <Card>
-            <Text style={styles.body}>No members match yet. Save your own profile to appear here, and bring a friend along: you both earn XP.</Text>
-            <Button small active onPress={() => setTab('Invite')}>Invite a friend</Button>
-          </Card>
+        {exView === 'partners' && (
+          <>
+            {partners.length === 0 && (
+              <Card>
+                <Text style={styles.body}>No partners yet. Say hi to someone in Find people and your chat will appear here.</Text>
+                <Button small active onPress={() => setExView('find')}>Find people</Button>
+              </Card>
+            )}
+            {partners.map(c => {
+              const o = otherOf(c); const mine = c.user_id === myId;
+              const isNew = !mine && c.id > (dmSeen[c.convo_id] || 0);
+              return (
+                <TouchableOpacity key={c.convo_id} onPress={() => openDm(o)} style={{ backgroundColor: CARD, borderRadius: 18, borderWidth: 2, borderColor: isNew ? Y : '#4A431A', padding: 12, marginTop: 12, flexDirection: 'row', alignItems: 'center' }}>
+                  <Avatar id="" ring="" size={40} flat fallback="🌍" />
+                  <View style={{ flex: 1, marginLeft: 10 }}>
+                    <Text style={{ color: '#fff', fontSize: 14, fontWeight: '800' }}>{o.name}{isNew ? '  •' : ''}</Text>
+                    <Text style={styles.muted} numberOfLines={1}>{mine ? 'You: ' : ''}{c.text}</Text>
+                    {c.status === 'pending' && c.initiator_id === myId && <Text style={styles.tiny}>Waiting for them to accept</Text>}
+                  </View>
+                  <Text style={styles.arrow}>›</Text>
+                </TouchableOpacity>
+              );
+            })}
+          </>
         )}
-        {real.map(m => {
-          const flag = (ALL_COURSES.find(c => c.name === m.dialect) || {}).flag || '🌍';
-          return (
-            <Card key={m.user_id}>
-              <TouchableOpacity style={styles.personRow} onPress={() => openProfile({ id: m.user_id, name: m.name }, 'Exchange')}>
-                <Text style={styles.personFlag}>{flag}</Text>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.cardTitle}>{deco(m.name, m)}</Text>
-                  <Text style={styles.muted}>{m.dialect || 'Dialect not set'}</Text>
-                </View>
-                <Text style={styles.arrow}>›</Text>
-              </TouchableOpacity>
-              {!!m.bio && <Text style={styles.body}>{m.bio}</Text>}
-              <Button small onPress={() => openProfile({ id: m.user_id, name: m.name }, 'Exchange')}>View open profile</Button>
-            </Card>
-          );
-        })}
 
+        {exView === 'find' && (
+          <>
+            {suggested.length > 0 && (
+              <>
+                <Text style={[styles.eyebrow, { color: MUTED, marginTop: 16 }]}>SUGGESTED FOR YOU</Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 8, flexGrow: 0 }}>
+                  {suggested.map((m, i) => (
+                    <View key={m.user_id} style={{ width: 150, marginRight: 10, backgroundColor: CARD, borderRadius: 20, borderWidth: 2, borderColor: i === 0 ? Y : '#4A431A', padding: 12, alignItems: 'center' }}>
+                      <Avatar id={m.avatar} ring={m.ring} size={46} fallback={flagOf(m.dialect)} flat />
+                      <Text style={{ color: '#fff', fontSize: 14, fontWeight: '800', marginTop: 8 }} numberOfLines={1}>{deco(m.name, m)}</Text>
+                      <Text style={[styles.tiny, { marginTop: 4 }]}>Speaks</Text>
+                      <Text style={{ color: '#fff', fontSize: 12, fontWeight: '700', marginBottom: 10 }} numberOfLines={1}>{flagOf(m.dialect)} {(m.dialect || 'Not set').replace(/ Arabic$/, '')}</Text>
+                      <Button small active onPress={() => { setHiTarget(m); setHiText(''); }}>Say hi</Button>
+                    </View>
+                  ))}
+                </ScrollView>
+              </>
+            )}
+            <TextInput style={[styles.input, { marginTop: 16 }]} placeholder="🔍  Search people or dialects…" placeholderTextColor={MUTED} value={exchangeSearch} onChangeText={setExchangeSearch} />
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 12, flexGrow: 0 }}>
+              {['All', ...DIALECT_NAMES].map(t => {
+                const fl = (ALL_COURSES.find(c => c.name === t) || {}).flag;
+                return (
+                  <TouchableOpacity key={t} onPress={() => setExchangeFilter(t)} style={[styles.filter, exchangeFilter === t && styles.filterActive]}>
+                    <Text style={{ color: exchangeFilter === t ? BG : WHITE, fontWeight: '700' }}>{fl ? `${fl} ${t.split(' ')[0]}` : t}</Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+
+            {real.length === 0 && (
+              <View style={{ alignItems: 'center', padding: 14 }}>
+                <Text style={{ fontSize: 44 }}>🤝</Text>
+                <Text style={{ color: '#fff', fontSize: 17, fontWeight: '900', marginTop: 8 }}>Be one of the first</Text>
+                <Text style={[styles.muted, { textAlign: 'center', marginTop: 6 }]}>The exchange grows with every member. Invite a friend: you both earn XP when they finish a lesson.</Text>
+                <View style={{ alignSelf: 'stretch', marginTop: 12 }}><Button active onPress={() => setTab('Invite')}>Invite a friend</Button></View>
+              </View>
+            )}
+            {real.map(m => (
+              <View key={m.user_id} style={{ backgroundColor: CARD, borderRadius: 20, borderWidth: 2, borderColor: '#4A431A', padding: 12, marginBottom: 10 }}>
+                <TouchableOpacity activeOpacity={0.85} onPress={() => openProfile({ id: m.user_id, name: m.name }, 'Exchange')} style={{ flexDirection: 'row', alignItems: 'center' }}>
+                  <Avatar id={m.avatar} ring={m.ring} size={42} fallback={flagOf(m.dialect)} flat />
+                  <View style={{ flex: 1, marginLeft: 10 }}>
+                    <Text style={{ color: '#fff', fontSize: 14, fontWeight: '800' }}>{deco(m.name, m)}</Text>
+                    <Text style={styles.muted}>{flagOf(m.dialect)} {m.dialect || 'Dialect not set'}</Text>
+                  </View>
+                  <View style={{ width: 88 }}><Button small active onPress={() => { setHiTarget(m); setHiText(''); }}>Say hi</Button></View>
+                </TouchableOpacity>
+                {!!m.bio && <Text style={[styles.body, { marginTop: 8 }]}>{m.bio}</Text>}
+              </View>
+            ))}
+
+            {stepsDone < 3 && (
+              <Card>
+                <Text style={styles.eyebrow}>COMPLETE YOUR PROFILE</Text>
+                <Text style={[styles.body, { marginTop: 6 }]}>Add your dialect and a short bio so people know who to say hi to.</Text>
+                <View style={{ flexDirection: 'row', marginTop: 10 }}>
+                  {profileSteps.map((d, i) => <View key={i} style={{ flex: 1, height: 7, borderRadius: 4, marginRight: i < 2 ? 6 : 0, backgroundColor: d ? Y : '#4A431A' }} />)}
+                </View>
+                <Text style={[styles.tiny, { marginTop: 6 }]}>{stepsDone} of 3 done{!bio ? ' · add a bio' : profileDialect === 'None' ? ' · choose a dialect' : ''}</Text>
+                <Button small onPress={() => { setProfView('edit'); setTab('Profile'); }}>Edit profile</Button>
+              </Card>
+            )}
+          </>
+        )}
       </ScrollView>
     );
   };
@@ -7282,7 +7694,7 @@ export default function App() {
         : (() => {
           const fc = ALL_COURSES.find(x => x.name === flow.course);
           return <LessonStage key={`${flow.course}-${flow.idx}`} flow={flow} c={fc} l={fc.lessons[flow.idx]} say={say} autoVoice={autoVoice} noListen={noListen} onToggleListen={() => setNoListen(v => !v)} sfxOff={!!hints.sfxOff}
-            onToggleSfx={() => setHints(h => ({ ...h, sfxOff: !h.sfxOff }))} onLeave={leaveFlow} onNext={flowNext} />;
+            onToggleSfx={() => setHints(h => ({ ...h, sfxOff: !h.sfxOff }))} onLeave={leaveFlow} onNext={flowNext} onCombo={n => setFlow(f => (f ? { ...f, maxCombo: Math.max(f.maxCombo || 0, n) } : f))} />;
         })())}
       {!onboarded && renderOnboarding()}
       {onboarded && tab === 'Community' && chal.view === 'play' && chal.active && (
