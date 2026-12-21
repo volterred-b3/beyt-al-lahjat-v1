@@ -3628,9 +3628,9 @@ export default function App() {
   const [startAfterName, setStartAfterName] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [showRestore, setShowRestore] = useState(false);
-  const [onbStep, setOnbStep] = useState(0);          // 0 welcome · 1 dialect · 2 level · 3 daily goal · 4 setting up
+  const [onbStep, setOnbStep] = useState(0);          // 0 name and language · 1 dialect (then straight into Lesson 1)
   const [onbDialect, setOnbDialect] = useState('');
-  const [onbLevel, setOnbLevel] = useState('');         // 'new' or 'some'
+  const [onbLevel, setOnbLevel] = useState('new');         // 'new' or 'some'
   const [onbGoal, setOnbGoal] = useState(20);
   const onbPlaceRef = useRef(false);
   const [mode, setMode] = useState('arabic'); // 'arabic' = learn Arabic · 'english' = learn English
@@ -5122,7 +5122,7 @@ export default function App() {
     };
     const dots = (
       <View style={[styles.rowWrap, { justifyContent: 'center', marginBottom: 6 }]}>
-        {[0, 1, 2, 3, 4].map(i => <View key={i} style={{ width: i === step ? 22 : 8, height: 8, borderRadius: 4, marginHorizontal: 3, backgroundColor: i <= step ? Y : '#5A5320' }} />)}
+        {[0, 1].map(i => <View key={i} style={{ width: i === step ? 22 : 8, height: 8, borderRadius: 4, marginHorizontal: 3, backgroundColor: i <= step ? Y : '#5A5320' }} />)}
       </View>
     );
     const top = (
@@ -5134,16 +5134,6 @@ export default function App() {
         {dots}
       </View>
     );
-    if (step === 4) {
-      const lvl = onbLevel === 'new' ? 'Beginner' : 'Quick check';
-      return (
-        <View style={styles.onbFull}>
-          <OnbSetup key="setup" onBack={back} onStart={finish}
-            buttonText={onbLevel === 'some' ? 'Take the quick check →' : 'Start Lesson 1 →'}
-            items={[`Dialect: ${onbDialect}`, `Starting level: ${lvl}`, `Daily goal: ${onbGoal} XP`, onbLevel === 'some' ? 'Your level check is ready' : 'Lesson 1 is ready', 'The community is waiting for you']} />
-        </View>
-      );
-    }
     return (
       <View style={styles.onbFull}>
         <ScrollView contentContainerStyle={styles.onbContent} keyboardShouldPersistTaps="handled">
@@ -5176,12 +5166,6 @@ export default function App() {
                   <Text style={[styles.linkSmall, { marginTop: 0, marginBottom: 12 }]}>Suggest a name</Text>
                 </TouchableOpacity>
                 <Button active disabled={!!nameError} onPress={toDialects}>Continue →</Button>
-                {isWeb && !installed && !inAppBrowserName() && (
-                  <View style={[styles.rowWrap, { marginTop: 4, alignItems: 'center' }]}>
-                    <Text style={[styles.tiny, { marginTop: 0, flex: 1 }]}>Add to your home screen for one-tap access</Text>
-                    <Button small onPress={doInstall}>{installEvt ? 'Install' : 'How to install'}</Button>
-                  </View>
-                )}
                 <TouchableOpacity onPress={() => setShowRestore(v => !v)}>
                   <Text style={[styles.linkSmall, { marginTop: 8 }]}>Already have a backup code?</Text>
                 </TouchableOpacity>
@@ -5202,34 +5186,11 @@ export default function App() {
                     <Text style={styles.tiny}>{c.lessons[0].meaning}</Text>
                   </OnbChoice>
                 ))}
-                <Button active disabled={!onbDialect} onPress={next}>Continue →</Button>
-              </>
-            )}
-            {step === 2 && (
-              <>
-                <Text style={styles.onbTitle}>How much do you know already?</Text>
-                <OnbChoice selected={onbLevel === 'new'} onPress={() => setOnbLevel('new')}>
-                  <Text style={styles.onbChoiceTitle}>I’m new</Text>
-                  <Text style={styles.tiny}>Start from the very beginning</Text>
-                </OnbChoice>
-                <OnbChoice selected={onbLevel === 'some'} onPress={() => setOnbLevel('some')}>
-                  <Text style={styles.onbChoiceTitle}>I know a little</Text>
-                  <Text style={styles.tiny}>Take a quick check to find your level</Text>
-                </OnbChoice>
-                <Button active disabled={!onbLevel} onPress={next}>Continue →</Button>
-              </>
-            )}
-            {step === 3 && (
-              <>
-                <Text style={styles.onbTitle}>How much each day?</Text>
-                {GOALS.map(([label, xp]) => (
-                  <OnbChoice key={label} selected={onbGoal === xp} onPress={() => setOnbGoal(xp)}>
-                    <Text style={styles.onbChoiceTitle}>{label}</Text>
-                    <Text style={styles.tiny}>{xp} XP a day</Text>
-                  </OnbChoice>
-                ))}
-                <Text style={styles.tiny}>You can change this any time in Profile.</Text>
-                <Button active onPress={next}>Continue →</Button>
+                <Button active disabled={!onbDialect} onPress={finish}>{onbLevel === 'some' ? 'Take the quick check →' : 'Start Lesson 1 →'}</Button>
+                <TouchableOpacity onPress={() => setOnbLevel(v => (v === 'some' ? 'new' : 'some'))}>
+                  <Text style={[styles.linkSmall, { marginTop: 10, textAlign: 'center' }]}>{onbLevel === 'some' ? '✓ I’ll take a quick check first (tap to undo)' : 'I already know some · take a quick check instead'}</Text>
+                </TouchableOpacity>
+                <Text style={[styles.tiny, { textAlign: 'center' }]}>You can change your daily goal after your first lesson.</Text>
               </>
             )}
           </OnbIn>
@@ -5562,7 +5523,31 @@ export default function App() {
             <Text style={styles.body}>{`Post “${l.phrase}” and native speakers will tell you if it sounds right.`}</Text>
             <Button small active onPress={() => askNative(flow.course, l)}>Post it</Button>
           </Card>
-          {isWeb && !installed && !hints.install && !inAppBrowserName() && (
+          {done <= 1 && !hints.firstWin && (
+            <Card style={styles.todayCard}>
+              <Text style={styles.eyebrow}>NICE START</Text>
+              <Text style={styles.body}>You finished your first lesson. Pick a daily goal to keep your streak going:</Text>
+              <View style={[styles.rowWrap, { marginTop: 8 }]}>
+                {GOALS.map(([label, xp]) => <Button key={label} small active={habit.goal === xp} onPress={() => setGoal(xp)}>{`${label} · ${xp} XP`}</Button>)}
+              </View>
+              {isWeb && !installed && !inAppBrowserName() && (
+                <View style={[styles.rowWrap, { marginTop: 10, alignItems: 'center' }]}>
+                  <Text style={[styles.body, { flex: 1 }]}>Add to your home screen for one-tap access</Text>
+                  <Button small active onPress={doInstall}>{installEvt ? 'Install' : 'How to install'}</Button>
+                </View>
+              )}
+              {isWeb && pushSupported() && !notif.on && notifPermission() === 'default' && (
+                <View style={[styles.rowWrap, { marginTop: 10, alignItems: 'center' }]}>
+                  <Text style={[styles.body, { flex: 1 }]}>Get one gentle reminder a day</Text>
+                  <Button small active disabled={notifBusy} onPress={enableNotifications}>{notifBusy ? 'Turning on…' : 'Turn on'}</Button>
+                </View>
+              )}
+              <View style={[styles.rowWrap, { marginTop: 10 }]}>
+                <Button small onPress={() => setHints(h => ({ ...h, firstWin: true }))}>Done</Button>
+              </View>
+            </Card>
+          )}
+          {done > 1 && isWeb && !installed && !hints.install && !inAppBrowserName() && (
             <Card style={styles.todayCard}>
               <View style={[styles.rowWrap, { alignItems: 'center' }]}>
                 <Text style={[styles.body, { flex: 1 }]}>Add to your home screen for one-tap access</Text>
@@ -5767,7 +5752,7 @@ export default function App() {
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           <TouchableOpacity onPress={() => {
             if (pl.i > 0) setPlacement({ ...pl, i: pl.i - 1, choice: pl.answers[pl.i - 1] != null ? pl.answers[pl.i - 1] : null, answers: pl.answers.slice(0, pl.i - 1) });
-            else if (onbPlaceRef.current) { setPlacement(null); setOnbStep(2); setOnboarded(false); }
+            else if (onbPlaceRef.current) { setPlacement(null); setOnbStep(1); setOnboarded(false); }
             else { setPlacement(null); setTab('Learn'); }
           }}>
             <Text style={styles.back}>‹ Back</Text>
