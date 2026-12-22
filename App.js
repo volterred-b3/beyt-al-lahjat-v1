@@ -6861,6 +6861,18 @@ export default function App() {
           <View style={{ flex: 2, marginRight: 8 }}><Button active onPress={() => setBattlePick(v => !v)}>⚔️ Challenge someone</Button></View>
           <View style={{ flex: 1 }}><Button onPress={() => { setGrp(g => ({ ...g, mode: 'group', view: 'list' })); setChal(c => ({ ...c, view: 'list' })); }}>Group battle</Button></View>
         </View>
+        {(battlePick || (chal.loaded && list.length === 0)) && <Text style={styles.sectionTitle}>Start a battle</Text>}
+        {(battlePick || (chal.loaded && list.length === 0)) && (
+          <TextInput value={battleQ} onChangeText={setBattleQ} placeholder="Search by name" placeholderTextColor={MUTED} style={[styles.input, { marginBottom: 10 }]} />
+        )}
+        {(battlePick || (chal.loaded && list.length === 0)) && people.length === 0 && <Text style={styles.muted}>Members will appear here. You can also open anyone’s profile and tap Challenge.</Text>}
+        {(battlePick || (chal.loaded && list.length === 0)) && people.map(m => (
+          <Card key={m.user_id}>
+            <Text style={styles.postMeta}>{deco(m.name, m)}</Text>
+            <Text style={styles.muted}>{m.dialect || 'Beyt Al-Lahjat member'}</Text>
+            <View style={styles.rowWrap}><Button small onPress={() => setChal(c => ({ ...c, view: 'new', target: { id: m.user_id, name: m.name } }))}>Challenge</Button></View>
+          </Card>
+        ))}
         {isWeb && pushSupported() && !notif.on && notifPermission() === 'default' && (
           <View style={{ backgroundColor: CARD, borderWidth: 1.5, borderColor: '#4A431A', borderRadius: 16, padding: 12, marginBottom: 12 }}>
             <Text style={{ color: '#fff', fontWeight: '800' }}>Never miss a challenge</Text>
@@ -6910,18 +6922,6 @@ export default function App() {
             </TouchableOpacity>
           );
         })}
-        {(battlePick || (chal.loaded && list.length === 0)) && <Text style={styles.sectionTitle}>Start a battle</Text>}
-        {(battlePick || (chal.loaded && list.length === 0)) && (
-          <TextInput value={battleQ} onChangeText={setBattleQ} placeholder="Search by name" placeholderTextColor={MUTED} style={[styles.input, { marginBottom: 10 }]} />
-        )}
-        {(battlePick || (chal.loaded && list.length === 0)) && people.length === 0 && <Text style={styles.muted}>Members will appear here. You can also open anyone’s profile and tap Challenge.</Text>}
-        {(battlePick || (chal.loaded && list.length === 0)) && people.map(m => (
-          <Card key={m.user_id}>
-            <Text style={styles.postMeta}>{deco(m.name, m)}</Text>
-            <Text style={styles.muted}>{m.dialect || 'Beyt Al-Lahjat member'}</Text>
-            <View style={styles.rowWrap}><Button small onPress={() => setChal(c => ({ ...c, view: 'new', target: { id: m.user_id, name: m.name } }))}>Challenge</Button></View>
-          </Card>
-        ))}
         {closed.length > 0 && <Text style={styles.tiny}>{closed.length} expired or declined challenge{closed.length === 1 ? '' : 's'} not shown.</Text>}
       </View>
     );
