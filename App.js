@@ -90,6 +90,31 @@ const AR_EXACT = {
   "7-day streak": "سلسلة 7 أيام",
   "30-day streak": "سلسلة 30 يومًا",
   "Founding tester": "مختبِر مؤسس",
+  "LEVEL UP": "ارتقيت مستوى",
+  "See your reward →": "شاهد مكافأتك ←",
+  "Keep going": "واصل",
+  "NEW UNLOCK": "فتحت جديدًا",
+  "Wear it now →": "البسه الآن ←",
+  "LOOKING GOOD": "تبدو رائعًا",
+  "Customize more": "خصّص المزيد",
+  "How others will see you": "هكذا يراك الآخرون",
+  "A reward is waiting for you": "مكافأة في انتظارك",
+  "Tap to wear it now": "اضغط لتلبسه الآن",
+  "Wear": "ألبس",
+  "WINS": "فوز",
+  "LOSSES": "خسارة",
+  "WIN STREAK": "سلسلة الفوز",
+  "⚔️ Challenge someone": "⚔️ تحدَّ شخصًا",
+  "Your turn": "دورك",
+  "YOUR TURN": "دورك الآن",
+  "VS": "ضد",
+  "Play now ▶": "العب الآن ▶",
+  "VICTORY": "انتصار",
+  "DRAW": "تعادل",
+  "SO CLOSE": "قريب جدًا",
+  "Win streak": "سلسلة الفوز",
+  "⚔️ Duelist badge unlocked": "⚔️ فُتحت شارة المبارز",
+  "Earned": "المكتسب",
   "Duelist": "المبارز",
   "Ambassador": "السفير",
   "Community builder": "بنّاء المجتمع",
@@ -859,6 +884,12 @@ const AR_EXACT = {
   "Includes +5 for no mistakes": "يشمل +5 لعدم وجود أخطاء"
 };
 const AR_PATTERNS_RAW = [
+  ["You reached level {0}", "وصلت إلى المستوى {0}"],
+  ["Duelist badge · {0}/3 wins", "شارة المبارز · {0}/3 انتصارات"],
+  ["NEXT REWARD · LEVEL {0}", "المكافأة التالية · المستوى {0}"],
+  ["{0} XP to go", "باقي {0} نقطة"],
+  ["Next up: {0}", "التالي: {0}"],
+
   ["Resets in {0}", "يتجدد بعد {0}"],
   ["{0} pts", "{0} نقطة"],
   ["Last week’s champion: {0} · {1} pts", "بطل الأسبوع الماضي: {0} · {1} نقطة"],
@@ -2693,6 +2724,143 @@ const CourseCard = ({ item, completed, best, speedBest, level, onOpen, onTest, o
   );
 };
 
+
+const SPARKS = [[8, 10, 12], [86, 8, 16], [18, 34, 10], [90, 40, 12], [48, 4, 10], [70, 18, 12], [4, 66, 14], [94, 62, 10], [30, 80, 12], [76, 84, 14]];
+const Twinkles = () => {
+  const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (reduceMotion()) return undefined;
+    const a = Animated.loop(Animated.sequence([Animated.timing(v, { toValue: 1, duration: 900, useNativeDriver: false }), Animated.timing(v, { toValue: 0, duration: 900, useNativeDriver: false })]));
+    a.start();
+    return () => a.stop();
+  }, []);
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}>
+      {SPARKS.map(([x, y, sz], i) => (
+        <Animated.Text key={i} style={{ position: 'absolute', left: `${x}%`, top: `${y}%`, color: Y, fontSize: sz, opacity: v.interpolate({ inputRange: [0, 1], outputRange: i % 2 ? [0.2, 1] : [1, 0.2] }) }}>✦</Animated.Text>
+      ))}
+    </View>
+  );
+};
+const Rays = () => {
+  const r = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (reduceMotion()) return undefined;
+    const a = Animated.loop(Animated.timing(r, { toValue: 1, duration: 26000, easing: Easing.linear, useNativeDriver: false }));
+    a.start();
+    return () => a.stop();
+  }, []);
+  return (
+    <Animated.View pointerEvents="none" style={{ position: 'absolute', left: '50%', top: '38%', width: 0, height: 0, transform: [{ rotate: r.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) }] }}>
+      {Array.from({ length: 18 }, (_, i) => (
+        <View key={i} style={{ position: 'absolute', width: 0, height: 0, transform: [{ rotate: `${i * 20}deg` }] }}>
+          <View style={{ position: 'absolute', left: -1.5, top: 0, width: 3, height: 340, backgroundColor: 'rgba(255,196,0,0.16)' }} />
+        </View>
+      ))}
+    </Animated.View>
+  );
+};
+const popIn = (v, delay = 0) => Animated.sequence([Animated.delay(delay), Animated.spring(v, { toValue: 1, friction: 4, tension: 90, useNativeDriver: false })]);
+const UnlockCelebration = ({ data, step, setStep, look, onWear, onMore, onClose }) => {
+  const slam = useRef(new Animated.Value(reduceMotion() ? 1 : 0)).current;
+  const pop = useRef([0, 1, 2].map(() => new Animated.Value(reduceMotion() ? 1 : 0))).current;
+  const stamp = useRef(new Animated.Value(reduceMotion() ? 1 : 0)).current;
+  const { level, fresh, nx } = data;
+  const hasItems = fresh.length > 0;
+  useEffect(() => {
+    if (step === 0) {
+      playSfx('win');
+      try { if (typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate([40, 50, 40]); } catch (e) { /* ignore */ }
+      slam.setValue(reduceMotion() ? 1 : 0); popIn(slam).start();
+    } else if (step === 1) {
+      playSfx('win');
+      try { if (typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate([25, 30, 25, 30, 60]); } catch (e) { /* ignore */ }
+      stamp.setValue(reduceMotion() ? 1 : 0); popIn(stamp, 80).start();
+      pop.forEach((p, i) => { p.setValue(reduceMotion() ? 1 : 0); popIn(p, 250 + i * 200).start(); });
+    }
+  }, [step]);
+  const kindOf = x => (AVATARS.includes(x) ? 'Avatar' : RINGS.includes(x) ? 'Ring colour' : 'Badge');
+  const need = nx ? [...AVATARS, ...RINGS, ...BADGES.filter(b => b.level)].filter(x => x.level === nx.level) : [];
+  const prog = nx ? Math.max(0, Math.min(1, (xpForLevel(level + 0) >= 0 ? (data.xp - xpForLevel(level)) / Math.max(1, xpForLevel(nx.level) - xpForLevel(level)) : 0))) : 1;
+  const bg = { flex: 1, backgroundColor: BG, overflow: 'hidden' };
+  const lastStep = hasItems ? 2 : 0;
+  return (
+    <Modal transparent={false} visible animationType="fade" onRequestClose={onClose}>
+      <View style={bg}>
+        <View pointerEvents="none" style={{ position: 'absolute', left: -60, right: -60, top: 40, height: 420, borderRadius: 400, backgroundColor: 'rgba(255,196,0,0.10)' }} />
+        {step < 2 && <Rays />}
+        <Twinkles />
+        {step === 1 && <Confetti count={40} />}
+        {step === 0 && (
+          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+            <Text style={{ color: MUTED, fontWeight: '800', letterSpacing: 3, fontSize: 13 }}>LEVEL UP</Text>
+            <Animated.View style={{ marginTop: 14, width: 170, height: 170, borderRadius: 85, backgroundColor: Y, alignItems: 'center', justifyContent: 'center', borderWidth: 8, borderColor: 'rgba(255,196,0,0.35)', transform: [{ scale: slam.interpolate({ inputRange: [0, 1], outputRange: [0.2, 1] }) }], opacity: slam.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0, 1, 1] }) }}>
+              <Text style={{ color: BG, fontSize: 84, fontWeight: '900' }}>{level}</Text>
+            </Animated.View>
+            <Text style={{ color: '#fff', fontSize: 24, fontWeight: '900', marginTop: 22 }}>{`You reached level ${level}`}</Text>
+            <Text style={{ color: MUTED, fontSize: 13, marginTop: 6, textAlign: 'center' }}>{hasItems ? 'A reward is waiting for you' : data.tease}</Text>
+          </View>
+        )}
+        {step === 1 && (
+          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+            <Animated.View style={{ backgroundColor: Y, borderRadius: 8, paddingVertical: 5, paddingHorizontal: 14, transform: [{ rotate: '-3deg' }, { scale: stamp.interpolate({ inputRange: [0, 1], outputRange: [2.2, 1] }) }], opacity: stamp }}>
+              <Text style={{ color: BG, fontWeight: '900', letterSpacing: 2, fontSize: 12 }}>NEW UNLOCK</Text>
+            </Animated.View>
+            <View style={{ flexDirection: 'row', justifyContent: 'center', marginTop: 28 }}>
+              {fresh.slice(0, 3).map((x, i) => (
+                <Animated.View key={x.id} style={{ marginHorizontal: 8, alignItems: 'center', transform: [{ scale: pop[i].interpolate({ inputRange: [0, 1], outputRange: [0.2, 1] }) }], opacity: pop[i] }}>
+                  <View style={{ width: fresh.length > 1 ? 92 : 130, height: fresh.length > 1 ? 92 : 130, borderRadius: 70, borderWidth: 5, borderColor: x.color || Y, backgroundColor: CARD, alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ fontSize: fresh.length > 1 ? 40 : 60, color: x.color || undefined }}>{AVATARS.includes(x) || BADGES.includes(x) ? x.icon : '●'}</Text>
+                  </View>
+                  <Text style={{ color: '#fff', fontWeight: '900', fontSize: 15, marginTop: 10 }}>{x.name}</Text>
+                  <Text style={{ color: MUTED, fontSize: 11 }}>{kindOf(x)}</Text>
+                </Animated.View>
+              ))}
+            </View>
+            <View style={{ marginTop: 26, width: '100%', maxWidth: 360, backgroundColor: CARD, borderWidth: 2, borderColor: '#4A431A', borderRadius: 18, padding: 12, flexDirection: 'row', alignItems: 'center' }}>
+              <Avatar id={look.avatar} ring={look.ring} size={40} flat />
+              <View style={{ marginLeft: 10 }}>
+                <Text style={{ color: '#fff', fontWeight: '800' }}>{data.name || 'You'}</Text>
+                <Text style={{ color: MUTED, fontSize: 11 }}>How others will see you</Text>
+              </View>
+            </View>
+          </View>
+        )}
+        {step === 2 && (
+          <View style={{ flex: 1, alignItems: 'center', padding: 24, paddingTop: 70 }}>
+            <Text style={{ color: Y, fontWeight: '800', letterSpacing: 2, fontSize: 12 }}>LOOKING GOOD</Text>
+            <View style={{ marginTop: 16 }}><Avatar id={look.avatar} ring={look.ring} size={96} /></View>
+            <Text style={{ color: '#fff', fontWeight: '900', fontSize: 20 }}>{deco(data.name || 'You', look)}</Text>
+            {!!nx && (
+              <View style={{ marginTop: 22, width: '100%', maxWidth: 360, backgroundColor: CARD, borderWidth: 2, borderColor: '#4A431A', borderRadius: 18, padding: 14 }}>
+                <Text style={{ color: Y, fontWeight: '800', fontSize: 12, letterSpacing: 1 }}>{`NEXT REWARD · LEVEL ${nx.level}`}</Text>
+                <View style={{ flexDirection: 'row', marginTop: 10 }}>
+                  {need.slice(0, 4).map(x => (
+                    <View key={x.id} style={{ width: 48, height: 48, borderRadius: 14, borderWidth: 2, borderColor: '#4A431A', backgroundColor: BG, alignItems: 'center', justifyContent: 'center', marginRight: 8, opacity: 0.7 }}><Text style={{ fontSize: 22 }}>🔒</Text></View>
+                  ))}
+                </View>
+                <View style={{ height: 8, borderRadius: 5, backgroundColor: BG, borderWidth: 1, borderColor: '#4A431A', marginTop: 12, overflow: 'hidden' }}><View style={{ width: `${Math.round(prog * 100)}%`, height: '100%', backgroundColor: Y }} /></View>
+                <Text style={{ color: MUTED, fontSize: 11, marginTop: 6 }}>{`${Math.max(0, xpForLevel(nx.level) - data.xp)} XP to go`}</Text>
+              </View>
+            )}
+          </View>
+        )}
+        <View style={{ position: 'absolute', left: 20, right: 20, bottom: 28 }}>
+          {step === 0 && <Button active onPress={() => (hasItems ? setStep(1) : onClose())}>{hasItems ? 'See your reward →' : 'Keep going'}</Button>}
+          {step === 1 && (<>
+            <Button active onPress={() => { onWear(); setStep(2); }}>Wear it now →</Button>
+            <TouchableOpacity onPress={() => setStep(2)}><Text style={{ color: MUTED, fontWeight: '700', textAlign: 'center', marginTop: 14 }}>Maybe later</Text></TouchableOpacity>
+          </>)}
+          {step === 2 && (<>
+            <Button active onPress={onMore}>Customize more</Button>
+            <TouchableOpacity onPress={onClose}><Text style={{ color: MUTED, fontWeight: '700', textAlign: 'center', marginTop: 14 }}>Back to learning</Text></TouchableOpacity>
+          </>)}
+        </View>
+      </View>
+    </Modal>
+  );
+};
+
 const QOTD_AR = [
   'What’s a word or phrase you grew up hearing at home?', 'Which dialect did you hear first, and where?', 'What’s a phrase you wish you had learned sooner?',
   'How do you greet family and friends in your dialect?', 'What’s a saying your family uses, and what does it mean?', 'Which food word do you love saying in your dialect?',
@@ -3777,10 +3945,13 @@ export default function App() {
   const [openPostId, setOpenPostId] = useState(null);
   const [exView, setExView] = useState('find');
   const [lb, setLb] = useState(null);
+  const [unlock, setUnlock] = useState(null); // full-screen level-up celebration
+  const [unlockStep, setUnlockStep] = useState(0);
+  const [battlePick, setBattlePick] = useState(false);
   const [ask, setAsk] = useState(null); // { text, dialect } while the "ask about this phrase" sheet is open
   const [profView, setProfView] = useState('main'); // main | edit | look | settings
   const [lookTab, setLookTab] = useState('Avatar');
-  const openLook = () => { setProfView('look'); setTab('Profile'); };
+  const openLook = () => { setHints(h => (h.unlockNote ? { ...h, unlockNote: null } : h)); setProfView('look'); setTab('Profile'); };
   const [hiTarget, setHiTarget] = useState(null);
   const [hiText, setHiText] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
@@ -4245,19 +4416,24 @@ export default function App() {
   useEffect(() => {
     if (!hydrated) return;
     if (seenLevel === null) { setSeenLevel(level); return; } // first run of this feature: no pop-up for past levels
-    if (level <= seenLevel || dialog || tab === 'Practice' || tab === 'Speed') return; // wait until the results screen is closed
+    if (level <= seenLevel || dialog || unlock) return;
+    if (tab === 'Practice' || tab === 'Speed') return; // wait until the results screen is closed
     const fresh = [...AVATARS, ...RINGS, ...BADGES.filter(b => b.level)].filter(x => x.level > seenLevel && x.level <= level);
     setSeenLevel(level);
     const nx = nextUnlockAfter(level);
     const toGo = lvl => Math.max(0, xpForLevel(lvl) - habit.xp);
-    const first = level < PROFILE_FROM
-      ? `Level ${PROFILE_FROM} unlocks your own avatar, ring colour and badge — ${toGo(PROFILE_FROM)} XP to go.`
-      : nx ? `Next up: ${nx.icon} ${nx.name} at level ${nx.level} (${toGo(nx.level)} XP to go).` : 'You’ve unlocked everything.';
-    showDialog(`Level ${level}!`, `${fresh.length ? `You unlocked:\n${fresh.map(x => `${x.icon} ${x.name}`).join('\n')}\n\n` : ''}${first}`, [
-      { text: 'Later' },
-      { text: level < PROFILE_FROM ? 'Preview it' : 'Customize', primary: true, onPress: () => openLook() }
-    ]);
-  }, [hydrated, level, seenLevel, dialog, tab]);
+    const tease = level < PROFILE_FROM
+      ? `Level ${PROFILE_FROM} unlocks your own avatar, ring colour and badge. ${toGo(PROFILE_FROM)} XP to go.`
+      : nx ? `Next up: ${nx.icon} ${nx.name} at level ${nx.level}.` : 'You’ve unlocked everything.';
+    if (fresh.length) {
+      const pick = k => fresh.find(x => (k === 'avatar' ? AVATARS : k === 'ring' ? RINGS : BADGES).includes(x));
+      const patch = {};
+      ['avatar', 'ring', 'badge'].forEach(k => { const it = pick(k); if (it) patch[k] = it.id; });
+      setHints(h => ({ ...h, unlockNote: { patch, label: fresh.map(x => x.name).join(' · '), icon: fresh[0].icon } }));
+    }
+    setUnlockStep(0);
+    setUnlock({ level, fresh, nx, tease, xp: habit.xp, name: profileName });
+  }, [hydrated, level, seenLevel, dialog, tab, celeDone, unlock]);
 
   /* ── Share your look with others once the server knows you ── */
   useEffect(() => {
@@ -4637,6 +4813,11 @@ export default function App() {
     setTimeout(() => setSpeed(sp => (sp && !sp.over ? { ...sp, picked: null, i: sp.i + 1 } : sp)), ok ? 350 : 900);
   };
 
+  const wearNote = () => {
+    const n = hints.unlockNote;
+    if (!n) return;
+    chooseStyle(n.patch || {});
+  };
   const loadLb = async () => {
     if (!API_URL || !keyRef.current) return;
     try { setLb(await api('/api/speed/top')); } catch (e) { /* the board is optional */ }
@@ -4888,6 +5069,7 @@ export default function App() {
   const chooseStyle = async patch => {
     const next = { ...myStyle, ...patch };
     setPreview(null);
+    setHints(h => (h.unlockNote ? { ...h, unlockNote: null } : h));
     setMyStyle({ ...next, synced: false }); // the effect above sends it to the server
   };
   const tryOn = (patch) => setPreview(pv => ({ ...(pv || {}), ...patch }));
@@ -5366,6 +5548,17 @@ export default function App() {
             <HomeChip>{`Lvl ${level}`}</HomeChip>
           </View>
         </View>
+        {!!hints.unlockNote && (
+          <View style={{ backgroundColor: '#3A3210', borderWidth: 2, borderColor: Y, borderRadius: 18, padding: 12, flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}>
+            <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: Y, alignItems: 'center', justifyContent: 'center', marginRight: 10 }}><Text style={{ fontSize: 22 }}>{hints.unlockNote.icon || '🎁'}</Text></View>
+            <TouchableOpacity style={{ flex: 1 }} activeOpacity={0.8} onPress={openLook}>
+              <Text style={{ color: Y, fontWeight: '900', fontSize: 11, letterSpacing: 1 }}>NEW UNLOCK</Text>
+              <Text style={{ color: '#fff', fontWeight: '800' }} numberOfLines={1}>{hints.unlockNote.label}</Text>
+              <Text style={{ color: MUTED, fontSize: 11 }}>Tap to wear it now</Text>
+            </TouchableOpacity>
+            <Button small active onPress={() => { wearNote(); }}>Wear</Button>
+          </View>
+        )}
 
         <Card style={styles.todayCard}>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
@@ -6326,6 +6519,14 @@ export default function App() {
     if (grp.mode === 'group' && chal.view === 'list') return renderGroupBattles();
     const { view, list, target, active, result, busy } = chal;
     const names = c => c.other.name || 'Someone';
+    const recordNow = (() => {
+      const fin = (list || []).filter(c => c.status === 'done');
+      const w = fin.filter(c => c.result === 'win').length;
+      const l = fin.filter(c => c.result === 'lose' || c.result === 'loss' || c.result === 'lost').length;
+      let streak = 0;
+      for (const c of fin) { if (c.result === 'win') streak += 1; else break; }
+      return { w, l, streak };
+    })();
     const back = () => setChal(c => ({ ...c, view: 'list', target: null, active: null, result: null }));
     if (view === 'play' && active) return <View style={{ height: 200 }} />;
     if (view === 'result' && result) {
@@ -6333,15 +6534,36 @@ export default function App() {
       const headline = r.status !== 'done' ? 'Your answers are in' : r.result === 'win' ? 'You won!' : r.result === 'draw' ? 'A draw' : 'So close!';
       return (
         <View>
-          <View style={styles.hero}>
-            <Text style={styles.heroEyebrow}>{r.course.toUpperCase()} · vs {names(r).toUpperCase()}</Text>
-            <Text style={styles.heroTitle}>{headline}</Text>
-            <Text style={styles.heroText}>
-              {r.status === 'done' ? `You ${r.my_score} · ${names(r)} ${r.opp_score}` : `You scored ${r.my_score}/${r.total}. ${names(r)} has 24 hours to play. We’ll tell you the result.`}
-              {r.status === 'done' && r.my_score === r.opp_score ? '\nTied on score, so the faster player wins.' : ''}
-            </Text>
-            {!!r.xp && <Text style={styles.heroText}>+{r.xp} XP</Text>}
-          </View>
+          {r.status === 'done' ? (
+            <View style={{ backgroundColor: r.result === 'win' ? '#3A3210' : CARD, borderWidth: 2, borderColor: r.result === 'win' ? Y : '#4A431A', borderRadius: 22, padding: 18, alignItems: 'center', overflow: 'hidden', marginBottom: 12 }}>
+              {r.result === 'win' && <Confetti count={36} />}
+              <Text style={{ color: MUTED, fontWeight: '800', fontSize: 11, letterSpacing: 1 }}>{r.course.toUpperCase()} · vs {names(r).toUpperCase()}</Text>
+              <View style={{ backgroundColor: r.result === 'win' ? Y : '#4A431A', borderRadius: 10, paddingVertical: 6, paddingHorizontal: 18, marginTop: 12, transform: [{ rotate: '-2deg' }] }}>
+                <Text style={{ color: r.result === 'win' ? BG : '#fff', fontWeight: '900', fontSize: 26, letterSpacing: 3 }}>{r.result === 'win' ? 'VICTORY' : r.result === 'draw' ? 'DRAW' : 'SO CLOSE'}</Text>
+              </View>
+              <Text style={{ color: '#fff', fontWeight: '900', fontSize: 40, marginTop: 14 }}>{r.my_score} – {r.opp_score}</Text>
+              <Text style={{ color: MUTED, fontSize: 13, marginTop: 2 }}>{headline}</Text>
+              {r.my_score === r.opp_score && <Text style={{ color: MUTED, fontSize: 12, marginTop: 4 }}>Tied on score, so the faster player wins.</Text>}
+              <View style={{ flexDirection: 'row', marginTop: 14 }}>
+                {!!r.xp && <View style={{ backgroundColor: BG, borderWidth: 1, borderColor: '#4A431A', borderRadius: 14, paddingVertical: 8, paddingHorizontal: 16, alignItems: 'center', marginHorizontal: 5 }}><Text style={{ color: Y, fontWeight: '900', fontSize: 18 }}>{`+${r.xp} XP`}</Text><Text style={styles.tiny}>Earned</Text></View>}
+                {r.result === 'win' && recordNow.streak > 1 && <View style={{ backgroundColor: BG, borderWidth: 1, borderColor: '#4A431A', borderRadius: 14, paddingVertical: 8, paddingHorizontal: 16, alignItems: 'center', marginHorizontal: 5 }}><Text style={{ color: Y, fontWeight: '900', fontSize: 18 }}>{recordNow.streak} 🔥</Text><Text style={styles.tiny}>Win streak</Text></View>}
+              </View>
+              {r.result === 'win' && duelWins < 3 && (
+                <View style={{ width: '100%', marginTop: 14 }}>
+                  <Text style={{ color: MUTED, fontSize: 11 }}>{`Duelist badge · ${duelWins}/3 wins`}</Text>
+                  <View style={{ height: 8, borderRadius: 5, backgroundColor: BG, borderWidth: 1, borderColor: '#4A431A', marginTop: 5, overflow: 'hidden' }}><View style={{ width: `${Math.round(duelWins / 3 * 100)}%`, height: '100%', backgroundColor: Y }} /></View>
+                </View>
+              )}
+              {r.result === 'win' && duelWins === 3 && <Text style={{ color: Y, fontWeight: '800', marginTop: 12 }}>⚔️ Duelist badge unlocked</Text>}
+            </View>
+          ) : (
+            <View style={styles.hero}>
+              <Text style={styles.heroEyebrow}>{r.course.toUpperCase()} · vs {names(r).toUpperCase()}</Text>
+              <Text style={styles.heroTitle}>{headline}</Text>
+              <Text style={styles.heroText}>{`You scored ${r.my_score}/${r.total}. ${names(r)} has 24 hours to play. We’ll tell you the result.`}</Text>
+              {!!r.xp && <Text style={styles.heroText}>+{r.xp} XP</Text>}
+            </View>
+          )}
           {!!r.review && (
             <Card>
               <Text style={styles.eyebrow}>REVIEW</Text>
@@ -6355,7 +6577,7 @@ export default function App() {
             </Card>
           )}
           {r.status === 'done' && r.other.id && <Button active onPress={() => setChal(c => ({ ...c, view: 'new', target: { id: r.other.id, name: r.other.name }, result: null }))}>Rematch</Button>}
-          <Button onPress={back}>‹ Back to challenges</Button>
+          <Button onPress={back}>‹ Back to battles</Button>
         </View>
       );
     }
@@ -6392,40 +6614,69 @@ export default function App() {
     return (
       <View>
         {battleModeBar}
-        <Card>
+        <View style={{ backgroundColor: CARD, borderWidth: 2, borderColor: '#4A431A', borderRadius: 22, padding: 14, marginBottom: 12 }}>
           <Text style={styles.eyebrow}>QUIZ BATTLES</Text>
-          <Text style={styles.body}>Test your dialect knowledge against another member. Wins: {duelWins}{duelWins >= 3 ? ' · Duelist badge unlocked' : ' · win 3 to unlock the Duelist badge'}</Text>
-        </Card>
+          <View style={{ flexDirection: 'row', marginTop: 8 }}>
+            {[[Math.max(duelWins, recordNow.w), 'WINS', Y], [recordNow.l, 'LOSSES', '#fff'], [recordNow.streak, 'WIN STREAK', Y]].map(([n, lab, col]) => (
+              <View key={lab} style={{ flex: 1, alignItems: 'center' }}>
+                <Text style={{ color: col, fontWeight: '900', fontSize: 28 }}>{n}</Text>
+                <Text style={{ color: MUTED, fontSize: 10, fontWeight: '800', letterSpacing: 1 }}>{lab}</Text>
+              </View>
+            ))}
+          </View>
+          <View style={{ marginTop: 12 }}>
+            <Text style={{ color: MUTED, fontSize: 12 }}>{duelWins >= 3 ? '⚔️ Duelist badge unlocked' : `⚔️ Duelist badge · ${duelWins}/3 wins`}</Text>
+            <View style={{ height: 8, borderRadius: 5, backgroundColor: BG, borderWidth: 1, borderColor: '#4A431A', marginTop: 5, overflow: 'hidden' }}><View style={{ width: `${Math.round(Math.min(duelWins, 3) / 3 * 100)}%`, height: '100%', backgroundColor: Y }} /></View>
+          </View>
+        </View>
+        <View style={{ flexDirection: 'row', marginBottom: 12 }}>
+          <View style={{ flex: 2, marginRight: 8 }}><Button active onPress={() => setBattlePick(v => !v)}>⚔️ Challenge someone</Button></View>
+          <View style={{ flex: 1 }}><Button onPress={() => { setGrp(g => ({ ...g, mode: 'group', view: 'list' })); setChal(c => ({ ...c, view: 'list' })); }}>Group battle</Button></View>
+        </View>
         {!chal.loaded && <Text style={styles.muted}>Loading…</Text>}
-        {forMe.length > 0 && <Text style={styles.sectionTitle}>Waiting for you</Text>}
+        {forMe.length > 0 && <Text style={styles.sectionTitle}>Your turn</Text>}
         {forMe.map(c => (
-          <Card key={c.id}>
-            <Text style={styles.postMeta}>{names(c)} challenged you</Text>
-            <Text style={styles.muted}>{c.course} · {timeLeft(c.expires_at - nowS)}</Text>
-            <View style={styles.rowWrap}>
-              <Button small active disabled={busy} onPress={() => startChallengePlay(c.id)}>Play ▶</Button>
-              {!c.i_started && <Button small onPress={() => declineChallenge(c.id)}>Decline</Button>}
+          <View key={c.id} style={{ backgroundColor: '#3A3210', borderWidth: 2, borderColor: Y, borderRadius: 20, padding: 14, marginBottom: 10 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Text style={{ color: Y, fontWeight: '900', fontSize: 11, letterSpacing: 1 }}>YOUR TURN</Text>
+              <View style={{ backgroundColor: BG, borderRadius: 10, paddingVertical: 3, paddingHorizontal: 9 }}><Text style={{ color: '#fff', fontSize: 11, fontWeight: '800' }}>⏱ {timeLeft(c.expires_at - nowS)}</Text></View>
             </View>
-          </Card>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginVertical: 12 }}>
+              <View style={{ alignItems: 'center', width: 90 }}><Avatar id={myStyle.avatar} ring={myStyle.ring} size={52} /><Text style={{ color: '#fff', fontWeight: '800', fontSize: 12, marginTop: 4 }} numberOfLines={1}>You</Text></View>
+              <Text style={{ color: Y, fontWeight: '900', fontSize: 22, marginHorizontal: 10 }}>VS</Text>
+              <View style={{ alignItems: 'center', width: 90 }}><Avatar id={c.other.avatar} ring={c.other.ring} size={52} fallback={names(c).slice(0, 1)} /><Text style={{ color: '#fff', fontWeight: '800', fontSize: 12, marginTop: 4 }} numberOfLines={1}>{names(c)}</Text></View>
+            </View>
+            <Text style={{ color: MUTED, textAlign: 'center', fontSize: 12, marginBottom: 10 }}>{names(c)} challenged you · {c.course}</Text>
+            <Button active disabled={busy} onPress={() => startChallengePlay(c.id)}>Play now ▶</Button>
+            {!c.i_started && <TouchableOpacity onPress={() => declineChallenge(c.id)}><Text style={{ color: MUTED, fontWeight: '700', textAlign: 'center', marginTop: 10 }}>Decline</Text></TouchableOpacity>}
+          </View>
         ))}
         {waitingThem.length > 0 && <Text style={styles.sectionTitle}>Waiting for them</Text>}
         {waitingThem.map(c => (
-          <Card key={c.id}>
+          <View key={c.id} style={{ backgroundColor: CARD, borderWidth: 1, borderColor: '#4A431A', borderRadius: 16, padding: 12, marginBottom: 8, opacity: c.my_done ? 0.85 : 1 }}>
             <Text style={styles.postMeta}>{names(c)} · {c.course}</Text>
             <Text style={styles.muted}>{c.my_done ? `You scored ${c.my_score}/${c.total}. ` : ''}{c.my_done ? 'Waiting for them to play' : 'You haven’t played yet'} · {timeLeft(c.expires_at - nowS)}</Text>
             {!c.my_done && <View style={styles.rowWrap}><Button small active disabled={busy} onPress={() => startChallengePlay(c.id)}>Play ▶</Button></View>}
-          </Card>
+          </View>
         ))}
         {finished.length > 0 && <Text style={styles.sectionTitle}>Results</Text>}
-        {finished.map(c => (
-          <TouchableOpacity key={c.id} activeOpacity={0.8} onPress={() => viewChallengeResult(c)} style={styles.courseCard}>
-            <Text style={styles.postMeta}>{c.result === 'win' ? 'Won' : c.result === 'draw' ? 'Draw' : 'Lost'} vs {names(c)}{!c.seen ? '  · NEW' : ''}</Text>
-            <Text style={styles.muted}>{c.course} · {c.my_score}–{c.opp_score} · tap to review</Text>
-          </TouchableOpacity>
-        ))}
-        <Text style={styles.sectionTitle}>Start a battle</Text>
-        {people.length === 0 && <Text style={styles.muted}>Members will appear here. You can also open anyone’s profile and tap Challenge.</Text>}
-        {people.map(m => (
+        {finished.map(c => {
+          const tag = c.result === 'win' ? 'W' : c.result === 'draw' ? 'D' : 'L';
+          const col = c.result === 'win' ? Y : c.result === 'draw' ? MUTED : '#E5604A';
+          return (
+            <TouchableOpacity key={c.id} activeOpacity={0.8} onPress={() => viewChallengeResult(c)} style={[styles.courseCard, { flexDirection: 'row', alignItems: 'center' }]}>
+              <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: c.result === 'win' ? Y : BG, borderWidth: 2, borderColor: col, alignItems: 'center', justifyContent: 'center', marginRight: 12 }}><Text style={{ color: c.result === 'win' ? BG : col, fontWeight: '900' }}>{tag}</Text></View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.postMeta}>{c.result === 'win' ? 'Won' : c.result === 'draw' ? 'Draw' : 'Lost'} vs {names(c)}{!c.seen ? '  · NEW' : ''}</Text>
+                <Text style={styles.muted}>{c.course} · tap to review</Text>
+              </View>
+              <Text style={{ color: '#fff', fontWeight: '900', fontSize: 16 }}>{c.my_score}–{c.opp_score}</Text>
+            </TouchableOpacity>
+          );
+        })}
+        {(battlePick || (chal.loaded && list.length === 0)) && <Text style={styles.sectionTitle}>Start a battle</Text>}
+        {(battlePick || (chal.loaded && list.length === 0)) && people.length === 0 && <Text style={styles.muted}>Members will appear here. You can also open anyone’s profile and tap Challenge.</Text>}
+        {(battlePick || (chal.loaded && list.length === 0)) && people.map(m => (
           <Card key={m.user_id}>
             <Text style={styles.postMeta}>{deco(m.name, m)}</Text>
             <Text style={styles.muted}>{m.dialect || 'Beyt Al-Lahjat member'}</Text>
@@ -7824,7 +8075,7 @@ export default function App() {
         {(isAdmin ? [...NAV, ['Stats', '▥']] : NAV).map(([name, icon]) => (
           <TouchableOpacity key={name} onPress={() => goTab(name)} style={styles.navItem}>
             <View style={styles.navIconBox}><NavIcon name={name} glyph={icon} color={activeTab === name ? Y : MUTED} /></View>
-            <Text numberOfLines={1} style={[styles.navText, { color: activeTab === name ? Y : MUTED }]}>{name}{name === 'Community' && unread > 0 ? ' •' : ''}</Text>
+            <Text numberOfLines={1} style={[styles.navText, { color: activeTab === name ? Y : MUTED }]}>{name}{name === 'Community' && unread > 0 ? ' •' : ''}{name === 'Profile' && hints.unlockNote ? <Text style={{ color: '#E5604A' }}> •</Text> : null}</Text>
           </TouchableOpacity>
         ))}
       </View>
@@ -7855,6 +8106,10 @@ export default function App() {
         const cc = ALL_COURSES.find(c => c.name === (profileDialect || course)) || ALL_COURSES[0];
         return <TabIntro key={tab} kind={tab} phrase={cc.lessons[0].phrase} meaning={cc.lessons[0].meaning} onClose={() => setHints(h => ({ ...h, ['tour' + tab]: true }))} />;
       })()}
+      {!!unlock && (
+        <UnlockCelebration data={unlock} step={unlockStep} setStep={setUnlockStep} look={myStyle}
+          onWear={wearNote} onMore={() => { setUnlock(null); setFlow(null); setSpeed(null); setCourse(null); openLook(); }} onClose={() => setUnlock(null)} />
+      )}
       <Modal transparent visible={!!ask} animationType="fade" onRequestClose={() => setAsk(null)}>
         <View style={styles.modalBackdrop}>
           <View style={styles.modalBox}>
