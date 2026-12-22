@@ -115,6 +115,24 @@ const AR_EXACT = {
   "Win streak": "سلسلة الفوز",
   "⚔️ Duelist badge unlocked": "⚔️ فُتحت شارة المبارز",
   "Earned": "المكتسب",
+  "‹ All lessons": "‹ كل الدروس",
+  "▶ Continue": "▶ تابع",
+  "START HERE": "ابدأ من هنا",
+  "LESSONS DONE": "دروس مكتملة",
+  "TESTS TAKEN": "اختبارات",
+  "WORD SETS": "مجموعات كلمات",
+  "START": "ابدأ",
+  "NEW": "جديد",
+  "Test": "اختبار",
+  "Speed": "سرعة",
+  "⚡ Speed": "⚡ سرعة",
+  "📚 Words": "📚 كلمات",
+  "📝 Test": "📝 اختبار",
+  "Learn › Listen › Build › Match › Check": "تعلّم › استمع › ابنِ › طابق › تحقق",
+  "About 3 minutes · +10 XP · +5 for no mistakes": "حوالي 3 دقائق · ‎+10 نقاط · ‎+5 بدون أخطاء",
+  "New to Arabic script?": "جديد على الخط العربي؟",
+  "Every phrase shows Latin letters for how to say it. Learn the 28 letters when you’re ready.": "كل عبارة معها حروف لاتينية للنطق. تعلّم الحروف الـ28 عندما تكون مستعدًا.",
+  "Listen to the reply": "استمع إلى الرد",
   "Duelist": "المبارز",
   "Ambassador": "السفير",
   "Community builder": "بنّاء المجتمع",
@@ -884,6 +902,11 @@ const AR_EXACT = {
   "Includes +5 for no mistakes": "يشمل +5 لعدم وجود أخطاء"
 };
 const AR_PATTERNS_RAW = [
+  ["Best test {0}%", "أفضل اختبار {0}%"],
+  ["Lesson {0} · {1}", "الدرس {0} · {1}"],
+  ["▶ Play lesson {0}", "▶ ابدأ الدرس {0}"],
+  ["UNIT {0} · LESSONS {1}–{2}", "الوحدة {0} · الدروس {1}–{2}"],
+  ["{0} of {1} lessons", "{0} من {1} درسًا"],
   ["You reached level {0}", "وصلت إلى المستوى {0}"],
   ["Duelist badge · {0}/3 wins", "شارة المبارز · {0}/3 انتصارات"],
   ["NEXT REWARD · LEVEL {0}", "المكافأة التالية · المستوى {0}"],
@@ -3948,6 +3971,7 @@ export default function App() {
   const [unlock, setUnlock] = useState(null); // full-screen level-up celebration
   const [unlockStep, setUnlockStep] = useState(0);
   const [battlePick, setBattlePick] = useState(false);
+  const [pathOf, setPathOf] = useState(null); // course whose lesson path is open on the Learn tab
   const [ask, setAsk] = useState(null); // { text, dialect } while the "ask about this phrase" sheet is open
   const [profView, setProfView] = useState('main'); // main | edit | look | settings
   const [lookTab, setLookTab] = useState('Avatar');
@@ -4619,7 +4643,7 @@ export default function App() {
     if (hydrated && myId && (tab === 'Home' || tab === 'Invite')) loadReferrals();
   }, [hydrated, myId, tab]);
 
-  const goTab = name => { setTab(name); if (name === 'Stats' && adminReports !== null) loadStats(); };
+  const goTab = name => { if (name === 'Learn') setPathOf(null); setTab(name); if (name === 'Stats' && adminReports !== null) loadStats(); };
 
   const openProfile = (person, from) => {
     setViewing(person);
@@ -5726,89 +5750,212 @@ export default function App() {
     );
   };
 
-  const renderLearn = () => (
-    <ScrollView contentContainerStyle={styles.content}>
-      <Header title="Learn" sub={mode === 'english' ? 'Choose a course to learn English.' : 'Choose a dialect and start learning.'} />
-      <View style={[styles.rowWrap, { marginBottom: 6 }]}>
-        <Button small active={mode === 'arabic'} onPress={() => { setMode('arabic'); setCourse(null); setProfileDialect('None'); }}>I’m learning Arabic</Button>
-        <Button small active={mode === 'english'} onPress={() => { setMode('english'); setCourse(null); setProfileDialect('None'); }}>أتعلّم الإنجليزية</Button>
-      </View>
-      <Card>
-        <Text style={styles.sectionTitleFirst}>Your progress</Text>
-        <Text style={styles.progressText}>{done} of {totalLessons} lessons completed</Text>
-        <ProgressBar value={done / totalLessons} />
-      </Card>
-      {mode === 'arabic' && (
-        <Card>
-          <Text style={styles.sectionTitleFirst}>New to Arabic script?</Text>
-          <Text style={styles.muted}>Every phrase comes with Latin letters showing how to say it. Learn the 28 letters at your own pace.</Text>
-          <View style={[styles.rowWrap, { marginTop: 8 }]}>
-            <Button small active onPress={() => setLettersOpen(true)}>The Arabic letters</Button>
-            <Button small onPress={() => setReadHelp(r => !r)}>{readHelp ? 'Latin letters: on' : 'Latin letters: off'}</Button>
-          </View>
-        </Card>
-      )}
-      <Text style={styles.sectionTitle}>{mode === 'english' ? 'English courses' : 'Available dialects'}</Text>
-      {courseList.map(c => (
-        <CourseCard key={c.name} item={{ ...c, wordCount: wordBankFor(c.name).reduce((n, g) => n + g.words.length, 0) }} completed={completed} best={bestScores[c.name]} speedBest={speedBest[c.name]} level={levels[c.name] && levels[c.name].label} onOpen={() => startCourse(c.name)} onTest={() => startTest(c.name)} onSpeed={() => startSpeed(c.name)} onWords={WORD_BANK[c.name] ? () => openWords(c.name) : null} />
+  const modeSwitch = (
+    <View style={{ flexDirection: 'row', backgroundColor: CARD, borderWidth: 1.5, borderColor: '#4A431A', borderRadius: 999, padding: 3, marginBottom: 12 }}>
+      {[['arabic', 'I’m learning Arabic'], ['english', 'أتعلّم الإنجليزية']].map(([m, label]) => (
+        <TouchableOpacity key={m} activeOpacity={0.8} style={{ flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: 999, backgroundColor: mode === m ? Y : 'transparent' }}
+          onPress={() => { setMode(m); setCourse(null); setPathOf(null); setProfileDialect('None'); }}>
+          <Text style={{ color: mode === m ? BG : MUTED, fontWeight: '800', fontSize: 12 }}>{label}</Text>
+        </TouchableOpacity>
       ))}
-    </ScrollView>
+    </View>
   );
+
+  const renderLearn = () => {
+    if (pathOf && ALL_COURSES.find(x => x.name === pathOf)) return renderPath();
+    const rc = pickResumeCourse();
+    const rIdx = nextLessonOf(rc);
+    const rDone = rc.lessons.filter((_, i) => completed[`${rc.name}-${i}`]).length;
+    const stat = (n, label) => (
+      <View style={{ flex: 1, backgroundColor: CARD, borderWidth: 1.5, borderColor: '#4A431A', borderRadius: 14, paddingVertical: 8, alignItems: 'center', marginHorizontal: 4 }}>
+        <Text style={{ color: Y, fontWeight: '900', fontSize: 18 }}>{n}</Text>
+        <Text style={{ color: MUTED, fontSize: 9, fontWeight: '700' }}>{label}</Text>
+      </View>
+    );
+    return (
+      <ScrollView contentContainerStyle={styles.content}>
+        <Header title="Learn" sub={mode === 'english' ? 'Choose a course to learn English.' : 'Choose a dialect and start learning.'} />
+        {modeSwitch}
+        <View style={{ backgroundColor: '#2E2A12', borderWidth: 2, borderColor: Y, borderRadius: 22, padding: 14, marginBottom: 12 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <GoalRing value={rDone / LESSONS_PER_COURSE} big={rDone} small={`/${LESSONS_PER_COURSE}`} size={64} />
+            <View style={{ flex: 1, marginLeft: 12 }}>
+              <Text style={{ color: Y, fontWeight: '800', fontSize: 10, letterSpacing: 1.2 }}>{rDone === 0 ? 'START HERE' : 'CONTINUE'}</Text>
+              <Text style={{ color: '#fff', fontWeight: '900', fontSize: 16 }}>{rc.flag} {rc.name}</Text>
+              <Text style={{ color: MUTED, fontSize: 11 }} numberOfLines={1}>{`Lesson ${rIdx + 1} · ${rc.lessons[rIdx].title}`}</Text>
+            </View>
+          </View>
+          <View style={{ marginTop: 12 }}><Button active onPress={continueLearning}>▶ Continue</Button></View>
+        </View>
+        <Card>
+          <Text style={styles.sectionTitleFirst}>Your progress</Text>
+          <Text style={styles.progressText}>{done} of {totalLessons} lessons completed</Text>
+          <ProgressBar value={done / totalLessons} />
+        </Card>
+        <View style={{ flexDirection: 'row', marginHorizontal: -4, marginBottom: 12 }}>
+          {stat(done, 'LESSONS DONE')}
+          {stat(Object.keys(bestScores).length, 'TESTS TAKEN')}
+          {stat(Object.keys(wordsDone).length, 'WORD SETS')}
+        </View>
+        {mode === 'arabic' && (
+          <View style={{ borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#4A431A', borderRadius: 16, padding: 12, marginBottom: 12 }}>
+            <Text style={{ color: '#fff', fontWeight: '800', fontSize: 13 }}>New to Arabic script?</Text>
+            <Text style={{ color: MUTED, fontSize: 11, marginTop: 2 }}>Every phrase shows Latin letters for how to say it. Learn the 28 letters when you’re ready.</Text>
+            <View style={[styles.rowWrap, { marginTop: 8 }]}>
+              <Button small active onPress={() => setLettersOpen(true)}>The Arabic letters</Button>
+              <Button small onPress={() => setReadHelp(r => !r)}>{readHelp ? 'Latin letters: on' : 'Latin letters: off'}</Button>
+            </View>
+          </View>
+        )}
+        <Text style={styles.sectionTitle}>{mode === 'english' ? 'English courses' : 'Available dialects'}</Text>
+        {courseList.map(c => {
+          const n = c.lessons.filter((_, i) => completed[`${c.name}-${i}`]).length;
+          const lv = levels[c.name] && levels[c.name].label;
+          const mini = (icon, label, onPress) => (
+            <TouchableOpacity key={label} onPress={onPress} activeOpacity={0.8} style={{ flex: 1, borderWidth: 1.5, borderColor: '#4A431A', borderRadius: 12, paddingVertical: 6, alignItems: 'center', marginHorizontal: 3 }}>
+              <Text style={{ fontSize: 14 }}>{icon}</Text>
+              <Text style={{ color: '#fff', fontSize: 10, fontWeight: '700' }}>{label}</Text>
+            </TouchableOpacity>
+          );
+          return (
+            <View key={c.name} style={{ backgroundColor: CARD, borderWidth: 2, borderColor: c.name === rc.name && rDone > 0 ? Y : '#4A431A', borderRadius: 20, padding: 12, marginBottom: 10 }}>
+              <TouchableOpacity activeOpacity={0.8} onPress={() => (n > 0 || levels[c.name] ? setPathOf(c.name) : startCourse(c.name))} style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <Text style={{ fontSize: 30, marginRight: 10 }}>{c.flag}</Text>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ color: '#fff', fontWeight: '900', fontSize: 15 }}>{c.name}</Text>
+                  <Text style={{ color: MUTED, fontSize: 11 }}>{c.lang === 'en' ? `${c.region} English` : `${c.region} Arabic`} · {LESSONS_PER_COURSE} lessons{lv ? ` · ${lv}` : ''}</Text>
+                </View>
+                {n > 0
+                  ? <GoalRing value={n / LESSONS_PER_COURSE} big={n} small={`/${LESSONS_PER_COURSE}`} size={46} />
+                  : <View style={{ borderWidth: 1.5, borderColor: Y, borderRadius: 999, paddingVertical: 5, paddingHorizontal: 10 }}><Text style={{ color: Y, fontWeight: '900', fontSize: 11 }}>NEW</Text></View>}
+              </TouchableOpacity>
+              <View style={{ marginTop: 10 }}>
+                <ProgressBar value={n / LESSONS_PER_COURSE} />
+                <Text style={styles.tiny}>{n}/{LESSONS_PER_COURSE} lessons completed{bestScores[c.name] !== undefined ? ` · best test ${bestScores[c.name]}%` : ''}</Text>
+              </View>
+              <View style={{ flexDirection: 'row', marginTop: 10, marginHorizontal: -3 }}>
+                {mini('📝', 'Test', () => startTest(c.name))}
+                {mini('⚡', 'Speed', () => startSpeed(c.name))}
+                {WORD_BANK[c.name] ? mini('📚', 'Words', () => openWords(c.name)) : null}
+              </View>
+            </View>
+          );
+        })}
+      </ScrollView>
+    );
+  };
+
+  const renderPath = () => {
+    const c = ALL_COURSES.find(x => x.name === pathOf);
+    const n = c.lessons.filter((_, i) => completed[`${c.name}-${i}`]).length;
+    const cur = nextLessonOf(c);
+    const UNIT = 5;
+    const units = Array.from({ length: Math.ceil(c.lessons.length / UNIT) }, (_, u) => u);
+    return (
+      <View style={{ flex: 1 }}>
+        <ScrollView contentContainerStyle={[styles.content, { paddingBottom: 90 }]}>
+          <TouchableOpacity onPress={() => setPathOf(null)}><Text style={styles.back}>‹ Back to dialects</Text></TouchableOpacity>
+          <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 10 }}>
+            <Text style={{ fontSize: 30, marginRight: 10 }}>{c.flag}</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: '#fff', fontWeight: '900', fontSize: 18 }}>{c.name}</Text>
+              <Text style={{ color: MUTED, fontSize: 11 }}>{`${n} of ${c.lessons.length} lessons`}</Text>
+            </View>
+            <GoalRing value={n / c.lessons.length} big={n} small={`/${c.lessons.length}`} size={48} />
+          </View>
+          <View style={{ marginBottom: 10 }}>
+            <ProgressBar value={n / c.lessons.length} />
+            <Text style={styles.tiny}>{n}/{c.lessons.length} lessons completed</Text>
+          </View>
+          <View style={[styles.rowWrap, { marginBottom: 10 }]}>
+            <Button small onPress={() => startSpeed(c.name)}>⚡ Speed</Button>
+            {WORD_BANK[c.name] ? <Button small onPress={() => openWords(c.name)}>📚 Words</Button> : null}
+            <Button small onPress={() => startTest(c.name)}>📝 Test</Button>
+          </View>
+          {units.map(u => (
+            <View key={u}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', marginVertical: 8 }}>
+                <View style={{ flex: 1, height: 1, backgroundColor: '#4A431A' }} />
+                <Text style={{ color: Y, fontWeight: '800', fontSize: 10, letterSpacing: 1, marginHorizontal: 8 }}>{`UNIT ${u + 1} · LESSONS ${u * UNIT + 1}–${Math.min(c.lessons.length, (u + 1) * UNIT)}`}</Text>
+                <View style={{ flex: 1, height: 1, backgroundColor: '#4A431A' }} />
+              </View>
+              {c.lessons.slice(u * UNIT, (u + 1) * UNIT).map((l, k) => {
+                const i = u * UNIT + k;
+                const isDone = !!completed[`${c.name}-${i}`];
+                const isCur = i === cur;
+                const off = k % 2 === 0 ? -40 : 40;
+                const sz = isCur ? 54 : 44;
+                return (
+                  <TouchableOpacity key={i} activeOpacity={0.8} accessibilityLabel={`Lesson ${i + 1}`}
+                    onPress={() => { setCourse(c.name); setLessonIndex(i); setSelected(null); setTab('Lesson'); }}
+                    style={{ flexDirection: off < 0 ? 'row' : 'row-reverse', alignItems: 'center', justifyContent: 'center', marginBottom: 12, transform: [{ translateX: off }] }}>
+                    <View style={{ width: sz, height: sz, borderRadius: sz / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: isDone || isCur ? Y : CARD, borderWidth: isCur ? 4 : 3, borderColor: isCur ? '#fff' : isDone ? '#8A6A00' : '#4A431A' }}>
+                      <Text style={{ color: isDone || isCur ? BG : MUTED, fontWeight: '900', fontSize: 16 }}>{isDone ? '✓' : isCur ? '▶' : String(i + 1)}</Text>
+                    </View>
+                    <View style={{ marginHorizontal: 10, maxWidth: 120, alignItems: off < 0 ? 'flex-start' : 'flex-end' }}>
+                      {isCur && <View style={{ backgroundColor: Y, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 2, marginBottom: 2 }}><Text style={{ color: BG, fontSize: 9, fontWeight: '900' }}>START</Text></View>}
+                      <Text style={{ color: isCur || isDone ? '#fff' : MUTED, fontWeight: isCur ? '800' : '600', fontSize: 11 }}>{l.title}</Text>
+                    </View>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          ))}
+        </ScrollView>
+        <View style={styles.stickyBar}>
+          <Button active onPress={() => beginLesson(c.name, cur)}>{`▶ Play lesson ${cur + 1}`}</Button>
+        </View>
+      </View>
+    );
+  };
 
   const renderLesson = () => {
     if (!lesson || !current) return renderLearn();
+    const en = current.lang === 'en';
     return (
       <View style={{ flex: 1 }}>
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={[styles.content, { paddingBottom: 90 }]} keyboardShouldPersistTaps="handled">
-        <TouchableOpacity onPress={() => setTab('Learn')}>
-          <Text style={styles.back}>‹ Back to dialects</Text>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={[styles.content, { paddingBottom: 150 }]} keyboardShouldPersistTaps="handled">
+        <TouchableOpacity onPress={() => { setPathOf(current.name); setTab('Learn'); }}>
+          <Text style={styles.back}>‹ All lessons</Text>
         </TouchableOpacity>
-        <Header title={current.name} sub={`Lesson ${lessonIndex + 1} of ${LESSONS_PER_COURSE} · ${lesson.title}`} />
-        <View style={styles.rowWrap}>
-          <Button small active={autoVoice} onPress={() => setAutoVoice(v => !v)}>{autoVoice ? '🔊 Auto-play voice: on' : '🔇 Auto-play voice: off'}</Button>
-        </View>
-        <Card>
-          <Text style={styles.eyebrow}>{current.lang === 'en' ? 'ABOUT THIS COURSE' : 'ABOUT THIS DIALECT'}</Text>
-          <Text style={styles.body}>{current.note}</Text>
-        </Card>
-        <Card>
-          <Text style={styles.eyebrow}>THE SITUATION</Text>
-          <Text style={styles.body}>{lesson.title}</Text>
-          <Text style={styles.muted}>Imagine yourself in this everyday situation and learn what to say.</Text>
-        </Card>
+        <Header title={`Lesson ${lessonIndex + 1} · ${lesson.title}`} sub={current.name} />
         <View style={styles.phraseBox}>
           <Text style={styles.eyebrow}>YOUR PHRASE</Text>
-          <Text style={current.lang === 'en' ? styles.phraseEn : styles.arabic}>{lesson.phrase}</Text>
+          <Text style={en ? styles.phraseEn : styles.arabic}>{lesson.phrase}</Text>
           <Text style={trStyle()}>{lesson.latin}</Text>
           <Text style={styles.meaning}>{lesson.meaning}</Text>
           <View style={[styles.rowWrap, { marginTop: 12 }]}>
-            <Button small onPress={() => say(lesson.phrase, current.name)}>🔊 Listen</Button>
+            <Button small active onPress={() => say(lesson.phrase, current.name)}>🔊 Listen</Button>
             <Button small onPress={() => say(lesson.phrase, current.name, true)}>Slow</Button>
           </View>
         </View>
-        <Card>
-          <Text style={styles.eyebrow}>A POSSIBLE REPLY</Text>
-          <Text style={current.lang === 'en' ? styles.phraseEnSmall : styles.arabicSmall}>{lesson.reply}</Text>
+        <View style={{ backgroundColor: CARD, borderWidth: 1.5, borderColor: '#4A431A', borderRadius: 16, padding: 12, marginBottom: 10 }}>
+          <Text style={{ color: MUTED, fontSize: 10, fontWeight: '800', letterSpacing: 1 }}>THE SITUATION</Text>
+          <Text style={{ color: '#fff', fontWeight: '700', fontSize: 14, marginTop: 2 }}>{lesson.title}</Text>
+          <Text style={{ color: MUTED, fontSize: 11, marginTop: 2 }}>Imagine yourself in this everyday situation and learn what to say.</Text>
+        </View>
+        <View style={{ backgroundColor: CARD, borderWidth: 1.5, borderColor: '#4A431A', borderRadius: 16, padding: 12, marginBottom: 10 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <Text style={{ color: MUTED, fontSize: 10, fontWeight: '800', letterSpacing: 1 }}>A POSSIBLE REPLY</Text>
+            <TouchableOpacity onPress={() => say(lesson.reply, current.name)} accessibilityLabel="Listen to the reply"><Text style={{ color: Y, fontWeight: '800' }}>🔊</Text></TouchableOpacity>
+          </View>
+          <Text style={[en ? styles.phraseEnSmall : styles.arabicSmall, { textAlign: 'center' }]}>{lesson.reply}</Text>
           <Text style={trStyle()}>{lesson.replyLatin}</Text>
           <Text style={[styles.body, { textAlign: 'center' }]}>{lesson.replyMeaning}</Text>
-          <Button small onPress={() => say(lesson.reply, current.name)}>🔊 Listen to the reply</Button>
-        </Card>
-
-        <Card>
-          <Text style={styles.eyebrow}>PLAY THE LESSON</Text>
-          <Text style={styles.body}>Learn a phrase, play a game on it, learn the reply, play more. XP pops up as you go.</Text>
-          <Text style={styles.muted}>Finish with no mistakes for a +5 XP bonus.</Text>
-        </Card>
-
-        <Button onPress={() => startSpeed(course)}>Speed round</Button>
-        <Button onPress={() => startTest(course)}>Take the end-of-unit test →</Button>
-        <View style={styles.row}>
-          <Button small disabled={lessonIndex === 0} onPress={() => changeLesson(lessonIndex - 1)}>‹ Previous</Button>
-          <Button small disabled={lessonIndex === LESSONS_PER_COURSE - 1} onPress={() => changeLesson(lessonIndex + 1)}>Next lesson ›</Button>
         </View>
+        <Text style={{ color: MUTED, fontSize: 11, textAlign: 'center', fontWeight: '700' }}>Learn › Listen › Build › Match › Check</Text>
+        <Text style={{ color: MUTED, fontSize: 11, textAlign: 'center', marginTop: 3 }}>About 3 minutes · +10 XP · +5 for no mistakes</Text>
+        <TouchableOpacity onPress={() => setAutoVoice(v => !v)} style={{ marginTop: 10 }}>
+          <Text style={{ color: MUTED, fontSize: 12, textAlign: 'center', fontWeight: '700' }}>{autoVoice ? '🔊 Auto-play voice: on' : '🔇 Auto-play voice: off'}</Text>
+        </TouchableOpacity>
       </ScrollView>
       <View style={styles.stickyBar}>
         <Button active onPress={startFlow}>▶ Play this lesson</Button>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 8, paddingHorizontal: 4 }}>
+          <TouchableOpacity disabled={lessonIndex === 0} onPress={() => changeLesson(lessonIndex - 1)}><Text style={{ color: lessonIndex === 0 ? '#4A431A' : MUTED, fontWeight: '700' }}>‹ Previous</Text></TouchableOpacity>
+          <TouchableOpacity onPress={() => startSpeed(course)}><Text style={{ color: MUTED, fontWeight: '700' }}>Speed round</Text></TouchableOpacity>
+          <TouchableOpacity disabled={lessonIndex === LESSONS_PER_COURSE - 1} onPress={() => changeLesson(lessonIndex + 1)}><Text style={{ color: lessonIndex === LESSONS_PER_COURSE - 1 ? '#4A431A' : MUTED, fontWeight: '700' }}>Next lesson ›</Text></TouchableOpacity>
+        </View>
       </View>
       </View>
     );
