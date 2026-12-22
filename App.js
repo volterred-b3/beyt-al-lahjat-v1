@@ -133,6 +133,16 @@ const AR_EXACT = {
   "New to Arabic script?": "جديد على الخط العربي؟",
   "Every phrase shows Latin letters for how to say it. Learn the 28 letters when you’re ready.": "كل عبارة معها حروف لاتينية للنطق. تعلّم الحروف الـ28 عندما تكون مستعدًا.",
   "Listen to the reply": "استمع إلى الرد",
+  "Never miss a challenge": "لا تفوّت أي تحدٍّ",
+  "Get a buzz on your phone the moment someone challenges you.": "سيصلك تنبيه على هاتفك فور أن يتحداك أحد.",
+  "Turn on challenge alerts": "فعّل تنبيهات التحدي",
+  "Search by name": "ابحث بالاسم",
+  "📲 Tell them on WhatsApp": "📲 أخبرهم عبر واتساب",
+  "📲 Nudge them": "📲 ذكّرهم",
+  "See": "عرض",
+  "You won! 🏆": "فزت! 🏆",
+  "It’s a draw": "تعادل",
+  "So close, see the result": "قريب جدًا، شاهد النتيجة",
   "Duelist": "المبارز",
   "Ambassador": "السفير",
   "Community builder": "بنّاء المجتمع",
@@ -902,6 +912,9 @@ const AR_EXACT = {
   "Includes +5 for no mistakes": "يشمل +5 لعدم وجود أخطاء"
 };
 const AR_PATTERNS_RAW = [
+  ["{0} played your challenge", "{0} لعب تحديك"],
+  ["{0} challenged you", "{0} تحداك"],
+  ["{0} · tap to play", "{0} · اضغط للعب"],
   ["Best test {0}%", "أفضل اختبار {0}%"],
   ["Lesson {0} · {1}", "الدرس {0} · {1}"],
   ["▶ Play lesson {0}", "▶ ابدأ الدرس {0}"],
@@ -3971,6 +3984,11 @@ export default function App() {
   const [unlock, setUnlock] = useState(null); // full-screen level-up celebration
   const [unlockStep, setUnlockStep] = useState(0);
   const [battlePick, setBattlePick] = useState(false);
+  const [players, setPlayers] = useState([]); // everyone who can be challenged
+  const [battleQ, setBattleQ] = useState('');
+  const [chalAlert, setChalAlert] = useState(null); // incoming challenge banner
+  const seenChalRef = useRef(null);
+  const seenResRef = useRef(null);
   const [pathOf, setPathOf] = useState(null); // course whose lesson path is open on the Learn tab
   const [ask, setAsk] = useState(null); // { text, dialect } while the "ask about this phrase" sheet is open
   const [profView, setProfView] = useState('main'); // main | edit | look | settings
@@ -6362,6 +6380,66 @@ export default function App() {
     } catch (e) { setChal(c => ({ ...c, loaded: true })); }
   };
   const pendingChal = chal.list.filter(c => (c.status === 'open' && c.i_am_challenged && !c.my_done) || (c.status === 'done' && !c.seen)).length;
+  const hasOpenChal = chal.list.some(c => c.status === 'open');
+  const incomingChal = chal.list.filter(c => c.status === 'open' && c.i_am_challenged && !c.my_done);
+  // Register quietly so friends can find and challenge you (battles only)
+  useEffect(() => {
+    if (!hydrated || !API_URL || !onboarded || !profileName) return;
+    const key = `${profileName}|${profileDialect}`;
+    if (hints.playerSync === key) return;
+    const dialect = ALL_COURSES.some(c => c.name === profileDialect && c.lang !== 'en') ? profileDialect : '';
+    api('/api/player', { method: 'POST', body: { name: profileName, dialect } })
+      .then(() => setHints(h => ({ ...h, playerSync: key }))).catch(() => {});
+  }, [hydrated, onboarded, profileName, profileDialect, hints.playerSync]);
+  // Check for new challenges every 20 seconds and whenever the app comes back to the front
+  useEffect(() => {
+    if (!hydrated || !API_URL || !onboarded) return undefined;
+    const busyTab = tab === 'Practice' || tab === 'Speed' || tab === 'Test' || tab === 'Placement';
+    const tick = () => { if (!busyTab && (typeof document === 'undefined' || document.visibilityState !== 'hidden')) loadChallenges(); };
+    const t = setInterval(tick, hasOpenChal ? 8000 : 25000);
+    const onVis = () => { if (typeof document !== 'undefined' && document.visibilityState === 'visible') tick(); };
+    if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVis);
+    return () => { clearInterval(t); if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVis); };
+  }, [hydrated, onboarded, tab, hasOpenChal]);
+  // A new challenge arrives: banner and a short sound
+  useEffect(() => {
+    if (!chal.loaded) return;
+    const ids = incomingChal.map(c => c.id);
+    if (seenChalRef.current === null) { seenChalRef.current = new Set(ids); if (ids.length) setChalAlert({ id: incomingChal[0].id, kind: 'new', c: incomingChal[0] }); return; }
+    const fresh = incomingChal.filter(c => !seenChalRef.current.has(c.id));
+    ids.forEach(id => seenChalRef.current.add(id));
+    if (fresh.length) { setChalAlert({ id: fresh[0].id, kind: 'new', c: fresh[0] }); playSfx('win'); try { if (navigator.vibrate) navigator.vibrate([60, 40, 60]); } catch (e) { /* ignore */ } }
+  }, [chal.list, chal.loaded]);
+  // A battle you started has been played: tell me straight away
+  useEffect(() => {
+    if (!chal.loaded) return;
+    const doneNew = chal.list.filter(c => c.status === 'done' && !c.seen);
+    if (seenResRef.current === null) { seenResRef.current = new Set(doneNew.map(c => c.id)); return; }
+    const fresh = doneNew.filter(c => !seenResRef.current.has(c.id));
+    doneNew.forEach(c => seenResRef.current.add(c.id));
+    if (fresh.length) {
+      setChalAlert({ id: fresh[0].id, kind: 'result', c: fresh[0] });
+      playSfx(fresh[0].result === 'win' ? 'win' : 'tick');
+      try { if (navigator.vibrate) navigator.vibrate([60, 40, 60]); } catch (e) { /* ignore */ }
+    }
+  }, [chal.list, chal.loaded]);
+  const loadPlayers = async (q = '') => {
+    if (!API_URL) return;
+    try { setPlayers((await api(`/api/players${q ? `?q=${encodeURIComponent(q)}` : ''}`)).players || []); } catch (e) { /* offline: keep list */ }
+  };
+  useEffect(() => {
+    if (!hydrated || !API_URL || tab !== 'Community' || communityView !== 'Challenges') return undefined;
+    const t = setTimeout(() => loadPlayers(battleQ.trim()), battleQ ? 300 : 0);
+    return () => clearTimeout(t);
+  }, [hydrated, tab, communityView, battleQ]);
+  const shareChallenge = (name, course) => {
+    const link = (typeof window !== 'undefined' && window.location && window.location.origin) || '';
+    const text = `${profileName || 'A friend'} challenged ${name || 'you'} to a ${course} quiz battle on Beyt Al-Lahjat! Open the app and play within 24 hours: ${link}`;
+    try {
+      if (typeof navigator !== 'undefined' && navigator.share) { navigator.share({ text }).catch(() => {}); return; }
+    } catch (e) { /* fall through */ }
+    if (typeof window !== 'undefined') window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+  };
   const openChallenges = (target) => {
     setGrp(g => ({ ...g, mode: 'solo' }));
     setChal(c => ({ ...c, view: target ? 'new' : 'list', target: target || null, active: null, result: null }));
@@ -6723,6 +6801,7 @@ export default function App() {
               ))}
             </Card>
           )}
+          {r.status !== 'done' && <Button active onPress={() => shareChallenge(names(r), r.course)}>📲 Tell them on WhatsApp</Button>}
           {r.status === 'done' && r.other.id && <Button active onPress={() => setChal(c => ({ ...c, view: 'new', target: { id: r.other.id, name: r.other.name }, result: null }))}>Rematch</Button>}
           <Button onPress={back}>‹ Back to battles</Button>
         </View>
@@ -6757,7 +6836,9 @@ export default function App() {
     const waitingThem = list.filter(c => c.status === 'open' && !forMe.includes(c));
     const finished = list.filter(c => c.status === 'done');
     const closed = list.filter(c => c.status === 'expired' || c.status === 'declined');
-    const people = members.filter(m => m.user_id !== myId).slice(0, 12);
+    const seenP = new Set();
+    const people = [...players, ...members].filter(m => m.user_id !== myId && !seenP.has(m.user_id) && seenP.add(m.user_id)
+      && (!battleQ.trim() || (m.name || '').toLowerCase().includes(battleQ.trim().toLowerCase()))).slice(0, 40);
     return (
       <View>
         {battleModeBar}
@@ -6780,6 +6861,13 @@ export default function App() {
           <View style={{ flex: 2, marginRight: 8 }}><Button active onPress={() => setBattlePick(v => !v)}>⚔️ Challenge someone</Button></View>
           <View style={{ flex: 1 }}><Button onPress={() => { setGrp(g => ({ ...g, mode: 'group', view: 'list' })); setChal(c => ({ ...c, view: 'list' })); }}>Group battle</Button></View>
         </View>
+        {isWeb && pushSupported() && !notif.on && notifPermission() === 'default' && (
+          <View style={{ backgroundColor: CARD, borderWidth: 1.5, borderColor: '#4A431A', borderRadius: 16, padding: 12, marginBottom: 12 }}>
+            <Text style={{ color: '#fff', fontWeight: '800' }}>Never miss a challenge</Text>
+            <Text style={{ color: MUTED, fontSize: 11, marginTop: 2 }}>Get a buzz on your phone the moment someone challenges you.</Text>
+            <View style={{ marginTop: 8 }}><Button small active onPress={enableNotifications}>Turn on challenge alerts</Button></View>
+          </View>
+        )}
         {!chal.loaded && <Text style={styles.muted}>Loading…</Text>}
         {forMe.length > 0 && <Text style={styles.sectionTitle}>Your turn</Text>}
         {forMe.map(c => (
@@ -6804,6 +6892,7 @@ export default function App() {
             <Text style={styles.postMeta}>{names(c)} · {c.course}</Text>
             <Text style={styles.muted}>{c.my_done ? `You scored ${c.my_score}/${c.total}. ` : ''}{c.my_done ? 'Waiting for them to play' : 'You haven’t played yet'} · {timeLeft(c.expires_at - nowS)}</Text>
             {!c.my_done && <View style={styles.rowWrap}><Button small active disabled={busy} onPress={() => startChallengePlay(c.id)}>Play ▶</Button></View>}
+            {c.my_done && <View style={styles.rowWrap}><Button small onPress={() => shareChallenge(names(c), c.course)}>📲 Nudge them</Button></View>}
           </View>
         ))}
         {finished.length > 0 && <Text style={styles.sectionTitle}>Results</Text>}
@@ -6822,6 +6911,9 @@ export default function App() {
           );
         })}
         {(battlePick || (chal.loaded && list.length === 0)) && <Text style={styles.sectionTitle}>Start a battle</Text>}
+        {(battlePick || (chal.loaded && list.length === 0)) && (
+          <TextInput value={battleQ} onChangeText={setBattleQ} placeholder="Search by name" placeholderTextColor={MUTED} style={[styles.input, { marginBottom: 10 }]} />
+        )}
         {(battlePick || (chal.loaded && list.length === 0)) && people.length === 0 && <Text style={styles.muted}>Members will appear here. You can also open anyone’s profile and tap Challenge.</Text>}
         {(battlePick || (chal.loaded && list.length === 0)) && people.map(m => (
           <Card key={m.user_id}>
@@ -8217,12 +8309,29 @@ export default function App() {
           </>
         )}
       </View>
+      {!!chalAlert && !['Practice', 'Speed', 'Test', 'Placement'].includes(tab) && !(tab === 'Community' && communityView === 'Challenges' && chal.view === 'list')
+        && chal.list.some(c => c.id === chalAlert.id && (chalAlert.kind === 'result' ? c.status === 'done' && !c.seen : c.status === 'open' && c.i_am_challenged && !c.my_done)) && (() => {
+        const ac = chalAlert.c; const who = (ac.other && ac.other.name) || 'Someone';
+        const go = () => { setChalAlert(null); openChallenges(null); if (chalAlert.kind === 'result') viewChallengeResult(ac); };
+        const res = ac.result === 'win' ? 'You won! 🏆' : ac.result === 'draw' ? 'It’s a draw' : 'So close, see the result';
+        return (
+          <View style={{ marginHorizontal: 12, marginTop: 6, backgroundColor: '#3A3210', borderWidth: 2, borderColor: Y, borderRadius: 16, paddingVertical: 8, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center' }}>
+            <Text style={{ fontSize: 22, marginRight: 10 }}>⚔️</Text>
+            <TouchableOpacity style={{ flex: 1 }} activeOpacity={0.8} onPress={go}>
+              <Text style={{ color: '#fff', fontWeight: '800' }} numberOfLines={1}>{chalAlert.kind === 'result' ? `${who} played your challenge` : `${who} challenged you`}</Text>
+              <Text style={{ color: MUTED, fontSize: 11 }}>{chalAlert.kind === 'result' ? res : `${ac.course} · tap to play`}</Text>
+            </TouchableOpacity>
+            <Button small active onPress={go}>{chalAlert.kind === 'result' ? 'See' : 'Play'}</Button>
+            <TouchableOpacity onPress={() => setChalAlert(null)} style={{ paddingLeft: 10 }}><Text style={{ color: MUTED, fontSize: 18 }}>✕</Text></TouchableOpacity>
+          </View>
+        );
+      })()}
       <View style={{ flex: 1 }}>{screen}</View>
       <View style={styles.nav}>
         {(isAdmin ? [...NAV, ['Stats', '▥']] : NAV).map(([name, icon]) => (
           <TouchableOpacity key={name} onPress={() => goTab(name)} style={styles.navItem}>
             <View style={styles.navIconBox}><NavIcon name={name} glyph={icon} color={activeTab === name ? Y : MUTED} /></View>
-            <Text numberOfLines={1} style={[styles.navText, { color: activeTab === name ? Y : MUTED }]}>{name}{name === 'Community' && unread > 0 ? ' •' : ''}{name === 'Profile' && hints.unlockNote ? <Text style={{ color: '#E5604A' }}> •</Text> : null}</Text>
+            <Text numberOfLines={1} style={[styles.navText, { color: activeTab === name ? Y : MUTED }]}>{name}{name === 'Community' && unread > 0 ? ' •' : ''}{name === 'Community' && pendingChal > 0 ? <Text style={{ color: '#E5604A' }}> ⚔️{pendingChal}</Text> : null}{name === 'Profile' && hints.unlockNote ? <Text style={{ color: '#E5604A' }}> •</Text> : null}</Text>
           </TouchableOpacity>
         ))}
       </View>
