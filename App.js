@@ -143,6 +143,13 @@ const AR_EXACT = {
   "You won! 🏆": "فزت! 🏆",
   "It’s a draw": "تعادل",
   "So close, see the result": "قريب جدًا، شاهد النتيجة",
+  "Who do you want to challenge?": "من تريد أن تتحدى؟",
+  "Pick a friend, then choose a dialect. They have 24 hours to play.": "اختر صديقًا ثم اللهجة. أمامه 24 ساعة للعب.",
+  "Nobody found with that name.": "لا أحد بهذا الاسم.",
+  "No one is here yet. Invite a friend to join, then challenge them.": "لا أحد هنا بعد. ادعُ صديقًا للانضمام ثم تحدَّه.",
+  "No battles yet": "لا معارك بعد",
+  "Tap “Challenge someone” to pick a friend and play a 5-question duel.": "اضغط «تحدَّ شخصًا» لاختيار صديق وخوض مبارزة من 5 أسئلة.",
+  "⚔️ Challenge ›": "⚔️ تحدَّ ›",
   "Duelist": "المبارز",
   "Ambassador": "السفير",
   "Community builder": "بنّاء المجتمع",
@@ -6839,6 +6846,27 @@ export default function App() {
     const seenP = new Set();
     const people = [...players, ...members].filter(m => m.user_id !== myId && !seenP.has(m.user_id) && seenP.add(m.user_id)
       && (!battleQ.trim() || (m.name || '').toLowerCase().includes(battleQ.trim().toLowerCase()))).slice(0, 40);
+    if (view === 'pick') {
+      return (
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <TouchableOpacity onPress={back}><Text style={styles.back}>‹ Back to battles</Text></TouchableOpacity>
+          <Header title="Who do you want to challenge?" sub="Pick a friend, then choose a dialect. They have 24 hours to play." />
+          <TextInput value={battleQ} onChangeText={setBattleQ} placeholder="Search by name" placeholderTextColor={MUTED} style={[styles.input, { marginBottom: 10 }]} />
+          {people.length === 0 && <Text style={styles.muted}>{battleQ.trim() ? 'Nobody found with that name.' : 'No one is here yet. Invite a friend to join, then challenge them.'}</Text>}
+          {people.map(m => (
+            <TouchableOpacity key={m.user_id} activeOpacity={0.8} onPress={() => setChal(c => ({ ...c, view: 'new', target: { id: m.user_id, name: m.name } }))}
+              style={[styles.courseCard, { flexDirection: 'row', alignItems: 'center' }]}>
+              <Avatar id={m.avatar} ring={m.ring} size={40} fallback={(m.name || '?').slice(0, 1)} />
+              <View style={{ flex: 1, marginLeft: 12 }}>
+                <Text style={styles.postMeta}>{deco(m.name, m)}</Text>
+                <Text style={styles.muted}>{m.dialect || 'Beyt Al-Lahjat member'}</Text>
+              </View>
+              <Text style={{ color: Y, fontWeight: '900' }}>⚔️ Challenge ›</Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+      );
+    }
     return (
       <View>
         {battleModeBar}
@@ -6858,21 +6886,16 @@ export default function App() {
           </View>
         </View>
         <View style={{ flexDirection: 'row', marginBottom: 12 }}>
-          <View style={{ flex: 2, marginRight: 8 }}><Button active onPress={() => setBattlePick(v => !v)}>⚔️ Challenge someone</Button></View>
+          <View style={{ flex: 2, marginRight: 8 }}><Button active onPress={() => { setBattleQ(''); setChal(c => ({ ...c, view: 'pick' })); loadPlayers(''); loadMembers(); }}>⚔️ Challenge someone</Button></View>
           <View style={{ flex: 1 }}><Button onPress={() => { setGrp(g => ({ ...g, mode: 'group', view: 'list' })); setChal(c => ({ ...c, view: 'list' })); }}>Group battle</Button></View>
         </View>
-        {(battlePick || (chal.loaded && list.length === 0)) && <Text style={styles.sectionTitle}>Start a battle</Text>}
-        {(battlePick || (chal.loaded && list.length === 0)) && (
-          <TextInput value={battleQ} onChangeText={setBattleQ} placeholder="Search by name" placeholderTextColor={MUTED} style={[styles.input, { marginBottom: 10 }]} />
+        {chal.loaded && list.length === 0 && (
+          <View style={{ backgroundColor: CARD, borderWidth: 1.5, borderColor: '#4A431A', borderRadius: 16, padding: 14, marginBottom: 12, alignItems: 'center' }}>
+            <Text style={{ fontSize: 30 }}>⚔️</Text>
+            <Text style={{ color: '#fff', fontWeight: '800', marginTop: 4 }}>No battles yet</Text>
+            <Text style={{ color: MUTED, fontSize: 12, textAlign: 'center', marginTop: 2 }}>Tap “Challenge someone” to pick a friend and play a 5-question duel.</Text>
+          </View>
         )}
-        {(battlePick || (chal.loaded && list.length === 0)) && people.length === 0 && <Text style={styles.muted}>Members will appear here. You can also open anyone’s profile and tap Challenge.</Text>}
-        {(battlePick || (chal.loaded && list.length === 0)) && people.map(m => (
-          <Card key={m.user_id}>
-            <Text style={styles.postMeta}>{deco(m.name, m)}</Text>
-            <Text style={styles.muted}>{m.dialect || 'Beyt Al-Lahjat member'}</Text>
-            <View style={styles.rowWrap}><Button small onPress={() => setChal(c => ({ ...c, view: 'new', target: { id: m.user_id, name: m.name } }))}>Challenge</Button></View>
-          </Card>
-        ))}
         {isWeb && pushSupported() && !notif.on && notifPermission() === 'default' && (
           <View style={{ backgroundColor: CARD, borderWidth: 1.5, borderColor: '#4A431A', borderRadius: 16, padding: 12, marginBottom: 12 }}>
             <Text style={{ color: '#fff', fontWeight: '800' }}>Never miss a challenge</Text>
