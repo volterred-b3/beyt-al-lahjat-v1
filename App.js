@@ -1782,18 +1782,22 @@ const isWeb = Platform.OS === 'web' && typeof window !== 'undefined' && typeof d
 const isStandalone = () => isWeb && ((window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true);
 const isIOSWeb = () => isWeb && (/iphone|ipad|ipod/i.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
 const pushSupported = () => isWeb && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+// Changes with every release, so the stats can compare people who joined before and after a change
+const APP_VERSION = '2026-12-23a';
 // Where did this visitor come from? Read once on the first open (from ?src=, the page they came from, or the app they were inside).
 const trackEnv = () => {
-  if (!isWeb) return { src: '', ref: '', invite: '', ua: '', platform: Platform.OS === 'ios' ? 'ios' : Platform.OS === 'android' ? 'android' : 'web' };
+  if (!isWeb) return { src: '', ref: '', invite: '', test: '', ua: '', platform: Platform.OS === 'ios' ? 'ios' : Platform.OS === 'android' ? 'android' : 'web' };
   let src = '';
   try { const q = new URLSearchParams(window.location.search); src = q.get('src') || q.get('utm_source') || ''; } catch (e) { /* none */ }
   let invite = '';
   try { const v = new URLSearchParams(window.location.search).get('invite') || ''; if (/^[0-9a-f]{16}$/.test(v)) invite = v; } catch (e) { /* none */ }
+  let test = '';
+  try { const v = new URLSearchParams(window.location.search).get('test'); if (v === '1' || v === '0') test = v; } catch (e) { /* none */ }
   let ref = '';
   try { const r = document.referrer || ''; if (r && new URL(r).host !== window.location.host) ref = r; } catch (e) { /* none */ }
   const ua = navigator.userAgent || '';
   const inapp = /Instagram/i.test(ua) ? 'instagram' : /musical_ly|BytedanceWebview|TikTok/i.test(ua) ? 'tiktok' : /FBAN|FBAV|FB_IAB/i.test(ua) ? 'facebook' : /Snapchat/i.test(ua) ? 'snapchat' : '';
-  return { src: src.slice(0, 30), ref: ref.slice(0, 200), invite, ua: inapp, platform: isIOSWeb() ? 'ios' : /android/i.test(ua) ? 'android' : 'web' };
+  return { src: src.slice(0, 30), ref: ref.slice(0, 200), invite, test, ua: inapp, platform: isIOSWeb() ? 'ios' : /android/i.test(ua) ? 'android' : 'web' };
 };
 const inAppBrowserName = () => (isWeb && !isStandalone() ? trackEnv().ua : '');
 const notifPermission = () => (isWeb && 'Notification' in window ? Notification.permission : 'denied');
@@ -3168,6 +3172,41 @@ const GoalRing = ({ value, big, small, size = 78 }) => {
     </View>
   );
 };
+/* ── Pictures for the moderator Stats tab ── */
+const ST_DIM = '#8A7A3A';
+const StatSpark = ({ vals, w = 62, h = 24 }) => {
+  const v = (vals || []).map(x => +x || 0);
+  if (!isWeb || v.length < 2) return <View style={{ height: h }} />;
+  const m = Math.max(1, ...v);
+  const pts = v.map((x, i) => `${(i * w / (v.length - 1)).toFixed(1)},${(h - 2 - (x / m) * (h - 6)).toFixed(1)}`).join(' ');
+  return <svg width={w} height={h}><polyline points={pts} fill="none" stroke="#FFC400" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+};
+const StatKpi = ({ value, label, vals }) => (
+  <View style={{ flex: 1, minWidth: 0, backgroundColor: CARD, borderWidth: 2, borderColor: '#4A431A', borderRadius: 16, padding: 9, marginHorizontal: 4 }}>
+    <Text style={{ color: '#fff', fontSize: 21, fontWeight: '900' }}>{value}</Text>
+    <Text style={{ color: MUTED, fontSize: 10, marginTop: 2, marginBottom: 4, minHeight: 26 }}>{label}</Text>
+    {vals ? <StatSpark vals={vals} /> : null}
+  </View>
+);
+// One horizontal bar with a label and a number; used for the funnel, sources and features
+const StatHBar = ({ label, shown, frac, color = Y, sub, tag }) => (
+  <View style={{ marginTop: 8 }}>
+    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1, flexWrap: 'wrap' }}>
+        <Text style={{ color: '#fff', fontSize: 12, fontWeight: '700' }}>{label}</Text>
+        {tag ? <View style={{ backgroundColor: BAD, borderRadius: 999, paddingHorizontal: 7, paddingVertical: 1, marginLeft: 6 }}><Text style={{ color: '#1C1A0E', fontSize: 9, fontWeight: '900' }}>{tag}</Text></View> : null}
+      </View>
+      <Text style={{ color: '#fff', fontSize: 12, fontWeight: '900' }}>{shown}</Text>
+    </View>
+    <View style={{ height: 12, backgroundColor: BG, borderRadius: 6, marginTop: 3 }}>
+      <View style={{ height: 12, borderRadius: 6, backgroundColor: color, width: `${Math.max(2, Math.min(100, Math.round(frac * 100)))}%` }} />
+    </View>
+    {sub ? <Text style={{ color: MUTED, fontSize: 10, marginTop: 2 }}>{sub}</Text> : null}
+  </View>
+);
+const StatBadge = ({ text }) => (
+  <View style={{ borderWidth: 1.5, borderColor: Y, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 }}><Text style={{ color: Y, fontSize: 9, fontWeight: '800' }}>{text}</Text></View>
+);
 // One tile on the Home "Play" grid
 const PlayTile = ({ icon, title, sub, hot, onPress }) => (
   <TouchableOpacity activeOpacity={0.85} onPress={onPress} style={{ flex: 1, backgroundColor: CARD, borderRadius: 18, borderWidth: 2, borderColor: hot ? Y : '#4A431A', padding: 12, marginBottom: 10 }}>
@@ -4212,6 +4251,7 @@ export default function App() {
   const [svThanks, setSvThanks] = useState(false);
   const [adminSurvey, setAdminSurvey] = useState(null);
   const [adminStats, setAdminStats] = useState(null);
+  const [statsDetails, setStatsDetails] = useState(false);   // the old detailed lists on the Stats tab
 
   // AI tutor
   const [tutorDialect, setTutorDialect] = useState('Egyptian Arabic');
@@ -4320,11 +4360,29 @@ export default function App() {
   useEffect(() => {
     if (!hydrated || !API_URL) return undefined;
     const env = trackEnv();
-    (async () => {
-      let inv = env.invite;
-      try { if (inv) await AsyncStorage.setItem('beyt-al-lahjat:invite', inv); else inv = (await AsyncStorage.getItem('beyt-al-lahjat:invite')) || ''; } catch (e) { /* none */ }
-      sendTrack({ start: 1, pre: preRef.current ? 1 : 0, src: env.src, ref: env.ref, invite: inv, ua: env.ua, platform: env.platform, standalone: isStandalone() ? 1 : 0 });
-    })();
+    // A person only counts as having "opened" the app once they really touch it. Link-preview bots and pages loaded in the
+    // background never do, so they no longer inflate the numbers.
+    let started = false;
+    const realEvents = ['touchstart', 'pointerdown', 'click', 'keydown', 'scroll'];
+    const unlisten = () => { if (isWeb) realEvents.forEach(e => window.removeEventListener(e, begin, { capture: true })); };
+    function begin() {
+      if (started) return;
+      if (isWeb && document.visibilityState !== 'visible') return;
+      started = true; unlisten();
+      (async () => {
+        let inv = env.invite;
+        try { if (inv) await AsyncStorage.setItem('beyt-al-lahjat:invite', inv); else inv = (await AsyncStorage.getItem('beyt-al-lahjat:invite')) || ''; } catch (e) { /* none */ }
+        // ?test=1 on the link marks this phone as a test device (left out of the numbers); ?test=0 turns it back on
+        let test = 0;
+        try {
+          if (env.test === '1') { await AsyncStorage.setItem('beyt-al-lahjat:test', '1'); test = 1; }
+          else if (env.test === '0') { await AsyncStorage.setItem('beyt-al-lahjat:test', '0'); test = -1; }
+          else if ((await AsyncStorage.getItem('beyt-al-lahjat:test')) === '1') test = 1;
+        } catch (e) { /* none */ }
+        sendTrack({ start: 1, pre: preRef.current ? 1 : 0, src: env.src, ref: env.ref, invite: inv, ua: env.ua, platform: env.platform, standalone: isStandalone() ? 1 : 0, v: APP_VERSION, test });
+      })();
+    }
+    if (isWeb) realEvents.forEach(e => window.addEventListener(e, begin, { passive: true, capture: true })); else begin();
     const visible = () => !isWeb || document.visibilityState === 'visible';
     const touch = () => { touchRef.current = Date.now(); };
     const tick = setInterval(() => { if (visible() && Date.now() - touchRef.current < 120000) accRef.current += 1; }, 1000);   // counts only while the screen is showing and being used
@@ -4340,6 +4398,7 @@ export default function App() {
     }
     return () => {
       clearInterval(tick); clearInterval(beat);
+      unlisten();
       if (isWeb) {
         ['touchstart', 'click', 'keydown', 'scroll', 'mousemove'].forEach(e => window.removeEventListener(e, touch, { passive: true, capture: true }));
         document.removeEventListener('visibilitychange', onVis);
@@ -5410,6 +5469,30 @@ export default function App() {
         what === 'clear' ? 'All accounts are included in the stats again.' : `${r.accounts || 0} account${r.accounts === 1 ? '' : 's'} left out${r.matched && r.matched.length ? ` (${r.matched.join(', ')})` : ''}. ${r.left_out} left out in total.`);
       await loadStats();
     } catch (e) { showDialog('Couldn’t update the stats', e.message); }
+  };
+  // Download or copy every anonymous usage row (no names, no messages) so the numbers can be checked and shared
+  const exportStats = async (how) => {
+    try {
+      const data = await api('/api/admin/export', { admin: adminKey });
+      const text = JSON.stringify(data);
+      const name = `beyt-stats-${new Date().toISOString().slice(0, 10)}.json`;
+      if (how === 'copy') {
+        if (isWeb && navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+          showDialog('Copied', `${data.people} people copied. Paste it into your chat with Claude.`);
+        } else showDialog('Couldn’t copy', 'Use “Download the data” instead.');
+        return;
+      }
+      if (!isWeb) { showDialog('Open this on the website', 'Downloads work from the website version of the app.'); return; }
+      const file = new File([text], name, { type: 'application/json' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try { await navigator.share({ files: [file], title: 'Beyt Al-Lahjat stats' }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+      }
+      const url = URL.createObjectURL(file);
+      const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      showDialog('Downloaded', `${data.people} people saved as ${name}.`);
+    } catch (e) { showDialog('Couldn’t get the data', e.message); }
   };
   const checkReminders = async (run) => {
     try {
@@ -7763,8 +7846,142 @@ export default function App() {
                 <Text style={styles.tiny}>Started a lesson {r.started} ({pct(r.started, r.people)}) · finished one {r.finished} ({pct(r.finished, r.people)}) · installed {r.installed} · came back {r.returned} ({pct(r.returned, r.people)})</Text>
               </View>
             );
+            // ── plain-words summary, worked out from the numbers ──
+            const ser = st.series || [];
+            const todayD = ser[ser.length - 1] || { active: 0, fresh: 0 };
+            const yestD = ser[ser.length - 2] || { active: 0, fresh: 0 };
+            const fn = st.funnel || [];
+            const STEPS = ['opening the app', 'choosing a name', 'starting a lesson', 'finishing a lesson'];
+            let leakIdx = -1, leakRatio = 1;
+            if (fn.length >= 4 && fn[0].n >= 10) {
+              for (let i = 1; i <= 3; i++) { const prev = fn[i - 1].n; if (prev > 0) { const r = fn[i].n / prev; if (r < leakRatio) { leakRatio = r; leakIdx = i; } } }
+            }
+            const retD = (st.retention || [])[0] || { back: 0, people: 0 };
+            const roughGuide = (st.retention || []).some(r => r.people < 20);
+            const peak = ser.reduce((b, d) => (d.active > b.active ? d : b), { active: 0, day: '' });
+            const barH = 104;
+            const feat = st.features || [];
+            const featMax = Math.max(1, ...feat.map(f => f.people));
+            const chRows = [...(st.channels || []).map(r => ({ ...r, name: chName(r.k) })), ...(st.labels || []).map(r => ({ ...r, name: `Tagged link: ${r.k}` }))];
+            const chMax = Math.max(1, ...chRows.map(r => r.people));
+            const vers = [...(st.versions || [])].reverse().slice(-4);
+            const lessonCols = ((st.lessons && st.lessons.by_lesson) || []).slice(0, 8);
             return (
               <>
+                <Card style={{ borderColor: Y }}>
+                  <Text style={{ color: Y, fontSize: 10, fontWeight: '800', letterSpacing: 1.2 }}>IN PLAIN WORDS</Text>
+                  <Text style={[styles.body, { marginTop: 6 }]}>
+                    <Text style={{ fontWeight: '900' }}>{st.fresh.week} new {st.fresh.week === 1 ? 'person' : 'people'} this week.</Text> {yestD.active} used the app yesterday, {todayD.active} so far today.
+                    {leakIdx > 0 ? <Text> The biggest drop is between {STEPS[leakIdx - 1]} and {STEPS[leakIdx]}: only {Math.round(leakRatio * 100)}% go on.</Text> : <Text> There are too few new people yet to say where they drop off.</Text>}
+                  </Text>
+                  {st.generated ? <Text style={styles.tiny}>Updated {new Date(st.generated).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} · refreshes by itself while this screen is open · {st.total} people counted ({st.existing_before_tracking} were already using it before counting began)</Text> : null}
+                </Card>
+                <View style={{ flexDirection: 'row', marginHorizontal: -4, marginBottom: 12 }}>
+                  <StatKpi value={st.active.week} label="people this week" vals={ser.slice(-10).map(d => d.active)} />
+                  <StatKpi value={st.fresh.week} label="new this week" vals={ser.slice(-10).map(d => d.fresh)} />
+                  <StatKpi value={pct(retD.back, retD.people)} label={`came back (${retD.back} of ${retD.people})`} />
+                </View>
+                <Card>
+                  <Text style={styles.cardTitle}>People per day</Text>
+                  <Text style={styles.tiny}>{peak.active ? `Best day: ${peak.active} ${peak.active === 1 ? 'person' : 'people'} on ${String(peak.day).slice(5)}` : 'Nobody counted yet'} · {st.active.today} today · {st.avg_mins.week} min per person per day this week</Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'flex-end', height: barH + 16, marginTop: 8, borderBottomWidth: 1, borderBottomColor: '#4A431A' }}>
+                    {ser.map(d => {
+                      const back = Math.max(0, d.active - d.fresh);
+                      return (
+                        <View key={d.day} style={{ flex: 1, marginHorizontal: 1.5, justifyContent: 'flex-end', alignItems: 'stretch', height: barH + 16 }}>
+                          <Text style={{ color: '#fff', fontSize: 9, fontWeight: '800', textAlign: 'center', height: 14 }}>{d.active === peak.active && d.active > 0 ? d.active : ''}</Text>
+                          {d.fresh > 0 ? <View style={{ height: Math.max(3, d.fresh / maxA * barH), backgroundColor: Y, borderTopLeftRadius: 4, borderTopRightRadius: 4 }} /> : null}
+                          {back > 0 ? <View style={{ height: Math.max(3, back / maxA * barH), backgroundColor: ST_DIM, marginTop: d.fresh > 0 ? 2 : 0, borderTopLeftRadius: d.fresh > 0 ? 0 : 4, borderTopRightRadius: d.fresh > 0 ? 0 : 4 }} /> : null}
+                        </View>
+                      );
+                    })}
+                  </View>
+                  <View style={{ flexDirection: 'row' }}>
+                    {ser.map(d => <Text key={d.day} style={{ flex: 1, textAlign: 'center', color: MUTED, fontSize: 8, marginHorizontal: 1.5 }}>{d.day.slice(8)}</Text>)}
+                  </View>
+                  <View style={{ flexDirection: 'row', marginTop: 6 }}>
+                    <View style={{ width: 9, height: 9, borderRadius: 2, backgroundColor: Y, marginRight: 4, marginTop: 2 }} /><Text style={[styles.tiny, { marginRight: 12 }]}>New</Text>
+                    <View style={{ width: 9, height: 9, borderRadius: 2, backgroundColor: ST_DIM, marginRight: 4, marginTop: 2 }} /><Text style={styles.tiny}>Came back</Text>
+                  </View>
+                </Card>
+                <Card>
+                  <Text style={styles.cardTitle}>Where new people drop off</Text>
+                  <Text style={styles.tiny}>Out of everyone who opened the app (they count once they tap something)</Text>
+                  {fn.slice(0, 5).map((f, i) => (
+                    <StatHBar key={f.k} label={f.k} shown={`${f.n} · ${pct(f.n, fn[0].n)}`} frac={fn[0].n ? f.n / fn[0].n : 0} color={i === leakIdx ? BAD : Y} tag={i === leakIdx ? '▼ BIGGEST DROP' : ''} />
+                  ))}
+                  {fn.length >= 7 ? <Text style={[styles.tiny, { marginTop: 8 }]}>{fn[5].k}: {fn[5].n} ({pct(fn[5].n, fn[0].n)}) · {fn[6].k}: {fn[6].n} ({pct(fn[6].n, fn[0].n)})</Text> : null}
+                </Card>
+                <Card>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <Text style={styles.cardTitle}>Are people coming back?</Text>
+                    {roughGuide ? <StatBadge text="Rough guide" /> : null}
+                  </View>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-around', marginTop: 8 }}>
+                    {(st.retention || []).map(r => (
+                      <View key={r.day} style={{ alignItems: 'center', flex: 1 }}>
+                        <GoalRing value={r.people ? r.back / r.people : 0} big={pct(r.back, r.people)} small="" size={70} />
+                        <Text style={{ color: '#fff', fontSize: 10, fontWeight: '800', marginTop: 4, textAlign: 'center' }}>{r.day === 1 ? 'Next day or later' : `After ${r.day}+ days`}</Text>
+                        <Text style={styles.tiny}>{r.back} of {r.people}</Text>
+                      </View>
+                    ))}
+                  </View>
+                  <Text style={styles.tiny}>New people only, and only those who joined long enough ago to judge. Under 20 people is a hint, not a result.</Text>
+                </Card>
+                <Card>
+                  <Text style={styles.cardTitle}>Where people came from</Text>
+                  {chRows.length === 0 && <Text style={styles.body}>Nobody counted yet.</Text>}
+                  {chRows.map(r => (
+                    <StatHBar key={r.name} label={r.name} shown={r.people} frac={r.people / chMax} sub={`${r.started} started · ${r.finished} finished · ${r.returned} came back`} />
+                  ))}
+                  <Text style={styles.tiny}>Worked out automatically from the page or app they came from. Add ?src=name to a link to tag it.</Text>
+                  {st.existing_before_tracking > 0 ? <Text style={styles.tiny}>Not shown here: {st.existing_before_tracking} people who were already using it before counting began.</Text> : null}
+                </Card>
+                {vers.length > 0 && (
+                  <Card>
+                    <Text style={styles.cardTitle}>Did a change help?</Text>
+                    <Text style={styles.tiny}>Share who started a lesson, by the app version they joined on. Left is oldest.</Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'flex-end', height: 80, marginTop: 8, borderBottomWidth: 1, borderBottomColor: '#4A431A' }}>
+                      {vers.map((v, i) => {
+                        const f = v.people ? v.started / v.people : 0; const enough = v.people >= 5;
+                        return (
+                          <View key={v.k} style={{ flex: 1, marginHorizontal: 6, justifyContent: 'flex-end', alignItems: 'stretch', height: 80 }}>
+                            <Text style={{ color: '#fff', fontSize: 10, fontWeight: '800', textAlign: 'center' }}>{enough ? pct(v.started, v.people) : '–'}</Text>
+                            <View style={{ height: enough ? Math.max(4, f * 52) : 5, backgroundColor: i === vers.length - 1 ? Y : ST_DIM, borderTopLeftRadius: 5, borderTopRightRadius: 5, marginTop: 2 }} />
+                          </View>
+                        );
+                      })}
+                    </View>
+                    <View style={{ flexDirection: 'row' }}>
+                      {vers.map(v => <Text key={v.k} style={{ flex: 1, marginHorizontal: 6, textAlign: 'center', color: MUTED, fontSize: 9, marginTop: 3 }}>{v.k === 'earlier' ? 'Before versions were recorded' : v.k}{'\n'}({v.people} {v.people === 1 ? 'person' : 'people'}{v.people < 5 ? ', too few yet' : ''})</Text>)}
+                    </View>
+                    <Text style={styles.tiny}>Under about 100 people per version, treat a difference as a hint, not a result.</Text>
+                  </Card>
+                )}
+                {st.lessons && st.lessons.rows > 0 && (
+                  <Card>
+                    <Text style={styles.cardTitle}>Lessons people finish</Text>
+                    <Text style={styles.tiny}>{st.lessons.rows} started a tracked lesson · {st.lessons.done} finished ({pct(st.lessons.done, st.lessons.rows)}) · {st.lessons.never_finished} people never finished one</Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'flex-end', height: 76, marginTop: 8, borderBottomWidth: 1, borderBottomColor: '#4A431A' }}>
+                      {lessonCols.map(r => {
+                        const f = r.started ? r.done / r.started : 0;
+                        return (
+                          <View key={r.idx} style={{ flex: 1, marginHorizontal: 3, justifyContent: 'flex-end', alignItems: 'stretch', height: 76 }}>
+                            <Text style={{ color: '#fff', fontSize: 9, fontWeight: '800', textAlign: 'center' }}>{Math.round(f * 100)}%</Text>
+                            <View style={{ height: Math.max(4, f * 48), backgroundColor: f >= 1 ? Y : ST_DIM, borderTopLeftRadius: 4, borderTopRightRadius: 4, marginTop: 2 }} />
+                          </View>
+                        );
+                      })}
+                    </View>
+                    <View style={{ flexDirection: 'row' }}>
+                      {lessonCols.map(r => <Text key={r.idx} style={{ flex: 1, marginHorizontal: 3, textAlign: 'center', color: MUTED, fontSize: 9, marginTop: 3 }}>L{r.idx + 1}</Text>)}
+                    </View>
+                    <Text style={styles.tiny}>One count per person per lesson.</Text>
+                  </Card>
+                )}
+                <Button small onPress={() => setStatsDetails(v => !v)}>{statsDetails ? 'Hide detailed lists' : 'Show detailed lists'}</Button>
+                {statsDetails && (
+                  <>
                 <Card>
                   <Text style={styles.cardTitle}>{st.active.today} today · {st.active.week} this week · {st.active.month} this month</Text>
                   <Text style={styles.body}>{st.fresh.today} new today · {st.fresh.week} new this week · {st.returning_today} returning today</Text>
@@ -7799,8 +8016,18 @@ export default function App() {
                   {st.funnel.map(f => (
                     <Text key={f.k} style={styles.body}>{f.k}: {f.n} <Text style={styles.tiny}>({pct(f.n, st.funnel[0].n)})</Text></Text>
                   ))}
-                  <Text style={styles.tiny}>New people only. Percentages are of everyone who opened the app.</Text>
+                  <Text style={styles.tiny}>New people only. Percentages are of everyone who opened the app. “Opened” now means they actually tapped something, so this number will look lower than before. That is the honest number.</Text>
                 </Card>
+                {(st.versions || []).length > 0 && (
+                  <Card>
+                    <Text style={styles.cardTitle}>By app version</Text>
+                    <Text style={styles.tiny}>New people grouped by the version they first opened. Use it to compare before and after a change.</Text>
+                    {st.versions.map(v => (
+                      <Text key={v.k} style={styles.body}>{v.k === 'earlier' ? 'Before versions were recorded' : v.k}: {v.people} {v.people === 1 ? 'person' : 'people'} <Text style={styles.tiny}>· from {String(v.from_day || '').slice(5)} · named {v.named} · started {v.started} · finished {v.finished} · came back {v.returned}</Text></Text>
+                    ))}
+                    <Text style={styles.tiny}>Under about 100 people per version, treat a difference as a hint, not a result.</Text>
+                  </Card>
+                )}
                 <Card>
                   <Text style={styles.cardTitle}>Are people coming back?</Text>
                   {(st.retention || []).map(r => (
@@ -7837,10 +8064,12 @@ export default function App() {
                   <Text style={styles.tiny}>Of new people who did each thing, how many came back on a later day. Everyone: {pct((st.new_total || {}).back || 0, (st.new_total || {}).people || 0)}. This shows what goes together with staying, not what causes it.</Text>
                   {(st.sticky || []).filter(f => f.people >= 3).map(f => <Text key={f.name} style={styles.body}>{FT[f.name] || f.name}: {f.back} of {f.people} came back <Text style={styles.tiny}>({pct(f.back, f.people)})</Text></Text>)}
                 </Card>
+                  </>
+                )}
                 <Card>
                   <Text style={styles.cardTitle}>What people use</Text>
                   {st.features.length === 0 && <Text style={styles.body}>Nothing counted yet.</Text>}
-                  {st.features.map(f => <Text key={f.name} style={styles.body}>{FT[f.name] || f.name}: {f.people} {f.people === 1 ? 'person' : 'people'} <Text style={styles.tiny}>({f.total} times)</Text></Text>)}
+                  {st.features.map(f => <StatHBar key={f.name} label={FT[f.name] || f.name} shown={`${f.people} ${f.people === 1 ? 'person' : 'people'}`} frac={f.people / Math.max(1, ...st.features.map(x => x.people))} sub={`${f.total} times`} />)}
                   {st.referrals && <Text style={styles.body}>Invite links opened: {st.referrals.opened} · friends who finished a lesson: {st.referrals.finished}</Text>}
                   <Button small onPress={() => loadStats()}>Refresh</Button>
                   <Text style={styles.cardTitle}>Leave my own accounts out</Text>
@@ -7849,6 +8078,13 @@ export default function App() {
                     <Button small onPress={() => leaveOut('names')}>Leave out Tester and Aadam</Button>
                     <Button small onPress={() => leaveOut('device')}>Leave out this device</Button>
                     {st.left_out > 0 && <Button small onPress={() => leaveOut('clear')}>Count everyone again</Button>}
+                  </View>
+                  <Text style={styles.tiny}>To leave out a friend’s or tester’s phone, send them your link with ?test=1 on the end{isWeb ? ` (${window.location.origin}/?test=1)` : ''}. They open it once and that phone is left out from then on. ?test=0 counts it again.</Text>
+                  <Text style={styles.cardTitle}>Share the numbers</Text>
+                  <Text style={styles.tiny}>One anonymous row per person: when they joined, where from, which version, which days they were active and what they did. No names or messages.</Text>
+                  <View style={styles.rowWrap}>
+                    <Button small onPress={() => exportStats('file')}>Download the data</Button>
+                    <Button small onPress={() => exportStats('copy')}>Copy the data</Button>
                   </View>
                   <Text style={styles.cardTitle}>Invites</Text>
                   <View style={styles.rowWrap}>
