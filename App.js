@@ -2433,6 +2433,28 @@ const Avatar = ({ id, ring, size = 64, fallback = '🌍', flat }) => {
    A lesson = learn it → Match → Listen → Build the sentence → Quick check.
    Works for Arabic dialects and for the English courses (Arabic speakers learning English). */
 const AR_RE = /[؀-ۿ]/;
+// Latin-letter spelling for an Arabic answer or phrase, so quizzes can be played without reading the script
+const ROMAN_CACHE = {};
+const romanMap = name => {
+  if (ROMAN_CACHE[name]) return ROMAN_CACHE[name];
+  const m = {};
+  const course = ALL_COURSES.find(c => c.name === name);
+  if (course && course.lang !== 'en') course.lessons.forEach(l => {
+    if (l.phrase && l.latin) m[l.phrase] = l.latin;
+    if (l.reply && l.replyLatin) m[l.reply] = l.replyLatin;
+  });
+  try { wordBankFor(name).forEach(g => g.words.forEach(w => { if (w.ar && w.tr) m[w.ar] = w.tr; })); } catch (e) { /* no word bank for this course */ }
+  ROMAN_CACHE[name] = m;
+  return m;
+};
+const romanFor = (name, text) => {
+  if (!text || !AR_RE.test(text)) return '';
+  if (name) { const r = romanMap(name)[text]; if (r) return r; }
+  for (const c of ALL_COURSES) { if (c.lang === 'en') continue; const r = romanMap(c.name)[text]; if (r) return r; }
+  return '';
+};
+// "Arabic (latin)" for review lists, when the reading help is on
+const withRoman = (name, text) => { const r = READ_HELP ? romanFor(name, text) : ''; return r ? `${text} (${r})` : text; };
 
 /* ───────────── Reading help: Latin letters for people who can't read Arabic script yet ───────────── */
 let READ_HELP = true;   // set from the app's state on every render
@@ -3478,7 +3500,8 @@ const FloatUp = ({ children, color = '#fff', size = 34 }) => {
 };
 
 // One answer tile: coloured, with a shape, pops on reveal (green pulse when right, red shake when wrong)
-const AnswerTile = ({ idx, text, status, onPress, disabled }) => {
+const AnswerTile = ({ idx, text, status, onPress, disabled, course }) => {
+  const rom = READ_HELP && AR_RE.test(text) ? romanFor(course, text) : '';
   const sc = useRef(new Animated.Value(1)).current;
   const sh = useRef(new Animated.Value(0)).current;
   const enter = useRef(new Animated.Value(reduceMotion() ? 1 : 0)).current;
@@ -3498,7 +3521,14 @@ const AnswerTile = ({ idx, text, status, onPress, disabled }) => {
         <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: badgeBg, alignItems: 'center', justifyContent: 'center', marginRight: 12 }}>
           <Text style={{ fontSize: 16, color: status === 'right' ? '#0B5C44' : status === 'wrong' ? '#8A0F3B' : BG, fontWeight: '900' }}>{badge}</Text>
         </View>
-        <Text style={[{ flex: 1, color: '#fff', fontSize: 17, fontWeight: '800' }, AR_RE.test(text) && { textAlign: 'right', writingDirection: 'rtl', fontSize: 22 }]}>{text}</Text>
+        {rom ? (
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: '#fff', fontSize: 22, fontWeight: '800', textAlign: 'right', writingDirection: 'rtl' }}>{text}</Text>
+            <Text style={{ color: status === 'idle' || status === 'picked' || status === 'dim' ? Y : '#fff', fontSize: 15, fontWeight: '700', textAlign: 'right', marginTop: 2 }}>{rom}</Text>
+          </View>
+        ) : (
+          <Text style={[{ flex: 1, color: '#fff', fontSize: 17, fontWeight: '800' }, AR_RE.test(text) && { textAlign: 'right', writingDirection: 'rtl', fontSize: 22 }]}>{text}</Text>
+        )}
       </TouchableOpacity>
     </Animated.View>
   );
@@ -3726,14 +3756,14 @@ const BattleGame = ({ kind, active, flag, youName, info, check, say, sfxOff, onT
           <Text style={[onGold, { fontSize: 20 }]}>{q.q}</Text>
           {!!q.ctx && <Text style={[onGold, { fontSize: 14, opacity: 0.8, marginTop: 6 }]}>“{q.ctx}”</Text>}
           {!!q.ar && <Text style={[onGold, { fontSize: isAr ? 38 : 26, marginTop: 8 }]}>{q.ar}</Text>}
-          {!!q.tr && <Text style={[onGold, { fontSize: 15, opacity: 0.85, fontWeight: '700' }]}>{q.tr}</Text>}
+          {!!(q.tr || romanFor(active.course, q.ar)) && <Text style={[onGold, { fontSize: READ_HELP ? 22 : 15, opacity: 0.9, fontWeight: '800' }]}>{q.tr || romanFor(active.course, q.ar)}</Text>}
           {!!q.ar && <TouchableOpacity onPress={() => say(q.ar, active.course)} style={{ alignSelf: 'center', marginTop: 8, backgroundColor: 'rgba(0,0,0,0.14)', borderRadius: 18, paddingVertical: 6, paddingHorizontal: 14 }}><Text style={{ color: BG, fontWeight: '800' }}>🔊 Listen</Text></TouchableOpacity>}
         </View>
         <View>
           {revealed && res && res.correct && <FloatUp key={`up${i}`} color={Y}>{combo >= 2 ? praise(combo) : '+1'}</FloatUp>}
           {revealed && res && !res.correct && <FloatUp key={`no${i}`} color="#FF6B9A" size={26}>{picked === -1 ? 'Time’s up!' : 'Not quite'}</FloatUp>}
           <View style={{ height: 44 }} />
-          {q.options.map((o, k) => <AnswerTile key={`${i}-${k}`} idx={k} text={o} status={statusOf(k)} disabled={phase !== 'q'} onPress={() => submit(k)} />)}
+          {q.options.map((o, k) => <AnswerTile key={`${i}-${k}`} idx={k} text={o} course={active.course} status={statusOf(k)} disabled={phase !== 'q'} onPress={() => submit(k)} />)}
         </View>
       </View>
     );
@@ -6337,7 +6367,7 @@ export default function App() {
           <View style={{ marginTop: 10 }}>
             {q.options.map((option, k) => {
               const locked = speed.picked !== null;
-              return <AnswerTile key={`${speed.i}-${option}`} idx={k} text={option} disabled={locked} onPress={() => speedAnswer(option)}
+              return <AnswerTile key={`${speed.i}-${option}`} idx={k} text={option} course={c.name} disabled={locked} onPress={() => speedAnswer(option)}
                 status={!locked ? 'idle' : option === q.correct ? 'right' : speed.picked === option ? 'wrong' : 'dim'} />;
             })}
           </View>
@@ -6492,7 +6522,7 @@ export default function App() {
           {!!q.latin && <Text style={trStyle()}>{q.latin}</Text>}
           <View style={{ marginTop: 10 }}>
             {options.map((option, k) => (
-              <AnswerTile key={`${pl.i}-${option}`} idx={k} text={option} status={pl.choice === option ? 'picked' : 'idle'} onPress={() => setPlacement({ ...pl, choice: option })} />
+              <AnswerTile key={`${pl.i}-${option}`} idx={k} text={option} course={c.name} status={pl.choice === option ? 'picked' : 'idle'} onPress={() => setPlacement({ ...pl, choice: option })} />
             ))}
           </View>
           <Button active={pl.choice !== null} disabled={pl.choice === null} onPress={nextPlacement}>
@@ -6579,7 +6609,7 @@ export default function App() {
           <View style={{ marginTop: 10 }}>
             {q.options.map((option, k) => {
               const locked = testChoice !== null;
-              return <AnswerTile key={`${testIndex}-${option}`} idx={k} text={option} disabled={locked} onPress={() => { if (!locked) { setTestChoice(option); playSfx(option === q.correct ? 'correct' : 'wrong'); } }}
+              return <AnswerTile key={`${testIndex}-${option}`} idx={k} text={option} course={course} disabled={locked} onPress={() => { if (!locked) { setTestChoice(option); playSfx(option === q.correct ? 'correct' : 'wrong'); } }}
                 status={!locked ? 'idle' : option === q.correct ? 'right' : option === testChoice ? 'wrong' : 'dim'} />;
             })}
           </View>
@@ -6892,9 +6922,9 @@ export default function App() {
               <Text style={styles.eyebrow}>REVIEW</Text>
               {d.review.map((q, i) => (
                 <View key={i} style={{ marginBottom: 12 }}>
-                  <Text style={styles.body}>{i + 1}. {q.q}{q.ar ? `  ${q.ar}` : ''}</Text>
-                  <Text style={{ color: q.mine === q.answer ? GOOD : BAD, fontSize: 13, marginTop: 3 }}>{q.mine === q.answer ? '✓ ' : '✕ '}Your answer: {q.mine >= 0 && q.options[q.mine] ? q.options[q.mine] : 'No answer'}</Text>
-                  {q.mine !== q.answer && <Text style={{ color: GOOD, fontSize: 13 }}>Correct: {q.options[q.answer]}</Text>}
+                  <Text style={styles.body}>{i + 1}. {q.q}{q.ar ? `  ${withRoman(d.course || d.dialect, q.ar)}` : ''}</Text>
+                  <Text style={{ color: q.mine === q.answer ? GOOD : BAD, fontSize: 13, marginTop: 3 }}>{q.mine === q.answer ? '✓ ' : '✕ '}Your answer: {q.mine >= 0 && q.options[q.mine] ? withRoman(d.course || d.dialect, q.options[q.mine]) : 'No answer'}</Text>
+                  {q.mine !== q.answer && <Text style={{ color: GOOD, fontSize: 13 }}>Correct: {withRoman(d.course || d.dialect, q.options[q.answer])}</Text>}
                 </View>
               ))}
             </Card>
@@ -7055,8 +7085,8 @@ export default function App() {
                     <Text style={{ color: Y, fontSize: 10, fontWeight: '800', letterSpacing: 1 }}>{`YOU MISSED ${missed.length} PHRASE${missed.length === 1 ? '' : 'S'}`}</Text>
                     {missed.slice(0, 3).map((q, i) => (
                       <View key={i} style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 }}>
-                        <Text style={{ color: '#fff', fontSize: 13, flex: 1 }} numberOfLines={1}>{q.ar || q.q}</Text>
-                        <Text style={{ color: MUTED, fontSize: 12, marginLeft: 8 }} numberOfLines={1}>{q.options[q.answer]}</Text>
+                        <Text style={{ color: '#fff', fontSize: 13, flex: 1 }} numberOfLines={1}>{q.ar ? withRoman(r.course, q.ar) : q.q}</Text>
+                        <Text style={{ color: MUTED, fontSize: 12, marginLeft: 8 }} numberOfLines={1}>{withRoman(r.course, q.options[q.answer])}</Text>
                       </View>
                     ))}
                   </View>
@@ -7076,9 +7106,9 @@ export default function App() {
               <Text style={styles.eyebrow}>REVIEW</Text>
               {r.review.map((q, i) => (
                 <View key={i} style={{ marginBottom: 12 }}>
-                  <Text style={styles.body}>{i + 1}. {q.q}{q.ar ? `  ${q.ar}` : ''}</Text>
-                  <Text style={{ color: q.mine === q.answer ? GOOD : BAD, fontSize: 13, marginTop: 3 }}>{q.mine === q.answer ? '✓ ' : '✕ '}Your answer: {q.mine >= 0 && q.options[q.mine] ? q.options[q.mine] : 'none'}</Text>
-                  {q.mine !== q.answer && <Text style={{ color: GOOD, fontSize: 13 }}>Correct: {q.options[q.answer]}</Text>}
+                  <Text style={styles.body}>{i + 1}. {q.q}{q.ar ? `  ${withRoman(r.course, q.ar)}` : ''}</Text>
+                  <Text style={{ color: q.mine === q.answer ? GOOD : BAD, fontSize: 13, marginTop: 3 }}>{q.mine === q.answer ? '✓ ' : '✕ '}Your answer: {q.mine >= 0 && q.options[q.mine] ? withRoman(r.course, q.options[q.mine]) : 'none'}</Text>
+                  {q.mine !== q.answer && <Text style={{ color: GOOD, fontSize: 13 }}>Correct: {withRoman(r.course, q.options[q.answer])}</Text>}
                 </View>
               ))}
             </Card>
