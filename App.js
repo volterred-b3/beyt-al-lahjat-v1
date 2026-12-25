@@ -1657,6 +1657,89 @@ const WORD_BANK = {
       ['إنتي سمعتي الأغنية اللي حكيتلك عنها؟', 'Enti sme3ty el o8neya el 7aketlk 3anha?', 'Did you listen to the song I told you about?'],
       ['لازم إنت تقوله بنفسك', 'Lazem enta betool Al nafsak', 'You should tell him yourself']
     ] }
+  ],
+  'Moroccan Darija': [
+    { id: 'ma-everyday', title: 'Everyday words', words: [
+      ['عافاك', '3afak', 'Please'],
+      ['بزاف', 'Bezzaf', 'A lot / really'],
+      ['بغيت', 'Bghit', 'I want'],
+      ['ما بغيتش', 'Ma bghitsh', 'I don’t want'],
+      ['كنبغيك', 'Kanbghik', 'I love you'],
+      ['كنقلب على', 'Kanqelleb 3la', 'I’m looking for'],
+      ['ما لقيتش', 'Ma l9itsh', 'I didn’t find'],
+      ['خاصني نمشي', 'Khasni nemshi', 'I have to go'],
+      ['ساليت', 'Salit', 'I’m finished'],
+      ['ما ساليتش', 'Ma salitsh', 'I didn’t finish / I didn’t have the time'],
+      ['نوبتك', 'Noubtek', 'Your turn'],
+      ['نوبتي', 'Noubti', 'My turn'],
+      ['بشوية', 'Beshwya', 'Slowly'],
+      ['بزربة', 'Bezerba', 'Quickly'],
+      ['زوين', 'Zwin', 'Beautiful'],
+      ['خايب', 'Khayb', 'Ugly'],
+      ['مزيان', 'Mezyan', 'Good'],
+      ['بنين', 'Bnin', 'Delicious'],
+      ['هاك / هاكي', 'Hak / Haki', 'Take it (to a man / to a woman)'],
+      ['عطيني', '3tini', 'Give me'],
+      ['توحشتك', 'Twe7eshtek', 'I missed you'],
+      ['طوالة', 'Twala', 'A long way ahead'],
+      ['اليوم / اليوما', 'Lyoum / Lyouma', 'Today'],
+      ['شوافة', 'Chewafa', 'Fortune teller'],
+      ['على', '3ela', 'About'],
+      ['على قبل / على قبال', '3ela 9bal / 3la 9ibal', 'For'],
+      ['غاندوش', 'Ghandwsh', 'I’ll shower'],
+      ['ندرب', 'Ndarab', 'I practise'],
+      ['كتستخدم', 'Kat stkhdam', 'You use']
+    ] },
+    { id: 'ma-phrases', title: 'Useful phrases', words: [
+      ['سمح ليا', 'Sme7 lia', 'Excuse me'],
+      ['أشنو سميتك؟', 'Ashno smitek?', 'What’s your name?'],
+      ['أشنو كدير؟', 'Ashno kadir?', 'What are you doing?'],
+      ['تقدر تعاوني؟', 'T9dr ta3wenni?', 'Can you help me?'],
+      ['أشنو قلتي؟', 'Ashno guelti?', 'What did you say?'],
+      ['أشنو بان ليك؟', 'Ashno ban lik?', 'What do you think?'],
+      ['فين كاينة التوالت؟', 'Fin kayna twalit?', 'Where’s the toilet?'],
+      ['كاين شي ماتش اليوم؟', 'Kaynshi match il youm?', 'Is there a match today?'],
+      ['ما كنهدرش العربية', 'Ma kanhdersh l3arebia', 'I don’t speak Arabic'],
+      ['اينا لغة بغيتي تعلمي؟', 'Ina lugha bghiti t3elmi?', 'Which language do you want to learn?'],
+      ['نطق تاعها', 'Not9 taaha', 'How it sounds'],
+      ['خدامة على ولادي', 'Khdama 3la wladi', 'Looking after my kids'],
+      ['واش نقدر نجي عندك؟', 'Wesh n9dri nji endk?', 'Can I come over?'],
+      ['كتبان بحال شي مغربي', 'Katban b7al shi mghribi', 'You look Moroccan'],
+      ['تعلمت هادشي منك', 'T3lmt hdshi mnk', 'I learnt this from you'],
+      ['غادي نصيفط ليك ميساج ملي نكون فالدار', 'Ghadi nsift lik message mli nkun f dar', 'I’ll send you a message when I’m home'],
+      ['جات معاك بزاف', 'Jat m3ak bezzaf', 'It suits you really well'],
+      ['الله يرحمها', 'Layr7mha', 'May God have mercy on her (for someone who has died)'],
+      ['الله يرحمو', 'Layr7mu', 'May God have mercy on him (for someone who has died)']
+    ] },
+    { id: 'ma-clothes', title: 'Clothes', words: [
+      ['سروال', 'Srewal', 'Trousers'],
+      ['دجين', 'Dejin', 'Jeans'],
+      ['شورت', 'Chort', 'Shorts'],
+      ['تريكو', 'Teriko', 'Sweater'],
+      ['قميجة', '9amija', 'Shirt'],
+      ['تيشورت', 'Tichort', 'T-shirt'],
+      ['جاكيطة', 'Tjakita', 'Jacket'],
+      ['كاسكيطة', 'Kasekita', 'Cap'],
+      ['طربوش', 'Tereboch', 'Hat'],
+      ['كوستيم', 'Kosetim', 'Suit'],
+      ['كرافاطة', 'Kerafata', 'Tie'],
+      ['ساية', 'Saya', 'Skirt'],
+      ['كسوة', 'Kesewa', 'Dress'],
+      ['تقاشر', 'Te9acher', 'Socks'],
+      ['صباط', 'Sebat', 'Shoes'],
+      ['سبرديلة', 'Sberedila', 'Sneakers'],
+      ['فولار', 'Folar', 'Scarf'],
+      ['ليكات', 'Ligat', 'Gloves'],
+      ['بيجامة', 'Pijama', 'Pyjamas'],
+      ['بينوار', 'Pinwar', 'Bathrobe'],
+      ['سمطة', 'Semta', 'Belt'],
+      ['صندالة', 'Sendala', 'Sandals'],
+      ['بالطوفة', 'Paltofa', 'House shoes'],
+      ['تابلية', 'Tabliya', 'Apron'],
+      ['خاتم', 'Khatem', 'Ring'],
+      ['سنسلة', 'Sensla', 'Necklace'],
+      ['برسلة', 'Brasla', 'Bracelet']
+    ] }
   ]
 };
 const wordBankFor = name => (WORD_BANK[name] || []).map(g => ({
@@ -3285,6 +3368,68 @@ const OnbIn = ({ children }) => {
   useEffect(() => { Animated.timing(v, { toValue: 1, duration: 320, useNativeDriver: false }).start(); }, []);
   return <Animated.View style={{ opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) }] }}>{children}</Animated.View>;
 };
+// Each part of a screen rises into place one after the other
+const OnbRise = ({ children, delay = 0, style }) => {
+  const v = useRef(new Animated.Value(reduceMotion() ? 1 : 0)).current;
+  useEffect(() => { Animated.timing(v, { toValue: 1, duration: 420, delay, useNativeDriver: false }).start(); }, []);
+  return <Animated.View style={[style, { opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [22, 0] }) }] }]}>{children}</Animated.View>;
+};
+// A greeting that changes dialect every couple of seconds
+const GREETINGS = [['أهلاً', 'Ahlan'], ['مرحبا', 'Marhaba'], ['هلا', 'Hala'], ['سلام', 'Salam']];
+const GreetingCycle = () => {
+  const [k, setK] = useState(0);
+  const v = useRef(new Animated.Value(reduceMotion() ? 1 : 0)).current;
+  useEffect(() => {
+    if (reduceMotion()) return;
+    Animated.timing(v, { toValue: 1, duration: 350, useNativeDriver: false }).start();
+    const t = setInterval(() => {
+      Animated.timing(v, { toValue: 0, duration: 250, useNativeDriver: false }).start(() => { setK(n => (n + 1) % GREETINGS.length); Animated.timing(v, { toValue: 1, duration: 350, useNativeDriver: false }).start(); });
+    }, 2300);
+    return () => clearInterval(t);
+  }, []);
+  const g = GREETINGS[k];
+  return (
+    <Animated.View style={{ alignItems: 'center', marginBottom: 14, opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }, { scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }) }] }}>
+      <Text style={{ color: Y, fontSize: 44, fontWeight: '900', lineHeight: 58 }}>{g[0]}</Text>
+      <Text style={{ color: MUTED, fontSize: 14, fontWeight: '800', letterSpacing: 4 }}>{g[1].toUpperCase()}</Text>
+    </Animated.View>
+  );
+};
+// Pops in when it first appears (used for the live "Ahlan, name!" line)
+const PopIn = ({ children }) => {
+  const v = useRef(new Animated.Value(reduceMotion() ? 1 : 0)).current;
+  useEffect(() => { Animated.spring(v, { toValue: 1, friction: 5, useNativeDriver: false }).start(); }, []);
+  return <Animated.View style={{ opacity: v.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1] }), transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] }) }] }}>{children}</Animated.View>;
+};
+// A gentle breathing pulse for the main button when it is ready
+const Breathe = ({ children, active }) => {
+  const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!active || reduceMotion()) { v.setValue(0); return; }
+    const loop = Animated.loop(Animated.sequence([
+      Animated.timing(v, { toValue: 1, duration: 900, useNativeDriver: false }),
+      Animated.timing(v, { toValue: 0, duration: 900, useNativeDriver: false })
+    ]));
+    loop.start();
+    return () => loop.stop();
+  }, [active]);
+  return <Animated.View style={{ transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [1, 1.025] }) }] }}>{children}</Animated.View>;
+};
+// Arabic letters that drift slowly behind the opening screen
+const DRIFT_LETTERS = [['ع', '8%', '14%'], ['ب', '78%', '10%'], ['ج', '16%', '70%'], ['ل', '84%', '66%'], ['ق', '52%', '84%'], ['ه', '60%', '22%']];
+const DriftLetter = ({ ch, left, top, i }) => {
+  const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (reduceMotion()) { v.setValue(0.5); return; }
+    const loop = Animated.loop(Animated.sequence([
+      Animated.timing(v, { toValue: 1, duration: 2600 + i * 300, useNativeDriver: false }),
+      Animated.timing(v, { toValue: 0, duration: 2600 + i * 300, useNativeDriver: false })
+    ]));
+    loop.start();
+    return () => loop.stop();
+  }, []);
+  return <Animated.Text style={{ position: 'absolute', left, top, fontSize: 64, fontWeight: '900', color: Y, opacity: v.interpolate({ inputRange: [0, 1], outputRange: [0.03, 0.13] }), transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [10, -10] }) }] }}>{ch}</Animated.Text>;
+};
 // A choice card that pops when picked
 const OnbChoice = ({ selected, onPress, children, right }) => {
   const sc = useRef(new Animated.Value(1)).current;
@@ -4087,13 +4232,25 @@ const FinishHero = ({ sm, mistakes, sfxOff }) => {
 const Splash = () => {
   const fade = useRef(new Animated.Value(0)).current;
   const bar = useRef(new Animated.Value(0)).current;
+  const rm = reduceMotion();
+  const title = useRef(new Animated.Value(rm ? 1 : 0)).current;   // Arabic title springs in
+  const words = useRef(new Animated.Value(rm ? 1 : 0)).current;   // BEYT and AL-LAHJAT slide in from each side
+  const line = useRef(new Animated.Value(rm ? 1 : 0)).current;    // gold line sweeps out
+  const tag = useRef(new Animated.Value(rm ? 1 : 0)).current;     // tagline fades up last
   useEffect(() => {
     Animated.timing(fade, { toValue: 1, duration: 400, useNativeDriver: false }).start();
     Animated.timing(bar, { toValue: 1, duration: INTRO_MS - 200, useNativeDriver: false }).start();
+    if (!rm) {
+      Animated.spring(title, { toValue: 1, friction: 5, tension: 70, useNativeDriver: false }).start();
+      Animated.timing(words, { toValue: 1, duration: 450, delay: 150, useNativeDriver: false }).start();
+      Animated.timing(line, { toValue: 1, duration: 450, delay: 350, useNativeDriver: false }).start();
+      Animated.timing(tag, { toValue: 1, duration: 400, delay: 550, useNativeDriver: false }).start();
+    }
   }, []);
   return (
     <SafeAreaView style={styles.splash}>
       <StatusBar barStyle="light-content" backgroundColor={SPLASH_BG} />
+      {DRIFT_LETTERS.map((d, i) => <DriftLetter key={d[0]} ch={d[0]} left={d[1]} top={d[2]} i={i} />)}
       <Animated.View
         style={[styles.splashCenter, {
           opacity: fade,
@@ -4104,11 +4261,15 @@ const Splash = () => {
           <Image source={LOGO} style={styles.splashLogo} resizeMode="contain" />
         ) : (
           <>
-            <Text style={styles.splashArabic}>بيت اللهجات</Text>
-            <Text style={styles.splashBrand}>BEYT <Text style={{ color: Y }}>AL-LAHJAT</Text></Text>
+            <Animated.Text style={[styles.splashArabic, { opacity: title, transform: [{ scale: title.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }] }]}>بيت اللهجات</Animated.Text>
+            <View style={{ flexDirection: 'row' }}>
+              <Animated.Text style={[styles.splashBrand, { opacity: words, transform: [{ translateX: words.interpolate({ inputRange: [0, 1], outputRange: [-26, 0] }) }] }]}>BEYT </Animated.Text>
+              <Animated.Text style={[styles.splashBrand, { color: Y, opacity: words, transform: [{ translateX: words.interpolate({ inputRange: [0, 1], outputRange: [26, 0] }) }] }]}>AL-LAHJAT</Animated.Text>
+            </View>
+            <Animated.View style={{ height: 3, width: 150, borderRadius: 2, backgroundColor: Y, marginTop: 12, opacity: line, transform: [{ scaleX: line }] }} />
           </>
         )}
-        <Text style={styles.tagline}>{USE_IMAGE_LOGO ? 'LEARN  •  PRACTISE  •  CONNECT' : 'LEARN  ·  CONNECT  ·  SHARE'}</Text>
+        <Animated.Text style={[styles.tagline, { opacity: tag, transform: [{ translateY: tag.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }]}>{USE_IMAGE_LOGO ? 'LEARN  •  PRACTISE  •  CONNECT' : 'LEARN  ·  CONNECT  ·  SHARE'}</Animated.Text>
       </Animated.View>
       <View style={styles.loadingTrack}>
         <Animated.View style={[styles.loadingFill, { width: bar.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }]} />
@@ -5743,7 +5904,9 @@ export default function App() {
           <OnbIn key={step}>
             {step === 0 && (
               <>
-                <Text style={styles.onbTitle}>What should we call you?</Text>
+                <GreetingCycle />
+                <OnbRise delay={60}><Text style={styles.onbTitle}>What should we call you?</Text></OnbRise>
+                <OnbRise delay={160}>
                 <View style={[styles.rowWrap, { marginBottom: 6 }]}>
                   <Button small active={modeDraft === 'arabic'} onPress={() => setModeDraft('arabic')}>I’m learning Arabic</Button>
                   <Button small active={modeDraft === 'english'} onPress={() => setModeDraft('english')}>أتعلّم الإنجليزية · English</Button>
@@ -5763,6 +5926,8 @@ export default function App() {
                     </View>
                   </>
                 )}
+                </OnbRise>
+                <OnbRise delay={280}>
                 <TextInput
                   style={[styles.input, { marginTop: 10, marginBottom: 6 }]} value={nameDraft}
                   onChangeText={t => { setNameDraft(t); setNameTouched(true); }}
@@ -5773,13 +5938,21 @@ export default function App() {
                 <TouchableOpacity onPress={() => { setNameDraft(suggestName()); setNameTouched(true); }}>
                   <Text style={[styles.linkSmall, { marginTop: 0, marginBottom: 12 }]}>Suggest a name</Text>
                 </TouchableOpacity>
-                <Button active disabled={!!nameError} onPress={toDialects}>Continue →</Button>
+                {!nameError && nameDraft.trim().length > 0 && (
+                  <View key={nameDraft.trim().slice(0, 1).toLowerCase()} style={{ alignItems: 'center', marginBottom: 12 }}>
+                    <PopIn><Text style={{ color: Y, fontSize: 20, fontWeight: '900' }}>Ahlan, {nameDraft.trim()}!</Text></PopIn>
+                  </View>
+                )}
+                </OnbRise>
+                <OnbRise delay={400}>
+                <Breathe active={!nameError}><Button active disabled={!!nameError} onPress={toDialects}>Continue →</Button></Breathe>
                 <TouchableOpacity onPress={() => setShowRestore(v => !v)}>
                   <Text style={[styles.linkSmall, { marginTop: 8 }]}>Already have a backup code?</Text>
                 </TouchableOpacity>
                 {showRestore && <RestoreBox onCancel={() => setShowRestore(false)} />}
                 <Text style={[styles.tiny, { marginTop: 10 }]}>Free. No email, password or phone number needed.</Text>
                 <Text style={styles.tiny}>Posts and chats are public, so please be kind and keep private details private.</Text>
+                </OnbRise>
               </>
             )}
             {step === 1 && (
