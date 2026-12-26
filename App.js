@@ -329,6 +329,21 @@ const AR_EXACT = {
   "Customize look": "خصّص مظهرك",
   "BADGES": "الشارات",
   "Settings": "الإعدادات",
+  "I already know this": "أعرف هذا بالفعل",
+  "Almost there": "اقتربت",
+  "Keep my streak going": "حافظ على تتابعك",
+  "Keep your streak going": "حافظ على تتابعك",
+  "Remind me": "ذكّرني",
+  "Not now": "ليس الآن",
+  "Skip for now": "تخطَّ الآن",
+  "Maybe later": "ربما لاحقًا",
+  "About you": "عنك",
+  "Where are you from?": "من أي بلد أنت؟",
+  "Search any country": "ابحث عن أي بلد",
+  "I speak": "أتكلم",
+  "Build sentences": "ركّب جملًا",
+  "Friend battle": "تحدٍّ مع صديق",
+  "What do you want to learn?": "ماذا تريد أن تتعلم؟",
   "LEARNING": "التعلّم",
   "SOUND": "الصوت",
   "REMINDERS": "التذكيرات",
@@ -2664,6 +2679,7 @@ const TeachStep = ({ step, lesson, course, autoVoice, onSay, onDone, onAsk }) =>
         {!!onAsk && isPhrase && <Button small onPress={() => onAsk({ text, latin: lesson.latin, meaning: lesson.meaning, course })}>Ask about this phrase</Button>}
       </View>
       <Button active onPress={onDone}>Got it</Button>
+      {isPhrase && <TouchableOpacity onPress={onDone} accessibilityLabel="I already know this"><Text style={[styles.linkSmall, { textAlign: 'center', color: MUTED }]}>I already know this</Text></TouchableOpacity>}
     </View>
   );
 };
@@ -2742,7 +2758,7 @@ const PickStep = ({ step, kind, autoVoice, onSay, onDone, onFx, onToggleListen, 
   const answered = choice !== null;
   const ok = choice === step.correct;
   const choose = option => { if (answered) return; setChoice(option); if (onFx) onFx(option === step.correct ? 'right' : 'wrong'); };
-  useEffect(() => { if (answered && onBanner) onBanner({ ok, text: ok ? null : `The answer is: ${step.correct}`, go: () => { setSent(true); onDone(ok ? 0 : 1); } }); }, [choice]);
+  useEffect(() => { if (answered && onBanner) onBanner({ ok, say: ok && step.text ? step.text : null, text: ok ? (step.text ? `${step.text}  =  ${step.correct}` : null) : `The answer is: ${step.correct}`, go: () => { setSent(true); onDone(ok ? 0 : 1); } }); }, [choice]);
   return (
     <View>
       {kind === 'read' ? (
@@ -4737,9 +4753,48 @@ const GType = ({ step, onDone, onFail, onFx }) => {
 
 const gXpFor = s => (s.t === 'type' ? 5 : s.t === 'word' ? 3 : s.t === 'tiles' || s.t === 'pick' ? 2 : 0);
 
-const GrammarStage = ({ course, lessonIdx, sfxOff, onToggleSfx, award, onLeave, onComplete, onBack }) => {
-  const g = gramFor(course);
-  const lesson = g.lessons[lessonIdx];
+/* ───────────── Build sentences (the practice step of each unit) ─────────────
+   Made from the unit's own two lessons. Only words taught so far appear, on the same ladder as the Grammar track:
+   tiles → fill the gap → type the missing word → type the whole sentence. */
+const PRACTICE_UNIT = 2; // lessons per unit
+const practiceWords = t => String(t || '').split(/\s+/).map(w => w.replace(/^[.,!?؟،;:"“”()…]+|[.,!?؟،;:"“”()…]+$/g, '')).filter(Boolean);
+const buildPracticeLesson = (courseName, u) => {
+  const c = ALL_COURSES.find(x => x.name === courseName);
+  if (!c) return null;
+  const en = c.lang === 'en';
+  const taught = c.lessons.slice(0, (u + 1) * PRACTICE_UNIT);
+  const unitL = c.lessons.slice(u * PRACTICE_UNIT, (u + 1) * PRACTICE_UNIT);
+  const make = (txt, lat, meaning) => {
+    const all = String(en ? txt : lat || '').split(/\s+\/\s+/).map(x => x.trim()).filter(Boolean);
+    const text = all[0] || '';
+    return { text, all, words: practiceWords(text), meaning: String(meaning || '').replace(/\s*\([^)]*\)/g, '').trim() };
+  };
+  const sents = [];
+  unitL.forEach(l => { sents.push(make(l.phrase, l.latin, l.meaning)); sents.push(make(l.reply, l.replyLatin, l.replyMeaning)); });
+  const good = sents.filter(x => x.text && x.words.length >= 2 && x.words.length <= 8 && !/\.\.\./.test(x.text) && x.meaning);
+  if (!good.length) return null;
+  const pool = [];
+  taught.forEach(l => [make(l.phrase, l.latin), make(l.reply, l.replyLatin)].forEach(x => x.words.forEach(w => { if (!pool.some(p => p.toLowerCase() === w.toLowerCase())) pool.push(w); })));
+  const spare = (s, n) => shuffle(pool.filter(w => !s.words.some(x => x.toLowerCase() === w.toLowerCase()))).slice(0, n);
+  const at = i => good[i % good.length];
+  const pieces = s => s.words.map(w => [w, 's']);
+  const gap = s => { const k = Math.min(s.words.length - 1, Math.max(0, Math.floor(s.words.length / 2))); return { before: s.words.slice(0, k).join(' '), answer: s.words[k], after: s.words.slice(k + 1).join(' ') }; };
+  const steps = [];
+  const a = at(0), b = at(1), d = at(2), e = at(3);
+  steps.push({ t: 'tiles', prompt: a.meaning, target: pieces(a), extra: spare(a, 1) });
+  steps.push({ t: 'tiles', prompt: b.meaning, target: pieces(b), extra: spare(b, 1) });
+  const g1 = gap(d);
+  steps.push({ t: 'pick', prompt: d.meaning, before: g1.before, after: g1.after, answer: g1.answer, options: [g1.answer, ...spare(d, 2)], pieces: pieces(d) });
+  const g2 = gap(e);
+  steps.push({ t: 'word', prompt: e.meaning, before: g2.before, after: g2.after, answer: g2.answer, accept: [...e.all, g2.answer], options: [g2.answer, ...spare(e, 2)], pieces: pieces(e) });
+  steps.push({ t: 'type', prompt: a.meaning, accept: a.all, pieces: pieces(a) });
+  steps.push({ t: 'type', prompt: d.meaning, accept: d.all, pieces: pieces(d) });
+  return { id: `unit-${u}`, title: `Build sentences ${u + 1}`, sub: '', lang: en ? 'en' : 'lat', steps };
+};
+
+const GrammarStage = ({ course, lessonIdx, lessonOverride, sfxOff, onToggleSfx, award, onLeave, onComplete, onBack }) => {
+  const g = lessonOverride ? { lang: lessonOverride.lang } : gramFor(course);
+  const lesson = lessonOverride || g.lessons[lessonIdx];
   const [queue, setQueue] = useState(() => lesson.steps.map((s, i) => ({ ...s, lang: g.lang, key: `s${i}` })));
   const [i, setI] = useState(0);
   const [mist, setMist] = useState(0);
@@ -4880,6 +4935,8 @@ const LessonStage = ({ flow, c, l, say, autoVoice, noListen, onToggleListen, sfx
   const combo = useRef(0);
   const [comboN, setComboN] = useState(0);
   const [banner, setBanner] = useState(null);
+  const [slam, setSlam] = useState(null);
+  useEffect(() => { if (!slam) return undefined; const t = setTimeout(() => setSlam(null), 1100); return () => clearTimeout(t); }, [slam]);
   const prog = useRef(new Animated.Value(0)).current;
   const pop = useRef(new Animated.Value(reduceMotion() ? 1 : 0.4)).current;
   useEffect(() => { sfxMuted = !!sfxOff; }, [sfxOff]);
@@ -4898,6 +4955,7 @@ const LessonStage = ({ flow, c, l, say, autoVoice, noListen, onToggleListen, sfx
       setComboN(combo.current); if (onCombo) onCombo(combo.current);
       playSfx('correct'); if (combo.current >= 3) playSfx('combo', Math.min(combo.current, 5));
       setFx({ kind, id: Date.now(), n: combo.current });
+      setSlam({ id: Date.now(), word: praise(combo.current) });
     } else if (kind === 'wrong') { combo.current = 0; setComboN(0); playSfx('wrong'); setFx({ kind, id: Date.now() }); }
     else if (kind === 'pair') playSfx('correct');
     else if (kind === 'miss') { combo.current = 0; setComboN(0); playSfx('wrong'); }
@@ -4905,8 +4963,8 @@ const LessonStage = ({ flow, c, l, say, autoVoice, noListen, onToggleListen, sfx
   const PRAISE = ['Nicely done!', 'Great job!', 'Awesome!', 'Correct!', 'Well done!', 'Nice one!'];
   const onBanner = b => {
     const n = combo.current;
-    const title = !b.ok ? (b.title || 'Not quite') : b.title || (n >= 5 ? `Unstoppable! Combo x${n}` : n >= 3 ? `On fire! Combo x${n}` : PRAISE[Math.floor(Math.random() * PRAISE.length)]);
-    setBanner({ ok: b.ok, title, text: b.text, go: b.go });
+    const title = !b.ok ? (b.title || 'Almost there') : b.title || (n >= 5 ? `Unstoppable! Combo x${n}` : n >= 3 ? `On fire! Combo x${n}` : PRAISE[Math.floor(Math.random() * PRAISE.length)]);
+    setBanner({ ok: b.ok, title, text: b.text, go: b.go, say: b.say });
   };
   useEffect(() => { setBanner(null); }, [flow.step]);
   const hot = comboN >= 5;
@@ -4955,10 +5013,15 @@ const LessonStage = ({ flow, c, l, say, autoVoice, noListen, onToggleListen, sfx
         )}
       </ScrollView>
       {fx && fx.kind === 'right' && <Confetti key={`cf${fx.id}`} count={16} />}
+      {!!slam && (
+        <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 150, alignItems: 'center' }}>
+          <PopIn key={`sl${slam.id}`}><Text style={{ color: Y, fontSize: 40, fontWeight: '900', letterSpacing: 2 }}>{slam.word}</Text></PopIn>
+        </View>
+      )}
       {banner && (
         <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: banner.ok ? '#1F3A12' : '#3A1A12', borderTopWidth: 2, borderTopColor: banner.ok ? '#7BD34A' : '#E5604A', paddingHorizontal: 18, paddingTop: 16, paddingBottom: 24, zIndex: 80 }}>
           <View style={{ maxWidth: 560, width: '100%', alignSelf: 'center' }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center' }}><Text style={{ color: banner.ok ? '#7BD34A' : '#FF8A75', fontSize: 18, fontWeight: '800' }}>{banner.ok ? '✓ ' : '✕ '}</Text><Text style={{ color: banner.ok ? '#7BD34A' : '#FF8A75', fontSize: 18, fontWeight: '800' }}>{banner.title}</Text></View>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}><Text style={{ color: banner.ok ? '#7BD34A' : '#FF8A75', fontSize: 18, fontWeight: '800' }}>{banner.ok ? '✓ ' : '✕ '}</Text><Text style={{ color: banner.ok ? '#7BD34A' : '#FF8A75', fontSize: 18, fontWeight: '800' }}>{banner.title}</Text>{!!banner.say && <TouchableOpacity onPress={() => sayC(banner.say)} accessibilityLabel="Hear it again" style={{ marginLeft: 12, padding: 4 }}><Text style={{ fontSize: 18 }}>🔊</Text></TouchableOpacity>}</View>
             {!!banner.text && <Text style={{ color: '#fff', fontSize: 14, marginTop: 4 }}>{banner.text}</Text>}
             <TouchableOpacity activeOpacity={0.85} onPress={() => { const go = banner.go; setBanner(null); go(); }}
               style={{ marginTop: 12, backgroundColor: banner.ok ? '#7BD34A' : '#E5604A', borderRadius: 999, paddingVertical: 14, alignItems: 'center', borderBottomWidth: 4, borderBottomColor: banner.ok ? '#3B6E1D' : '#9A3A28' }}>
@@ -4987,12 +5050,129 @@ const Celebration = ({ sm, sfxOff, onSkip }) => {
         <Medal glyph={sm.perfect ? '★' : '✓'} size={130} />
         <Text style={[styles.eyebrow, { marginTop: 28, marginBottom: 4 }]}>{sm.last ? 'UNIT COMPLETE' : 'LESSON COMPLETE'}</Text>
         <Text style={{ color: '#fff', fontSize: 38, fontWeight: '900', textAlign: 'center' }}>{sm.perfect ? 'Perfect' : 'Well done'}</Text>
+        <Text style={{ color: Y, fontSize: 34, marginTop: 8, letterSpacing: 6 }}>{sm.perfect ? '★★★' : '★★☆'}</Text>
         <Text style={[styles.muted, { textAlign: 'center', marginTop: 6 }]}>{sm.perfect ? 'No mistakes.' : 'Your progress is saved.'}</Text>
       </TouchableOpacity>
       <Confetti count={30} />
     </View>
   );
 };
+/* ───────────── First session: country, reminders and install, shown after the very first lesson ───────────── */
+const countryFlag = code => (code && /^[A-Za-z]{2}$/.test(code) ? String.fromCodePoint(...[...code.toUpperCase()].map(c => 127397 + c.charCodeAt(0))) : '🌍');
+const COUNTRIES = [
+  ['EG', 'Egypt', 'ar'], ['SA', 'Saudi Arabia', 'ar'], ['AE', 'United Arab Emirates', 'ar'], ['MA', 'Morocco', 'ar'], ['DZ', 'Algeria', 'ar'], ['IQ', 'Iraq', 'ar'], ['LB', 'Lebanon', 'ar'],
+  ['JO', 'Jordan', 'ar'], ['SY', 'Syria', 'ar'], ['PS', 'Palestine', 'ar'], ['TN', 'Tunisia', 'ar'], ['LY', 'Libya', 'ar'], ['SD', 'Sudan', 'ar'], ['YE', 'Yemen', 'ar'], ['OM', 'Oman', 'ar'],
+  ['KW', 'Kuwait', 'ar'], ['QA', 'Qatar', 'ar'], ['BH', 'Bahrain', 'ar'], ['MR', 'Mauritania', 'ar'], ['SO', 'Somalia', 'ar'], ['DJ', 'Djibouti', 'ar'], ['KM', 'Comoros', 'ar'],
+  ['GB', 'United Kingdom', 'en'], ['US', 'United States', 'en'], ['CA', 'Canada', 'en'], ['AU', 'Australia', 'en'], ['IE', 'Ireland', 'en'], ['NZ', 'New Zealand', 'en'], ['IN', 'India', 'en'],
+  ['PK', 'Pakistan', 'en'], ['TR', 'Türkiye', 'en'], ['FR', 'France', 'en'], ['DE', 'Germany', 'en'], ['ES', 'Spain', 'en'], ['IT', 'Italy', 'en'], ['NL', 'Netherlands', 'en'], ['SE', 'Sweden', 'en'],
+  ['BR', 'Brazil', 'en'], ['NG', 'Nigeria', 'en'], ['ZA', 'South Africa', 'en'], ['MY', 'Malaysia', 'en'], ['ID', 'Indonesia', 'en'], ['BD', 'Bangladesh', 'en'], ['IR', 'Iran', 'en']
+];
+const countryName = code => ((COUNTRIES.find(c => c[0] === code) || [])[1]) || '';
+const whoLine = r => (r && r.country ? ` · ${countryFlag(r.country)} ${countryName(r.country) || r.country}` : '') + (r && r.speaks ? ` · ${speaksLabel(r.speaks)}` : '');
+const speaksLabel = s => (s === 'ar' ? 'Arabic speaker' : s === 'en' ? 'English speaker' : '');
+
+const StepShell = ({ children, bottom }) => (
+  <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 70, backgroundColor: BG }}>
+    <ScrollView contentContainerStyle={{ flexGrow: 1, padding: 20, paddingTop: 36, paddingBottom: 150, maxWidth: 520, width: '100%', alignSelf: 'center' }} keyboardShouldPersistTaps="handled">{children}</ScrollView>
+    <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: 16, paddingBottom: 22, backgroundColor: BG, borderTopWidth: 1, borderTopColor: '#4A431A' }}>
+      <View style={{ maxWidth: 520, width: '100%', alignSelf: 'center' }}>{bottom}</View>
+    </View>
+  </View>
+);
+
+const AboutStep = ({ name, onName, country, speaks, onPick, onSpeaks, onContinue, onSkip, nameLocked }) => {
+  const [q, setQ] = useState('');
+  const err = validateName(name);
+  const list = q.trim()
+    ? COUNTRIES.filter(c => c[1].toLowerCase().includes(q.trim().toLowerCase()))
+    : COUNTRIES.slice(0, 7);
+  return (
+    <StepShell bottom={(
+      <>
+        <Button active disabled={!!err} onPress={onContinue}>Continue</Button>
+        {!!onSkip && <TouchableOpacity onPress={onSkip}><Text style={[styles.linkSmall, { textAlign: 'center', color: MUTED }]}>Skip for now</Text></TouchableOpacity>}
+      </>
+    )}>
+      <Text style={styles.onbTitle}>About you</Text>
+      <Text style={[styles.muted, { marginBottom: 12 }]}>So friends know who speaks what. Only your country is shown, never a city.</Text>
+      {!nameLocked && (
+        <>
+          <Text style={styles.label}>Your name</Text>
+          <TextInput style={styles.input} value={name} onChangeText={onName} maxLength={30} placeholder="Your name" placeholderTextColor={MUTED} />
+          {!!err && <Text style={styles.errorText}>{err}</Text>}
+        </>
+      )}
+      <Text style={styles.label}>Where are you from?</Text>
+      <TextInput style={styles.input} value={q} onChangeText={setQ} placeholder="Search any country" placeholderTextColor={MUTED} />
+      {list.map(c => (
+        <TouchableOpacity key={c[0]} activeOpacity={0.85} onPress={() => onPick(c)} accessibilityLabel={c[1]}
+          style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: country === c[0] ? '#3A3010' : CARD, borderWidth: country === c[0] ? 2.5 : 1.5, borderColor: country === c[0] ? Y : '#4A431A', borderRadius: 12, paddingVertical: 10, paddingHorizontal: 12, marginBottom: 7 }}>
+          <Text style={{ fontSize: 22, marginRight: 12 }}>{countryFlag(c[0])}</Text>
+          <Text style={{ flex: 1, color: WHITE, fontWeight: '800', fontSize: 15 }}>{c[1]}</Text>
+          {country === c[0] && <Text style={{ color: Y, fontWeight: '900', fontSize: 16 }}>✓</Text>}
+        </TouchableOpacity>
+      ))}
+      {!q.trim() && <Text style={[styles.tiny, { marginBottom: 6 }]}>Not here? Type its name in the search box above.</Text>}
+      {!!q.trim() && !list.length && <Text style={styles.muted}>No match. You can skip this and add it later in Profile.</Text>}
+      <Text style={styles.label}>I speak</Text>
+      <View style={styles.rowWrap}>
+        <Button small active={speaks === 'ar'} onPress={() => onSpeaks('ar')}>Arabic</Button>
+        <Button small active={speaks === 'en'} onPress={() => onSpeaks('en')}>English</Button>
+      </View>
+    </StepShell>
+  );
+};
+
+const REMIND_TIMES = [[8, '8:00 am'], [13, '1:00 pm'], [19, '7:00 pm'], [21, '9:00 pm']];
+const RemindStep = ({ hour, onHour, onYes, onLater, busy, streak }) => (
+  <StepShell bottom={(
+    <>
+      <Button active disabled={busy} onPress={onYes}>{busy ? 'One moment…' : 'Remind me'}</Button>
+      <TouchableOpacity onPress={onLater}><Text style={[styles.linkSmall, { textAlign: 'center', color: MUTED }]}>Not now</Text></TouchableOpacity>
+    </>
+  )}>
+    <Text style={[styles.onbTitle, { textAlign: 'center', marginTop: 20 }]}>Keep your streak going</Text>
+    <Text style={[styles.muted, { textAlign: 'center', marginBottom: 18 }]}>One short reminder a day, and a warning the evening your streak is about to end. Turn it off any time.</Text>
+    <Text style={styles.label}>What time suits you?</Text>
+    <View style={styles.rowWrap}>
+      {REMIND_TIMES.map(([h, label]) => <Button key={h} small active={hour === h} onPress={() => onHour(h)}>{label}</Button>)}
+    </View>
+  </StepShell>
+);
+
+const InstallStep = ({ platform, canPrompt, onInstall, onDone, onSkip }) => (
+  <StepShell bottom={(
+    <>
+      <Button active onPress={platform === 'ios' ? onDone : onInstall}>{platform === 'ios' ? 'Done, show me' : 'Install app'}</Button>
+      <TouchableOpacity onPress={onSkip}><Text style={[styles.linkSmall, { textAlign: 'center', color: MUTED }]}>Skip for now</Text></TouchableOpacity>
+    </>
+  )}>
+    {platform === 'ios' ? (
+      <>
+        <Text style={[styles.onbTitle, { textAlign: 'center', marginTop: 12 }]}>One more step for iPhone</Text>
+        <Text style={[styles.muted, { textAlign: 'center', marginBottom: 16 }]}>Reminders need the app on your Home Screen.</Text>
+        {[['1', 'Tap Share', 'the square with an arrow, at the bottom of Safari'], ['2', 'Scroll and tap', 'Add to Home Screen'], ['3', 'Open Beyt Al-Lahjat', 'from your Home Screen']].map(([n, a, b]) => (
+          <View key={n} style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: CARD, borderWidth: 1.5, borderColor: '#4A431A', borderRadius: 16, padding: 14, marginBottom: 10 }}>
+            <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: Y, alignItems: 'center', justifyContent: 'center', marginRight: 12 }}><Text style={{ color: BG, fontWeight: '900' }}>{n}</Text></View>
+            <View style={{ flex: 1 }}><Text style={{ color: WHITE, fontWeight: '800', fontSize: 15 }}>{a}</Text><Text style={styles.tiny}>{b}</Text></View>
+          </View>
+        ))}
+      </>
+    ) : (
+      <>
+        <Text style={[styles.onbTitle, { textAlign: 'center', marginTop: 12 }]}>Add Beyt Al-Lahjat</Text>
+        <Text style={[styles.muted, { textAlign: 'center', marginBottom: 16 }]}>Opens like a normal app and keeps your streak.</Text>
+        {['No download from a store', 'Reminders work right away', 'Takes about 5 seconds'].map(s => (
+          <View key={s} style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 10 }}>
+            <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: Y, alignItems: 'center', justifyContent: 'center', marginRight: 10 }}><Text style={{ color: BG, fontWeight: '900', fontSize: 12 }}>✓</Text></View>
+            <Text style={{ color: WHITE, fontWeight: '700', fontSize: 15 }}>{s}</Text>
+          </View>
+        ))}
+      </>
+    )}
+  </StepShell>
+);
+
 const FinishHero = ({ sm, mistakes, sfxOff }) => {
   const [shown, setShown] = useState(0);
   useEffect(() => {
@@ -5209,6 +5389,11 @@ export default function App() {
   const [shareBonus, setShareBonus] = useState(false);
   const refClaimedRef = useRef(0);
   const welcomeRef = useRef(false);
+  const [cmpOpen, setCmpOpen] = useState(false);
+  const [cToast, setCToast] = useState(null);
+  const [firstStep, setFirstStep] = useState(null); // 'about' | 'remind' | 'install' | 'friend'
+  const [aboutDraft, setAboutDraft] = useState({ country: '', speaks: '' });
+  const [remindHour, setRemindHour] = useState(19);
   const [installEvt, setInstallEvt] = useState(null); // the browser's "Install" prompt, when it offers one
   const [installed, setInstalled] = useState(false);
   const [notif, setNotif] = useState({ on: false, remind: true, dm: true, hour: 19 }); // notification choices for this device
@@ -5408,6 +5593,42 @@ export default function App() {
     showDialog('Add to your home screen', installHelp());
   };
 
+  /* ── First session: country, reminder, install ── */
+  const iosNeedsInstall = () => isWeb && isIOSWeb() && !isStandalone();
+  const endFirst = () => { setHints(h => ({ ...h, firstFlowDone: true })); setFirstStep(null); };
+  const afterAbout = () => {
+    if (isWeb && pushSupported() && !notif.on) { track('remind_asked'); setFirstStep('remind'); }
+    else if (iosNeedsInstall() || (isWeb && installEvt && !isStandalone())) { track('install_asked'); setFirstStep('install'); }
+    else endFirst();
+  };
+  const afterRemind = () => {
+    if (iosNeedsInstall() || (isWeb && installEvt && !isStandalone())) { track('install_asked'); setFirstStep('install'); }
+    else endFirst();
+  };
+  const saveAbout = async () => {
+    const { country, speaks } = aboutDraft;
+    setHints(h => ({ ...h, country, speaks }));
+    if (country) track('country_set', true);
+    if (API_URL && (country || speaks)) { try { await api('/api/me/about', { method: 'PUT', body: { country, speaks } }); } catch (e) { /* saved on the phone; the server copy can wait */ } }
+    afterAbout();
+  };
+  const remindYes = async () => {
+    track('remind_yes');
+    setNotifBusy(true);
+    let ok = false;
+    try { ok = !!(await enableNotifications(remindHour)); } catch (e) { ok = false; }
+    setNotifBusy(false);
+    if (ok) afterRemind(); else setFirstStep('friend');
+  };
+  useEffect(() => {
+    if (!hydrated || !onboarded || !isWeb || flow || firstStep || tab !== 'Home') return;
+    if (streak >= 3 && !notif.on && !hints.remind3 && hints.firstFlowDone && pushSupported() && notifPermission() === 'default') {
+      setHints(h => ({ ...h, remind3: true }));
+      track('remind_asked');
+      setFirstStep('remind');
+    }
+  }, [hydrated, onboarded, streak, tab, flow, firstStep, notif.on, hints.remind3, hints.firstFlowDone]);
+
   const inviteUrl = () => (isWeb ? `${window.location.origin}/?invite=${myId || ''}&src=friend` : '');
   const giveShareBonus = () => {
     if (shareBonus) return;
@@ -5458,7 +5679,7 @@ export default function App() {
     } catch (e) { /* try again next time */ }
   };
 
-  const enableNotifications = async () => {
+  const enableNotifications = async (hourOverride) => {
     if (!pushSupported()) {
       showDialog('Notifications need the installed app', isIOSWeb()
         ? 'On iPhone, notifications work once Beyt Al-Lahjat is added to your home screen.\n\n' + installHelp()
@@ -5477,11 +5698,12 @@ export default function App() {
       const { key } = await api('/api/push/key');
       let sub = await reg.pushManager.getSubscription();
       if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyToBytes(key) });
-      const n = { ...notif, on: true };
+      const n = { ...notif, on: true, ...(typeof hourOverride === 'number' ? { hour: hourOverride } : {}) };
       await api('/api/push/subscribe', { method: 'POST', body: { subscription: sub.toJSON(), ...notifPayload(n) } });
       setNotif(n);
       track('notif_on');
       setHints(h => ({ ...h, notif: true }));
+      return true;
     } catch (e) {
       showDialog('Couldn’t turn on notifications', e.message || 'Please try again in a moment.');
     } finally { setNotifBusy(false); }
@@ -5530,9 +5752,9 @@ export default function App() {
   const mapPost = (p, comments = []) => ({
     id: p.id, authorId: p.user_id, user: p.user_name, dialect: p.dialect, tag: p.tag, text: p.text,
     likes: p.likes || 0, liked: !!p.liked, at: p.created_at || 0,
-    avatar: p.avatar || '', ring: p.ring || '', badge: p.badge || '',
+    avatar: p.avatar || '', ring: p.ring || '', badge: p.badge || '', country: p.country || '', speaks: p.speaks || '',
     flag: (ALL_COURSES.find(c => c.name === p.dialect) || {}).flag || '🌍',
-    comments: comments.map(c => ({ id: c.id, authorId: c.user_id, user: c.user_name, text: c.text, avatar: c.avatar || '', ring: c.ring || '', badge: c.badge || '' }))
+    comments: comments.map(c => ({ id: c.id, authorId: c.user_id, user: c.user_name, text: c.text, avatar: c.avatar || '', ring: c.ring || '', badge: c.badge || '', country: c.country || '', speaks: c.speaks || '' }))
   });
 
   const loadPosts = async () => {
@@ -6051,6 +6273,20 @@ export default function App() {
       : `Question about “${p.text}” (${p.latin}), which means “${p.meaning}”: when would a native speaker say this, and is there a more natural way to say it?`;
     setAsk({ text: intro, dialect: en ? 'General' : p.course.name });
   };
+  // Community XP: small, capped rewards for helping. Nothing is paid for ratings, reviews or follows.
+  const COMMUNITY_XP = { question: [10, 2], comment: [5, 5] }; // [xp, per day]
+  const COMMUNITY_DAY_CAP = 40;
+  const communityXp = kind => {
+    const day = dayKey();
+    const cur = hints.cxp && hints.cxp.day === day ? hints.cxp : { day, n: {}, total: 0 };
+    const [xp, perDay] = COMMUNITY_XP[kind] || [0, 0];
+    if (!xp || (cur.n[kind] || 0) >= perDay || cur.total + xp > COMMUNITY_DAY_CAP) return 0;
+    setHints(h => ({ ...h, cxp: { day, n: { ...cur.n, [kind]: (cur.n[kind] || 0) + 1 }, total: cur.total + xp } }));
+    award(xp);
+    setCToast({ id: Date.now(), text: `+${xp} XP for helping` });
+    setTimeout(() => setCToast(t => (t && Date.now() - t.id >= 2400 ? null : t)), 2500);
+    return xp;
+  };
   const sendAsk = async () => {
     if (!ask || !ask.text.trim() || !requireServer()) return;
     setBusy(true);
@@ -6058,6 +6294,7 @@ export default function App() {
       const r = await api('/api/posts', { method: 'POST', body: { text: ask.text, tag: 'Question', dialect: ask.dialect, name: profileName } });
       setPosts(p => [mapPost(r.post), ...p]);
       track('post'); track('lesson_ask');
+      communityXp('question');
       setAsk(null);
       showDialog('Question posted', 'Members can answer it in Community. You can carry on with your lesson.');
     } catch (e) {
@@ -6127,6 +6364,7 @@ export default function App() {
       const r = await api('/api/posts', { method: 'POST', body: { text: postText, tag: postTag, dialect: postDialect, name: profileName } });
       setPosts(p => [mapPost(r.post), ...p]);
       track('post');
+      if (postTag === 'Question') communityXp('question');
       setPostText('');
       setShowComposer(false);
     } catch (e) {
@@ -6145,6 +6383,8 @@ export default function App() {
         ? { ...p, comments: [...p.comments, { id: c.id, authorId: c.user_id, user: c.user_name, text: c.text }] }
         : p));
       setCommentDrafts(old => ({ ...old, [postId]: '' }));
+      const target = posts.find(x => x.id === postId);
+      if (!target || !target.authorId || target.authorId !== myId) communityXp('comment');
     } catch (e) {
       showDialog('Could not comment', e.message);
     }
@@ -6641,7 +6881,8 @@ export default function App() {
     const step = onbStep;
     const nameError = validateName(nameDraft);
     const shownError = nameTouched && nameDraft.length > 0 ? nameError : '';
-    const list = modeDraft === 'english' ? ENGLISH_COURSES : COURSES;
+    const list = ALL_COURSES;
+    const arName = { 'American English': 'الإنجليزية الأمريكية', 'British English': 'الإنجليزية البريطانية' };
     const next = () => setOnbStep(n => n + 1);
     const back = () => setOnbStep(n => Math.max(0, n - 1));
     const toDialects = () => {
@@ -6653,8 +6894,9 @@ export default function App() {
     const pickDialect = c => { setOnbDialect(c.name); say(c.lessons[0].phrase, c.name, false, true); };
     const finish = () => {
       setProfileName(nameDraft.trim());
-      setMode(modeDraft);
-      setUiEn(modeDraft === 'english' && uiEnDraft);
+      const engPick = ENGLISH_COURSES.some(c => c.name === onbDialect);
+      setMode(engPick ? 'english' : 'arabic');
+      setUiEn(engPick && uiEnDraft);
       setProfileDialect(onbDialect);
       setCourse(onbDialect);
       setGoal(onbGoal);
@@ -6737,12 +6979,13 @@ export default function App() {
             )}
             {step === 1 && (
               <>
-                <Text style={styles.onbTitle}>{modeDraft === 'english' ? 'Which English do you want to learn?' : 'Which dialect do you want to learn?'}</Text>
-                <Text style={[styles.muted, { marginBottom: 12 }]}>Tap one to hear it. You can add more later.</Text>
+                <Text style={styles.onbTitle}>What do you want to learn?</Text>
+                <Text style={[styles.muted, { marginBottom: 4 }]}>Tap one to hear it. You can add more later.</Text>
+                <Text style={[styles.tiny, { marginTop: 0, marginBottom: 12 }]}>A free prototype. It won’t stay free forever.</Text>
                 {list.map(c => (
                   <OnbChoice key={c.name} selected={onbDialect === c.name} onPress={() => pickDialect(c)}
                     right={<TouchableOpacity onPress={e => hear(c, e)} style={styles.onbHear}><Text style={{ fontSize: 18 }}>🔊</Text></TouchableOpacity>}>
-                    <Text style={styles.onbChoiceTitle}>{c.flag}  {c.name}</Text>
+                    <Text style={styles.onbChoiceTitle}>{c.flag}  {c.name}{arName[c.name] ? `  ·  ${arName[c.name]}` : ''}</Text>
                     <Text style={[styles.arabic, { fontSize: c.lang === 'ar' ? 22 : 16, textAlign: 'left', marginTop: 4 }]}>{c.lessons[0].phrase}</Text>
                     <Text style={styles.tiny}>{c.lessons[0].meaning}</Text>
                   </OnbChoice>
@@ -7083,8 +7326,28 @@ export default function App() {
     const c = ALL_COURSES.find(x => x.name === pathOf);
     const n = c.lessons.filter((_, i) => completed[`${c.name}-${i}`]).length;
     const cur = nextLessonOf(c);
-    const UNIT = 5;
+    const UNIT = PRACTICE_UNIT;
     const units = Array.from({ length: Math.ceil(c.lessons.length / UNIT) }, (_, u) => u);
+    const hasPractice = u => !!buildPracticeLesson(c.name, u);
+    const lessonsDone = u => c.lessons.slice(u * UNIT, (u + 1) * UNIT).every((_, k) => completed[`${c.name}-${u * UNIT + k}`]);
+    const openBattleNode = () => showDialog('Friend battle', 'Quiz a friend on what you have both learned. Passing the unit never depends on a friend.', [
+      { text: 'Challenge a friend', primary: true, onPress: () => openChallenges(null) },
+      { text: 'Join with a code', onPress: () => openGroupBattles() },
+      { text: 'Practise alone first', onPress: () => startSpeed(c.name) }
+    ]);
+    const Node = ({ glyph, label, sub, state, onPress, off, a11y }) => (
+      <TouchableOpacity activeOpacity={0.8} accessibilityLabel={a11y} onPress={onPress}
+        style={{ flexDirection: off < 0 ? 'row' : 'row-reverse', alignItems: 'center', justifyContent: 'center', marginBottom: 12, transform: [{ translateX: off }] }}>
+        <View style={{ width: state === 'cur' ? 54 : 44, height: state === 'cur' ? 54 : 44, borderRadius: state === 'cur' ? 27 : 22, alignItems: 'center', justifyContent: 'center', backgroundColor: state === 'done' || state === 'cur' ? Y : CARD, borderWidth: state === 'cur' ? 4 : 3, borderColor: state === 'cur' ? '#fff' : state === 'done' ? '#B89F00' : '#4A431A', opacity: state === 'lock' ? 0.55 : 1 }}>
+          <Text style={{ color: state === 'done' || state === 'cur' ? BG : MUTED, fontWeight: '900', fontSize: 16 }}>{glyph}</Text>
+        </View>
+        <View style={{ marginHorizontal: 10, maxWidth: 130, alignItems: off < 0 ? 'flex-start' : 'flex-end' }}>
+          {state === 'cur' && <View style={{ backgroundColor: Y, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 2, marginBottom: 2 }}><Text style={{ color: BG, fontSize: 9, fontWeight: '900' }}>START</Text></View>}
+          <Text style={{ color: state === 'cur' || state === 'done' ? '#fff' : MUTED, fontWeight: state === 'cur' ? '800' : '600', fontSize: 11 }}>{label}</Text>
+          {!!sub && <Text style={{ color: MUTED, fontSize: 9.5, marginTop: 1 }}>{sub}</Text>}
+        </View>
+      </TouchableOpacity>
+    );
     return (
       <View style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={[styles.content, { paddingBottom: 90 }]}>
@@ -7107,35 +7370,40 @@ export default function App() {
             <Button small onPress={() => startTest(c.name)}>📝 Test</Button>
           </View>
           <GrammarList course={c.name} completed={completed} onOpen={i => setGram({ course: c.name, idx: i })} />
-          {units.map(u => (
-            <View key={u}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', marginVertical: 8 }}>
-                <View style={{ flex: 1, height: 1, backgroundColor: '#4A431A' }} />
-                <Text style={{ color: Y, fontWeight: '800', fontSize: 10, letterSpacing: 1, marginHorizontal: 8 }}>{`UNIT ${u + 1} · LESSONS ${u * UNIT + 1}–${Math.min(c.lessons.length, (u + 1) * UNIT)}`}</Text>
-                <View style={{ flex: 1, height: 1, backgroundColor: '#4A431A' }} />
+          {units.map(u => {
+            const lessons = c.lessons.slice(u * UNIT, (u + 1) * UNIT);
+            const ready = lessonsDone(u);
+            const pDone = !!completed[`${c.name}-p${u}`];
+            const unitDone = ready && (pDone || !hasPractice(u));
+            const curPractice = ready && !pDone && hasPractice(u) && !completed[`${c.name}-${(u + 1) * UNIT}`];
+            return (
+              <View key={u}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', marginVertical: 8 }}>
+                  <View style={{ flex: 1, height: 1, backgroundColor: '#4A431A' }} />
+                  <Text style={{ color: unitDone ? Y : MUTED, fontWeight: '800', fontSize: 10, letterSpacing: 1, marginHorizontal: 8 }}>{`UNIT ${u + 1}${unitDone ? ' ✓' : ''}`}</Text>
+                  <View style={{ flex: 1, height: 1, backgroundColor: '#4A431A' }} />
+                </View>
+                {lessons.map((l, k) => {
+                  const i = u * UNIT + k;
+                  const isDone = !!completed[`${c.name}-${i}`];
+                  const isCur = i === cur;
+                  return (
+                    <Node key={i} a11y={`Lesson ${i + 1}`} glyph={isDone ? '✓' : isCur ? '▶' : String(i + 1)} label={l.title} state={isDone ? 'done' : isCur ? 'cur' : 'todo'}
+                      off={k % 2 === 0 ? -40 : 40}
+                      onPress={() => { setCourse(c.name); setLessonIndex(i); setSelected(null); setTab('Lesson'); }} />
+                  );
+                })}
+                {hasPractice(u) && (
+                  <Node a11y={`Build sentences ${u + 1}`} glyph={pDone ? '✓' : '✎'} label="Build sentences" sub={ready ? (pDone ? 'Done. Tap to practise again' : 'Tiles, gaps and typing') : 'Finish the 2 lessons first'}
+                    state={pDone ? 'done' : ready ? 'cur' : 'lock'} off={-40}
+                    onPress={() => (ready ? setGram({ course: c.name, idx: 0, practice: u }) : showDialog('Almost there', 'Finish the two lessons in this unit first. Then you can build sentences with the words you learned.'))} />
+                )}
+                <Node a11y={`Friend battle ${u + 1}`} glyph="⚔" label="Friend battle" sub={ready ? 'Optional · quiz a friend' : 'Unlocks after the lessons'}
+                  state={ready && (pDone || !hasPractice(u)) ? 'cur' : 'lock'} off={40}
+                  onPress={() => (ready ? openBattleNode() : showDialog('Almost there', 'Finish this unit’s lessons first. Then you can quiz a friend on what you have learned.'))} />
               </View>
-              {c.lessons.slice(u * UNIT, (u + 1) * UNIT).map((l, k) => {
-                const i = u * UNIT + k;
-                const isDone = !!completed[`${c.name}-${i}`];
-                const isCur = i === cur;
-                const off = k % 2 === 0 ? -40 : 40;
-                const sz = isCur ? 54 : 44;
-                return (
-                  <TouchableOpacity key={i} activeOpacity={0.8} accessibilityLabel={`Lesson ${i + 1}`}
-                    onPress={() => { setCourse(c.name); setLessonIndex(i); setSelected(null); setTab('Lesson'); }}
-                    style={{ flexDirection: off < 0 ? 'row' : 'row-reverse', alignItems: 'center', justifyContent: 'center', marginBottom: 12, transform: [{ translateX: off }] }}>
-                    <View style={{ width: sz, height: sz, borderRadius: sz / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: isDone || isCur ? Y : CARD, borderWidth: isCur ? 4 : 3, borderColor: isCur ? '#fff' : isDone ? '#8A6A00' : '#4A431A' }}>
-                      <Text style={{ color: isDone || isCur ? BG : MUTED, fontWeight: '900', fontSize: 16 }}>{isDone ? '✓' : isCur ? '▶' : String(i + 1)}</Text>
-                    </View>
-                    <View style={{ marginHorizontal: 10, maxWidth: 120, alignItems: off < 0 ? 'flex-start' : 'flex-end' }}>
-                      {isCur && <View style={{ backgroundColor: Y, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 2, marginBottom: 2 }}><Text style={{ color: BG, fontSize: 9, fontWeight: '900' }}>START</Text></View>}
-                      <Text style={{ color: isCur || isDone ? '#fff' : MUTED, fontWeight: isCur ? '800' : '600', fontSize: 11 }}>{l.title}</Text>
-                    </View>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-          ))}
+            );
+          })}
         </ScrollView>
         <View style={styles.stickyBar}>
           <Button active onPress={() => beginLesson(c.name, cur)}>{`▶ Play lesson ${cur + 1}`}</Button>
@@ -7178,6 +7446,41 @@ export default function App() {
           <Text style={trStyle()}>{lesson.replyLatin}</Text>
           <Text style={[styles.body, { textAlign: 'center' }]}>{lesson.replyMeaning}</Text>
         </View>
+        {(() => {
+          const sibs = ALL_COURSES.filter(x => x.lang === current.lang && x.lessons[lessonIndex]);
+          if (sibs.length < 2) return null;
+          const playAll = async () => { for (const x of sibs) { say(x.lessons[lessonIndex].phrase, x.name); await new Promise(r => setTimeout(r, 2600)); } };
+          return (
+            <View style={{ backgroundColor: CARD, borderWidth: 1.5, borderColor: '#4A431A', borderRadius: 16, padding: 12, marginBottom: 10 }}>
+              <TouchableOpacity onPress={() => setCmpOpen(v => !v)} accessibilityLabel="Hear it in other dialects">
+                <Text style={{ color: Y, fontSize: 12, fontWeight: '900', letterSpacing: 1 }}>{current.lang === 'en' ? 'HEAR THE ACCENTS' : 'HEAR IT IN EVERY DIALECT'}  {cmpOpen ? '▴' : '▾'}</Text>
+              </TouchableOpacity>
+              {cmpOpen && (
+                <View style={{ marginTop: 8 }}>
+                  {sibs.map(x => {
+                    const lx = x.lessons[lessonIndex];
+                    return (
+                      <TouchableOpacity key={x.name} activeOpacity={0.8} onPress={() => say(lx.phrase, x.name)} accessibilityLabel={`Hear ${x.name}`}
+                        style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 8, borderTopWidth: 1, borderTopColor: '#3A3414' }}>
+                        <Text style={{ fontSize: 20, marginRight: 10 }}>{x.flag}</Text>
+                        <View style={{ flex: 1 }}>
+                          <Text style={{ color: x.name === current.name ? Y : '#fff', fontWeight: '800', fontSize: 12 }}>{x.name}</Text>
+                          <Text style={{ color: '#fff', fontSize: 15, marginTop: 2, textAlign: 'left' }}>{lx.phrase}</Text>
+                          {x.lang !== 'en' && <Text style={{ color: MUTED, fontSize: 11 }}>{lx.latin}</Text>}
+                        </View>
+                        <Text style={{ fontSize: 18 }}>🔊</Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                  <View style={[styles.rowWrap, { marginTop: 8 }]}>
+                    <Button small active onPress={playAll}>Play all in order</Button>
+                  </View>
+                  <Text style={styles.tiny}>Computer voices. Some phones don’t have every dialect, so we play the closest one. You can add more voices in your phone’s text-to-speech settings.</Text>
+                </View>
+              )}
+            </View>
+          );
+        })()}
         <Text style={{ color: MUTED, fontSize: 11, textAlign: 'center', fontWeight: '700' }}>Learn › Listen › Build › Match › Check</Text>
         <Text style={{ color: MUTED, fontSize: 11, textAlign: 'center', marginTop: 3 }}>About 3 minutes · +10 XP · +5 for no mistakes</Text>
         <TouchableOpacity onPress={() => setAutoVoice(v => !v)} style={{ marginTop: 10 }}>
@@ -7208,7 +7511,11 @@ export default function App() {
         <ScrollView contentContainerStyle={[styles.content, { maxWidth: 560, width: '100%', alignSelf: 'center', paddingTop: 28 }]}>
           <FinishHero sm={sm} mistakes={flow.mistakes} sfxOff={!!hints.sfxOff} />
           <LevelProgress key={`${flow.course}-${flow.idx}-${sm.before}`} before={sm.before} after={sm.after} onCustomize={goCustomize} />
-          {sm.last
+          {(done <= 1 && !hints.firstFlowDone && onboarded)
+            ? (
+              <Breathe active><Button active onPress={() => { setAboutDraft({ country: hints.country || '', speaks: hints.speaks || (mode === 'english' ? 'ar' : 'en') }); setFirstStep('about'); }}>Keep my streak going</Button></Breathe>
+            )
+            : sm.last
             ? (
               <>
                 <Button active onPress={() => { setFlow(null); setCourse(null); setTab('Learn'); }}>Back to courses</Button>
@@ -7752,7 +8059,7 @@ export default function App() {
     if (!API_URL) return;
     try {
       const r = await api('/api/groups');
-      setGrp(g => ({ ...g, mine: r.mine, open: r.open, wins: r.wins, loaded: true }));
+      setGrp(g => ({ ...g, mine: r.mine || [], open: r.open || [], wins: r.wins || 0, loaded: true }));
     } catch (e) { setGrp(g => ({ ...g, loaded: true })); }
   };
   const startGroupPlay = async (id) => {
@@ -9253,7 +9560,7 @@ export default function App() {
                 <Avatar id={p.avatar} ring={p.ring} size={40} flat />
                 <TouchableOpacity style={{ flex: 1, marginLeft: 10 }} onPress={() => openProfile({ id: p.authorId, name: p.user }, 'Community')}>
                   <Text style={{ color: '#fff', fontSize: 14, fontWeight: '800' }}>{deco(p.user, p)}{p.authorId && p.authorId === myId ? ' (you)' : ''}</Text>
-                  <Text style={styles.tiny}>{p.flag} {p.dialect}{p.at ? ` · ${timeAgo(p.at)}` : ''}</Text>
+                  <Text style={styles.tiny}>{p.flag} {p.dialect}{whoLine(p)}{p.at ? ` · ${timeAgo(p.at)}` : ''}</Text>
                 </TouchableOpacity>
                 <Text style={styles.tag}>{kindLabel(p.tag).toUpperCase()}</Text>
                 <TouchableOpacity onPress={() => postMenu(p)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}><Text style={{ color: MUTED, fontSize: 20, marginLeft: 8 }}>⋯</Text></TouchableOpacity>
@@ -9367,7 +9674,7 @@ export default function App() {
                     <Avatar id={p.avatar} ring={p.ring} size={38} flat />
                     <View style={{ flex: 1, marginLeft: 10 }}>
                       <Text style={{ color: '#fff', fontSize: 14, fontWeight: '800' }}>{deco(p.user, p)}{p.authorId && p.authorId === myId ? ' (you)' : ''}</Text>
-                      <Text style={styles.tiny}>{p.flag} {p.dialect}{p.at ? ` · ${timeAgo(p.at)}` : ''}</Text>
+                      <Text style={styles.tiny}>{p.flag} {p.dialect}{whoLine(p)}{p.at ? ` · ${timeAgo(p.at)}` : ''}</Text>
                     </View>
                     <Text style={styles.tag}>{kindLabel(p.tag).toUpperCase()}</Text>
                     <TouchableOpacity onPress={() => postMenu(p)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}><Text style={{ color: MUTED, fontSize: 20, marginLeft: 8 }}>⋯</Text></TouchableOpacity>
@@ -9622,7 +9929,7 @@ export default function App() {
                   <Avatar id={m.avatar} ring={m.ring} size={42} fallback={flagOf(m.dialect)} flat />
                   <View style={{ flex: 1, marginLeft: 10 }}>
                     <Text style={{ color: '#fff', fontSize: 14, fontWeight: '800' }}>{deco(m.name, m)}</Text>
-                    <Text style={styles.muted}>{flagOf(m.dialect)} {m.dialect || 'Dialect not set'}</Text>
+                    <Text style={styles.muted}>{flagOf(m.dialect)} {m.dialect || 'Dialect not set'}{whoLine(m)}</Text>
                   </View>
                   <View style={{ width: 88 }}><Button small active onPress={() => { setHiTarget(m); setHiText(''); }}>Say hi</Button></View>
                 </TouchableOpacity>
@@ -9875,8 +10182,9 @@ export default function App() {
             onToggleSfx={() => setHints(h => ({ ...h, sfxOff: !h.sfxOff }))} onLeave={leaveFlow} onNext={flowNext} onCombo={n => setFlow(f => (f ? { ...f, maxCombo: Math.max(f.maxCombo || 0, n) } : f))} />;
         })())}
       {onboarded && gram && (
-        <GrammarStage key={`${gram.course}-g${gram.idx}`} course={gram.course} lessonIdx={gram.idx} sfxOff={!!hints.sfxOff} onToggleSfx={() => setHints(h => ({ ...h, sfxOff: !h.sfxOff }))}
-          award={award} onComplete={() => setCompleted(p => ({ ...p, [`${gram.course}-g${gram.idx}`]: true }))} onBack={() => setGram(null)}
+        <GrammarStage key={`${gram.course}-${gram.practice != null ? 'p' + gram.practice : 'g' + gram.idx}`} course={gram.course} lessonIdx={gram.idx}
+          lessonOverride={gram.practice != null ? buildPracticeLesson(gram.course, gram.practice) : undefined} sfxOff={!!hints.sfxOff} onToggleSfx={() => setHints(h => ({ ...h, sfxOff: !h.sfxOff }))}
+          award={award} onComplete={() => setCompleted(p => ({ ...p, [gram.practice != null ? `${gram.course}-p${gram.practice}` : `${gram.course}-g${gram.idx}`]: true }))} onBack={() => setGram(null)}
           onLeave={() => showDialog(gl('leaveT'), gl('leaveB'), [{ text: gl('stay') }, { text: gl('leave'), primary: true, onPress: () => setGram(null) }])} />
       )}
       {!onboarded && renderOnboarding()}
@@ -9926,6 +10234,44 @@ export default function App() {
           </View>
         </View>
       </Modal>
+      {!!cToast && (
+        <View pointerEvents="none" style={{ position: 'absolute', top: 70, left: 0, right: 0, alignItems: 'center', zIndex: 90 }}>
+          <PopIn key={`ct${cToast.id}`}><View style={{ backgroundColor: Y, borderRadius: 18, paddingHorizontal: 16, paddingVertical: 8 }}><Text style={{ color: BG, fontWeight: '900', fontSize: 14 }}>{cToast.text}</Text></View></PopIn>
+        </View>
+      )}
+      {!!firstStep && onboarded && (
+        <>
+          {firstStep === 'about' && (
+            <AboutStep name={profileName} nameLocked country={aboutDraft.country} speaks={aboutDraft.speaks}
+              onPick={c => setAboutDraft(d => ({ country: c[0], speaks: c[2] }))}
+              onSpeaks={v => setAboutDraft(d => ({ ...d, speaks: v }))}
+              onContinue={saveAbout} onSkip={afterAbout} />
+          )}
+          {firstStep === 'remind' && (
+            <RemindStep hour={remindHour} onHour={setRemindHour} busy={notifBusy} streak={streak}
+              onYes={remindYes} onLater={() => setFirstStep('friend')} />
+          )}
+          {firstStep === 'install' && (
+            <InstallStep platform={isIOSWeb() ? 'ios' : 'android'} canPrompt={!!installEvt}
+              onInstall={async () => { await doInstall(); endFirst(); }} onDone={endFirst} onSkip={endFirst} />
+          )}
+          {firstStep === 'friend' && (
+            <StepShell bottom={(
+              <>
+                <Button active onPress={() => { const u = inviteUrl(); const t = encodeURIComponent(`Come and learn Arabic dialects with me on Beyt Al-Lahjat. A free prototype: ${u}`); if (isWeb) window.open(`https://wa.me/?text=${t}`, '_blank'); giveShareBonus(); endFirst(); }}>Send a friend a challenge</Button>
+                <TouchableOpacity onPress={() => (iosNeedsInstall() || (isWeb && installEvt && !isStandalone()) ? afterRemind() : endFirst())}><Text style={[styles.linkSmall, { textAlign: 'center', color: MUTED }]}>Maybe later</Text></TouchableOpacity>
+              </>
+            )}>
+              <Text style={[styles.onbTitle, { textAlign: 'center', marginTop: 20 }]}>Learning is easier with a friend</Text>
+              <Text style={[styles.muted, { textAlign: 'center', marginBottom: 18 }]}>Send a link. When they join, you both get XP, and you can battle each other.</Text>
+              <Card style={{ alignItems: 'center' }}>
+                <Text style={styles.eyebrow}>TOMORROW</Text>
+                <Text style={styles.body}>Lesson 2 is waiting for you. Come back to keep your streak.</Text>
+              </Card>
+            </StepShell>
+          )}
+        </>
+      )}
       <Dialog dialog={dialog} onClose={closeDialog} />
     </SafeAreaView>
   );
