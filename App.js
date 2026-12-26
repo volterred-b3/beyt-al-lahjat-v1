@@ -3416,20 +3416,6 @@ const Breathe = ({ children, active }) => {
   return <Animated.View style={{ transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [1, 1.025] }) }] }}>{children}</Animated.View>;
 };
 // Arabic letters that drift slowly behind the opening screen
-const DRIFT_LETTERS = [['ع', '8%', '14%'], ['ب', '78%', '10%'], ['ج', '16%', '70%'], ['ل', '84%', '66%'], ['ق', '52%', '84%'], ['ه', '60%', '22%']];
-const DriftLetter = ({ ch, left, top, i }) => {
-  const v = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    if (reduceMotion()) { v.setValue(0.5); return; }
-    const loop = Animated.loop(Animated.sequence([
-      Animated.timing(v, { toValue: 1, duration: 2600 + i * 300, useNativeDriver: false }),
-      Animated.timing(v, { toValue: 0, duration: 2600 + i * 300, useNativeDriver: false })
-    ]));
-    loop.start();
-    return () => loop.stop();
-  }, []);
-  return <Animated.Text style={{ position: 'absolute', left, top, fontSize: 64, fontWeight: '900', color: Y, opacity: v.interpolate({ inputRange: [0, 1], outputRange: [0.03, 0.13] }), transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [10, -10] }) }] }}>{ch}</Animated.Text>;
-};
 // A choice card that pops when picked
 const OnbChoice = ({ selected, onPress, children, right }) => {
   const sc = useRef(new Animated.Value(1)).current;
@@ -4232,25 +4218,13 @@ const FinishHero = ({ sm, mistakes, sfxOff }) => {
 const Splash = () => {
   const fade = useRef(new Animated.Value(0)).current;
   const bar = useRef(new Animated.Value(0)).current;
-  const rm = reduceMotion();
-  const title = useRef(new Animated.Value(rm ? 1 : 0)).current;   // Arabic title springs in
-  const words = useRef(new Animated.Value(rm ? 1 : 0)).current;   // BEYT and AL-LAHJAT slide in from each side
-  const line = useRef(new Animated.Value(rm ? 1 : 0)).current;    // gold line sweeps out
-  const tag = useRef(new Animated.Value(rm ? 1 : 0)).current;     // tagline fades up last
   useEffect(() => {
     Animated.timing(fade, { toValue: 1, duration: 400, useNativeDriver: false }).start();
     Animated.timing(bar, { toValue: 1, duration: INTRO_MS - 200, useNativeDriver: false }).start();
-    if (!rm) {
-      Animated.spring(title, { toValue: 1, friction: 5, tension: 70, useNativeDriver: false }).start();
-      Animated.timing(words, { toValue: 1, duration: 450, delay: 150, useNativeDriver: false }).start();
-      Animated.timing(line, { toValue: 1, duration: 450, delay: 350, useNativeDriver: false }).start();
-      Animated.timing(tag, { toValue: 1, duration: 400, delay: 550, useNativeDriver: false }).start();
-    }
   }, []);
   return (
     <SafeAreaView style={styles.splash}>
       <StatusBar barStyle="light-content" backgroundColor={SPLASH_BG} />
-      {DRIFT_LETTERS.map((d, i) => <DriftLetter key={d[0]} ch={d[0]} left={d[1]} top={d[2]} i={i} />)}
       <Animated.View
         style={[styles.splashCenter, {
           opacity: fade,
@@ -4261,15 +4235,11 @@ const Splash = () => {
           <Image source={LOGO} style={styles.splashLogo} resizeMode="contain" />
         ) : (
           <>
-            <Animated.Text style={[styles.splashArabic, { opacity: title, transform: [{ scale: title.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }] }]}>بيت اللهجات</Animated.Text>
-            <View style={{ flexDirection: 'row' }}>
-              <Animated.Text style={[styles.splashBrand, { opacity: words, transform: [{ translateX: words.interpolate({ inputRange: [0, 1], outputRange: [-26, 0] }) }] }]}>BEYT </Animated.Text>
-              <Animated.Text style={[styles.splashBrand, { color: Y, opacity: words, transform: [{ translateX: words.interpolate({ inputRange: [0, 1], outputRange: [26, 0] }) }] }]}>AL-LAHJAT</Animated.Text>
-            </View>
-            <Animated.View style={{ height: 3, width: 150, borderRadius: 2, backgroundColor: Y, marginTop: 12, opacity: line, transform: [{ scaleX: line }] }} />
+            <Text style={styles.splashArabic}>بيت اللهجات</Text>
+            <Text style={styles.splashBrand}>BEYT <Text style={{ color: Y }}>AL-LAHJAT</Text></Text>
           </>
         )}
-        <Animated.Text style={[styles.tagline, { opacity: tag, transform: [{ translateY: tag.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }]}>{USE_IMAGE_LOGO ? 'LEARN  •  PRACTISE  •  CONNECT' : 'LEARN  ·  CONNECT  ·  SHARE'}</Animated.Text>
+        <Text style={styles.tagline}>{USE_IMAGE_LOGO ? 'LEARN  •  PRACTISE  •  CONNECT' : 'LEARN  ·  CONNECT  ·  SHARE'}</Text>
       </Animated.View>
       <View style={styles.loadingTrack}>
         <Animated.View style={[styles.loadingFill, { width: bar.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }]} />
@@ -8071,6 +8041,59 @@ export default function App() {
             const lessonCols = ((st.lessons && st.lessons.by_lesson) || []).slice(0, 8);
             return (
               <>
+                {st.loyal ? (() => {
+                  const L = st.loyal;
+                  const tr = L.trend || [];
+                  const trMax = Math.max(1, L.goal / 4, ...tr.map(t => t.n));
+                  const tiers = [
+                    { k: `Loyal (${L.need_days}+ of the last ${L.window} days)`, n: L.now, c: Y },
+                    { k: 'Regular (3 to 4 days)', n: L.regular, c: ST_DIM },
+                    { k: 'Occasional (1 to 2 days)', n: L.occasional, c: '#4A431A' }
+                  ];
+                  const tierMax = Math.max(1, ...tiers.map(t => t.n));
+                  return (
+                    <Card style={{ borderColor: Y, marginBottom: 12 }}>
+                      <Text style={{ color: Y, fontSize: 10, fontWeight: '800', letterSpacing: 1.2 }}>LOYAL USERS</Text>
+                      <View style={{ flexDirection: 'row', alignItems: 'baseline', marginTop: 4 }}>
+                        <Text style={{ color: Y, fontSize: 40, fontWeight: '900' }}>{L.now}</Text>
+                        <Text style={{ color: MUTED, fontSize: 14, marginLeft: 8 }}>of {L.goal} goal</Text>
+                      </View>
+                      <View style={{ height: 8, backgroundColor: '#4A431A', borderRadius: 4, marginTop: 6, overflow: 'hidden' }}>
+                        <View style={{ height: 8, width: `${Math.min(100, Math.round(L.now / L.goal * 100))}%`, backgroundColor: Y, borderRadius: 4 }} />
+                      </View>
+                      <Text style={[styles.tiny, { marginTop: 6 }]}>People who really used the app (at least {L.min_secs} seconds on screen) on {L.need_days} or more of the last {L.window} days.</Text>
+                      <View style={{ flexDirection: 'row', alignItems: 'flex-end', height: 64, marginTop: 12 }}>
+                        {tr.map((t, i) => (
+                          <View key={t.end} style={{ flex: 1, marginHorizontal: 4, justifyContent: 'flex-end', height: 64 }}>
+                            <Text style={{ color: i === tr.length - 1 ? Y : MUTED, fontSize: 10, fontWeight: '800', textAlign: 'center' }}>{t.n}</Text>
+                            <View style={{ height: Math.max(3, t.n / trMax * 44), backgroundColor: i === tr.length - 1 ? Y : '#4A431A', borderRadius: 4, marginTop: 2 }} />
+                          </View>
+                        ))}
+                      </View>
+                      <View style={{ flexDirection: 'row' }}>
+                        {tr.map((t, i) => <Text key={t.end} style={{ flex: 1, textAlign: 'center', color: MUTED, fontSize: 9, marginHorizontal: 4 }}>{i === tr.length - 1 ? 'Now' : `${tr.length - 1 - i} wk${tr.length - 1 - i === 1 ? '' : 's'} ago`}</Text>)}
+                      </View>
+                      <View style={{ marginTop: 12 }}>
+                        {tiers.map(t => (
+                          <View key={t.k} style={{ marginBottom: 8 }}>
+                            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                              <Text style={styles.body}>{t.k}</Text>
+                              <Text style={[styles.body, { fontWeight: '900' }]}>{t.n}</Text>
+                            </View>
+                            <View style={{ height: 6, backgroundColor: '#1C1A0E', borderRadius: 3, marginTop: 3 }}>
+                              <View style={{ height: 6, width: `${Math.round(t.n / tierMax * 100)}%`, backgroundColor: t.c, borderRadius: 3 }} />
+                            </View>
+                          </View>
+                        ))}
+                      </View>
+                    </Card>
+                  );
+                })() : (
+                  <Card style={{ borderColor: Y, marginBottom: 12 }}>
+                    <Text style={{ color: Y, fontSize: 10, fontWeight: '800', letterSpacing: 1.2 }}>LOYAL USERS</Text>
+                    <Text style={styles.body}>Waiting for the updated server. Paste the new server file into Cloudflare and this fills in.</Text>
+                  </Card>
+                )}
                 <Card style={{ borderColor: Y }}>
                   <Text style={{ color: Y, fontSize: 10, fontWeight: '800', letterSpacing: 1.2 }}>IN PLAIN WORDS</Text>
                   <Text style={[styles.body, { marginTop: 6 }]}>
