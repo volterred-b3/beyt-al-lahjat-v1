@@ -4064,6 +4064,815 @@ const Medal = ({ glyph = '✓', size = 76, bounce = true }) => {
   return bounce ? <Bounce>{mark}</Bounce> : mark;
 };
 
+/* ───────────── Grammar track: content ─────────────
+   Each course has a few grammar lessons. A lesson is a list of steps that climbs a ladder, one rung at a time:
+   idea (see it) → tiles (build it) → pick (fill the gap with choices) → word (type just the missing word) → type (the whole sentence).
+   The type-it-yourself steps always come last, after the phrase has been seen several times.
+   Piece = [text, kind, gloss]. kind 's' = the stem or plain word, 'a' = the added part (gold). */
+const E = (en, ar) => ({ en, ar });
+const ROW = (who, en, parts) => ({ who, en, parts });
+
+/* ── Egyptian Arabic ── */
+const EG_PRES = [
+  ROW('ana', 'I speak', [['ba', 'a'], ['tkallem', 's']]),
+  ROW('enta', 'you (m.) speak', [['bi', 'a'], ['ti', 'a'], ['tkallem', 's']]),
+  ROW('enti', 'you (f.) speak', [['bi', 'a'], ['ti', 'a'], ['tkallem', 's'], ['y', 'a']]),
+  ROW('huwa', 'he speaks', [['bi', 'a'], ['yi', 'a'], ['tkallem', 's']]),
+  ROW('hiya', 'she speaks', [['bi', 'a'], ['ti', 'a'], ['tkallem', 's']]),
+  ROW('ehna', 'we speak', [['bi', 'a'], ['ni', 'a'], ['tkallem', 's']]),
+  ROW('ento', 'you (pl.) speak', [['bi', 'a'], ['ti', 'a'], ['tkallem', 's'], ['u', 'a']]),
+  ROW('homma', 'they speak', [['bi', 'a'], ['yi', 'a'], ['tkallem', 's'], ['u', 'a']])
+];
+const EG_PAST = [
+  ROW('ana', 'I spoke', [['itkallem', 's'], ['t', 'a']]),
+  ROW('enta', 'you (m.) spoke', [['itkallem', 's'], ['t', 'a']]),
+  ROW('enti', 'you (f.) spoke', [['itkallem', 's'], ['ti', 'a']]),
+  ROW('huwa', 'he spoke', [['itkallem', 's']]),
+  ROW('hiya', 'she spoke', [['itkallem', 's'], ['it', 'a']]),
+  ROW('ehna', 'we spoke', [['itkallem', 's'], ['na', 'a']]),
+  ROW('ento', 'you (pl.) spoke', [['itkallem', 's'], ['tu', 'a']]),
+  ROW('homma', 'they spoke', [['itkallem', 's'], ['u', 'a']])
+];
+const EG_FUT = [
+  ROW('ana', 'I will speak', [['ha', 'a'], ['tkallem', 's']]),
+  ROW('enta', 'you (m.) will speak', [['ha', 'a'], ['ti', 'a'], ['tkallem', 's']]),
+  ROW('enti', 'you (f.) will speak', [['ha', 'a'], ['ti', 'a'], ['tkallem', 's'], ['y', 'a']]),
+  ROW('huwa', 'he will speak', [['ha', 'a'], ['yi', 'a'], ['tkallem', 's']]),
+  ROW('hiya', 'she will speak', [['ha', 'a'], ['ti', 'a'], ['tkallem', 's']]),
+  ROW('ehna', 'we will speak', [['ha', 'a'], ['ni', 'a'], ['tkallem', 's']]),
+  ROW('ento', 'you (pl.) will speak', [['ha', 'a'], ['ti', 'a'], ['tkallem', 's'], ['u', 'a']]),
+  ROW('homma', 'they will speak', [['ha', 'a'], ['yi', 'a'], ['tkallem', 's'], ['u', 'a']])
+];
+
+const GRAM_EG = {
+  lang: 'lat',
+  lessons: [
+    {
+      id: 'eg-present', title: 'Speaking now', sub: 'Present tense: one stem, many endings',
+      steps: [
+        { t: 'idea', eyebrow: 'NEW IDEA', title: 'Take the verb. Drop the yi.', big: 'yitkallem → tkallem',
+          lines: ['yitkallem means "to speak".', 'Take away the yi- and you are left with the stem: tkallem.', 'Every tense is built on this stem.'] },
+        { t: 'idea', eyebrow: 'THE PRESENT', title: 'Add the start. That is it.', rows: EG_PRES,
+          lines: ['The gold pieces are what you add. The stem never changes.'] },
+        { t: 'tiles', prompt: 'I speak', target: [['ba', 'a'], ['tkallem', 's']], extra: ['bi', 'ti'] },
+        { t: 'tiles', prompt: 'you (m.) speak', target: [['bi', 'a'], ['ti', 'a'], ['tkallem', 's']], extra: ['yi'] },
+        { t: 'pick', prompt: 'he speaks', before: 'huwa', after: '', options: ['biyitkallem', 'bititkallem', 'batkallem'], answer: 'biyitkallem' },
+        { t: 'tiles', prompt: 'I speak Arabic', target: [['ana', 's'], ['ba', 'a'], ['tkallem', 's'], ['3arabi', 's']], extra: ['enta', 'bi'] },
+        { t: 'tiles', prompt: 'I speak a little Arabic', note: 'shwayya = a little', target: [['ana', 's'], ['ba', 'a'], ['tkallem', 's'], ['shwayya', 's'], ['3arabi', 's']], extra: ['bi'] },
+        { t: 'pick', prompt: 'she speaks Egyptian', before: 'hiya', after: 'masry', options: ['bititkallem', 'biyitkallem', 'binitkallem'], answer: 'bititkallem' },
+        { t: 'word', prompt: 'we speak Arabic', before: 'ehna', after: '3arabi', answer: 'binitkallem', accept: ['{ehna |}binitkallem 3arabi', '{ehna |}binetkallem 3arabi', 'binitkallem', 'binetkallem'],
+          options: ['binitkallem', 'bititkallem', 'biyitkallem'], tips: [{ when: /^(ehna)?biyitkallem/, say: 'biyitkallem is "he speaks". For "we" the start is bi + ni.' }] },
+        { t: 'type', prompt: 'I speak a little Arabic', accept: ['{ana |}{ba|be}tkallem {shwayya 3arabi|3arabi shwayya}'],
+          pieces: [['ana', 's', 'I'], ['ba', 'a', 'now'], ['tkallem', 's', 'speak'], ['3arabi', 's', 'Arabic'], ['shwayya', 's', 'a little']],
+          tips: [{ when: /hatkallem/, say: 'That says "I will speak". For "I speak" the start is ba.' }, { when: /itkallemt/, say: 'That is the past: "I spoke".' }, { when: /bititkallem|bitkallem/, say: 'bititkallem is "you speak". For "I" the start is ba.' }] }
+      ]
+    },
+    {
+      id: 'eg-past-future', title: 'Before and after', sub: 'Past and future from the same stem',
+      steps: [
+        { t: 'idea', eyebrow: 'THE PAST', title: 'Past: add the ending after.', rows: EG_PAST,
+          lines: ['The past stem is itkallem. The gold ending says who did it.'] },
+        { t: 'tiles', prompt: 'I spoke', target: [['itkallem', 's'], ['t', 'a']], extra: ['ti', 'na'] },
+        { t: 'pick', prompt: 'he spoke', before: 'huwa', after: '', options: ['itkallemt', 'itkallem', 'itkallemu'], answer: 'itkallem' },
+        { t: 'idea', eyebrow: 'THE FUTURE', title: 'Future: ha goes in front.', rows: EG_FUT,
+          lines: ['Same stem as the present. Swap the b- start for ha.'] },
+        { t: 'tiles', prompt: 'I will speak', target: [['ha', 'a'], ['tkallem', 's']], extra: ['ba', 'ti'] },
+        { t: 'pick', prompt: 'you (m.) will speak', before: 'enta', after: '', options: ['hatitkallem', 'hayitkallem', 'hatkallem'], answer: 'hatitkallem' },
+        { t: 'tiles', prompt: 'I spoke Arabic yesterday', target: [['ana', 's'], ['itkallem', 's'], ['t', 'a'], ['3arabi', 's'], ['embare7', 's']], extra: ['bokra'], note: 'embare7 = yesterday' },
+        { t: 'tiles', prompt: 'I will speak Arabic tomorrow', target: [['ana', 's'], ['ha', 'a'], ['tkallem', 's'], ['3arabi', 's'], ['bokra', 's']], extra: ['embare7'], note: 'bokra = tomorrow' },
+        { t: 'word', prompt: 'we spoke Arabic yesterday', before: 'ehna', after: '3arabi embare7', answer: 'itkallemna', accept: ['{ehna |}itkallemna {3arabi embare7|embare7 3arabi}', 'itkallemna'],
+          options: ['itkallemna', 'itkallemt', 'itkallemu'], tips: [{ when: /itkallemt/, say: 'itkallemt is "I spoke". For "we" the ending is na.' }] },
+        { t: 'type', prompt: 'I will speak Arabic tomorrow', accept: ['{ana |}hatkallem {3arabi bokra|bokra 3arabi}'],
+          pieces: [['ana', 's', 'I'], ['ha', 'a', 'will'], ['tkallem', 's', 'speak'], ['3arabi', 's', 'Arabic'], ['bokra', 's', 'tomorrow']],
+          tips: [{ when: /batkallem|betkallem/, say: 'That is the present. For the future the start is ha.' }, { when: /itkallemt/, say: 'That is the past. For the future the start is ha.' }] }
+      ]
+    },
+    {
+      id: 'eg-negative', title: 'The negative sandwich', sub: 'ma … sh around the verb',
+      steps: [
+        { t: 'sandwich', eyebrow: 'NEW IDEA', left: 'ma', mid: 'batkallem', right: 'sh', result: 'mabatkallemsh', gloss: 'I do not speak',
+          lines: ['Put ma in front of the verb and sh after it.', 'The verb is the filling.'] },
+        { t: 'idea', eyebrow: 'WHEN TO USE IT', title: 'Each tense has its own rule.', facts: [
+          ['Present', 'Your choice: ma…sh or mish', 'mabatkallemsh / mish batkallem'],
+          ['Past', 'You must use the sandwich', 'matkallemtish'],
+          ['Future', 'Never the sandwich. Use mish', 'mish hatkallem']
+        ] },
+        { t: 'tiles', prompt: 'I do not speak', target: [['ma', 'a'], ['batkallem', 's'], ['sh', 'a']], extra: ['mish'] },
+        { t: 'pick', prompt: 'Which tense MUST use the sandwich?', before: '', after: '', options: ['Present', 'Past', 'Future'], answer: 'Past', plain: true },
+        { t: 'tiles', prompt: 'I do not speak Arabic', target: [['ana', 's'], ['ma', 'a'], ['batkallem', 's'], ['sh', 'a'], ['3arabi', 's']], extra: ['mish'] },
+        { t: 'pick', prompt: 'I did not speak Arabic', before: 'ana', after: '3arabi', options: ['matkallemtish', 'itkallemt', 'mish hatkallem'], answer: 'matkallemtish' },
+        { t: 'pick', prompt: 'I will not speak Arabic', before: 'ana', after: '3arabi', options: ['mish hatkallem', 'mahatkallemsh', 'matkallemtish'], answer: 'mish hatkallem' },
+        { t: 'word', prompt: 'you (m.) do not speak Arabic', before: 'enta', after: '3arabi', answer: 'mabititkallemsh', accept: ['{enta |}{mabititkallemsh|mabetitkallemsh|mish bititkallem|mish betitkallem} 3arabi', '{mabititkallemsh|mabetitkallemsh}'],
+          options: ['mabititkallemsh', 'mabatkallemsh', 'mabiyitkallemsh'], tips: [{ when: /mabatkallemsh/, say: 'mabatkallemsh is "I do not speak". For "you" the start is bi + ti.' }] },
+        { t: 'type', prompt: 'I do not speak Arabic', accept: ['{ana |}{mabatkallemsh|mabetkallemsh|mish batkallem|mish betkallem} 3arabi'],
+          pieces: [['ana', 's', 'I'], ['ma', 'a', 'not'], ['batkallem', 's', 'speak'], ['sh', 'a', 'not'], ['3arabi', 's', 'Arabic']],
+          tips: [{ when: /^(ana)?batkallem/, say: 'That says "I speak". Wrap the verb: ma + verb + sh.' }, { when: /hatkallem/, say: 'The future never takes the sandwich. This sentence is present.' }] }
+      ]
+    }
+  ]
+};
+
+/* ── Moroccan Darija ── */
+const DJ_PRES = [
+  ROW('ana', 'I speak', [['kan', 'a'], ['kellem', 's']]),
+  ROW('nta', 'you (m.) speak', [['kat', 'a'], ['kellem', 's']]),
+  ROW('nti', 'you (f.) speak', [['kat', 'a'], ['kellm', 's'], ['i', 'a']]),
+  ROW('huwa', 'he speaks', [['kay', 'a'], ['kellem', 's']]),
+  ROW('hiya', 'she speaks', [['kat', 'a'], ['kellem', 's']]),
+  ROW('7na', 'we speak', [['kan', 'a'], ['kellm', 's'], ['u', 'a']]),
+  ROW('ntuma', 'you (pl.) speak', [['kat', 'a'], ['kellm', 's'], ['u', 'a']]),
+  ROW('huma', 'they speak', [['kay', 'a'], ['kellm', 's'], ['u', 'a']])
+];
+const DJ_PAST = [
+  ROW('ana', 'I spoke', [['kellem', 's'], ['t', 'a']]),
+  ROW('nta', 'you (m.) spoke', [['kellem', 's'], ['ti', 'a']]),
+  ROW('nti', 'you (f.) spoke', [['kellem', 's'], ['ti', 'a']]),
+  ROW('huwa', 'he spoke', [['kellem', 's']]),
+  ROW('hiya', 'she spoke', [['kellm', 's'], ['at', 'a']]),
+  ROW('7na', 'we spoke', [['kellem', 's'], ['na', 'a']]),
+  ROW('ntuma', 'you (pl.) spoke', [['kellem', 's'], ['tu', 'a']]),
+  ROW('huma', 'they spoke', [['kellm', 's'], ['u', 'a']])
+];
+const DJ_FUT = [
+  ROW('ana', 'I will speak', [['ghadi ', 'a'], ['n', 'a'], ['kellem', 's']]),
+  ROW('nta', 'you (m.) will speak', [['ghadi ', 'a'], ['t', 'a'], ['kellem', 's']]),
+  ROW('nti', 'you (f.) will speak', [['ghadi ', 'a'], ['t', 'a'], ['kellm', 's'], ['i', 'a']]),
+  ROW('huwa', 'he will speak', [['ghadi ', 'a'], ['y', 'a'], ['kellem', 's']]),
+  ROW('hiya', 'she will speak', [['ghadi ', 'a'], ['t', 'a'], ['kellem', 's']]),
+  ROW('7na', 'we will speak', [['ghadi ', 'a'], ['n', 'a'], ['kellm', 's'], ['u', 'a']]),
+  ROW('ntuma', 'you (pl.) will speak', [['ghadi ', 'a'], ['t', 'a'], ['kellm', 's'], ['u', 'a']]),
+  ROW('huma', 'they will speak', [['ghadi ', 'a'], ['y', 'a'], ['kellm', 's'], ['u', 'a']])
+];
+const GRAM_DJ = {
+  lang: 'lat',
+  lessons: [
+    {
+      id: 'dj-present', title: 'Speaking now', sub: 'Present tense in Darija',
+      steps: [
+        { t: 'idea', eyebrow: 'NEW IDEA', title: 'The verb is the stem.', big: 'kellem',
+          lines: ['kellem is "to speak". This is the stem.', 'Add a start for who is speaking, and ka- for "right now".'] },
+        { t: 'idea', eyebrow: 'THE PRESENT', title: 'Add the start.', rows: DJ_PRES,
+          lines: ['The gold pieces are what you add. With an ending (i or u) the stem drops its middle e: kellm-.'] },
+        { t: 'tiles', prompt: 'I speak', target: [['kan', 'a'], ['kellem', 's']], extra: ['kat', 'kay'] },
+        { t: 'tiles', prompt: 'she speaks', target: [['kat', 'a'], ['kellem', 's']], extra: ['kan', 'kay'] },
+        { t: 'pick', prompt: 'he speaks', before: 'huwa', after: '', options: ['kaykellem', 'katkellem', 'kankellem'], answer: 'kaykellem' },
+        { t: 'tiles', prompt: 'I speak Arabic', target: [['ana', 's'], ['kan', 'a'], ['kellem', 's'], ['l3arbiya', 's']], extra: ['kat'] },
+        { t: 'tiles', prompt: 'I speak a little Arabic', note: 'chwiya = a little', target: [['ana', 's'], ['kan', 'a'], ['kellem', 's'], ['l3arbiya', 's'], ['chwiya', 's']], extra: ['kat'] },
+        { t: 'pick', prompt: 'we speak Arabic', before: '7na', after: 'l3arbiya', options: ['kankellmu', 'kankellem', 'kaykellmu'], answer: 'kankellmu' },
+        { t: 'word', prompt: 'they speak Arabic', before: 'huma', after: 'l3arbiya', answer: 'kaykellmu', accept: ['{huma |}kaykellmu l3arbiya', 'kaykellmu'], options: ['kaykellmu', 'katkellmu', 'kaykellem'],
+          tips: [{ when: /katkellmu/, say: 'katkellmu is "you (pl.) speak". For "they" the start is kay.' }] },
+        { t: 'type', prompt: 'I speak a little Arabic', accept: ['{ana |}kankellem {l3arbiya chwiya|chwiya l3arbiya}'],
+          pieces: [['ana', 's', 'I'], ['kan', 'a', 'now'], ['kellem', 's', 'speak'], ['l3arbiya', 's', 'Arabic'], ['chwiya', 's', 'a little']],
+          tips: [{ when: /katkellem/, say: 'katkellem is "you speak". For "I" the start is kan.' }, { when: /kellemt/, say: 'That is the past. For "right now" add kan in front.' }] }
+      ]
+    },
+    {
+      id: 'dj-past-future', title: 'Before and after', sub: 'Past and future in Darija',
+      steps: [
+        { t: 'idea', eyebrow: 'THE PAST', title: 'Past: stem, then the ending.', rows: DJ_PAST,
+          lines: ['No ka- start in the past. The gold ending says who did it.'] },
+        { t: 'tiles', prompt: 'I spoke', target: [['kellem', 's'], ['t', 'a']], extra: ['na', 'ti'] },
+        { t: 'pick', prompt: 'we spoke', before: '7na', after: '', options: ['kellemna', 'kellemt', 'kellmu'], answer: 'kellemna' },
+        { t: 'idea', eyebrow: 'THE FUTURE', title: 'Future: ghadi goes in front.', rows: DJ_FUT,
+          lines: ['ghadi means "going to". Then the start for who, then the stem.'] },
+        { t: 'tiles', prompt: 'I will speak', target: [['ghadi ', 'a'], ['n', 'a'], ['kellem', 's']], extra: ['t', 'y'] },
+        { t: 'pick', prompt: 'he will speak', before: 'huwa', after: '', options: ['ghadi ykellem', 'ghadi nkellem', 'kaykellem'], answer: 'ghadi ykellem' },
+        { t: 'tiles', prompt: 'I spoke Arabic yesterday', target: [['ana', 's'], ['kellem', 's'], ['t', 'a'], ['l3arbiya', 's'], ['lbare7', 's']], extra: ['ghedda'], note: 'lbare7 = yesterday' },
+        { t: 'tiles', prompt: 'I will speak Arabic tomorrow', target: [['ana', 's'], ['ghadi ', 'a'], ['n', 'a'], ['kellem', 's'], ['l3arbiya', 's'], ['ghedda', 's']], extra: ['lbare7'], note: 'ghedda = tomorrow' },
+        { t: 'word', prompt: 'they spoke Arabic yesterday', before: 'huma', after: 'l3arbiya lbare7', answer: 'kellmu', accept: ['{huma |}kellmu {l3arbiya lbare7|lbare7 l3arbiya}', 'kellmu'], options: ['kellmu', 'kellemt', 'kellemtu'],
+          tips: [{ when: /kellemtu/, say: 'kellemtu is "you (pl.) spoke". For "they" the stem loses its e: kellmu.' }] },
+        { t: 'type', prompt: 'I will speak Arabic tomorrow', accept: ['{ana |}ghadi nkellem {l3arbiya ghedda|ghedda l3arbiya}'],
+          pieces: [['ana', 's', 'I'], ['ghadi', 'a', 'will'], ['n', 'a', 'I'], ['kellem', 's', 'speak'], ['l3arbiya', 's', 'Arabic'], ['ghedda', 's', 'tomorrow']],
+          tips: [{ when: /kankellem/, say: 'That is the present. For the future start with ghadi.' }, { when: /kellemt/, say: 'That is the past. For the future start with ghadi.' }] }
+      ]
+    },
+    {
+      id: 'dj-negative', title: 'The negative sandwich', sub: 'ma … ch in Darija',
+      steps: [
+        { t: 'sandwich', eyebrow: 'NEW IDEA', left: 'ma', mid: 'kankellem', right: 'ch', result: 'ma kankellemch', gloss: 'I do not speak',
+          lines: ['Put ma in front of the verb and ch after it.', 'In Darija it is written as a separate word: ma kankellemch.'] },
+        { t: 'idea', eyebrow: 'WHEN TO USE IT', title: 'Darija is different from Egyptian.', facts: [
+          ['Present', 'ma + verb + ch', 'ma kankellemch'],
+          ['Past', 'ma + verb + ch', 'ma kellemtch'],
+          ['Future', 'The sandwich goes around ghadi', 'ma ghadich nkellem']
+        ] },
+        { t: 'tiles', prompt: 'I do not speak', target: [['ma ', 'a'], ['kankellem', 's'], ['ch', 'a']], extra: ['ghadi'] },
+        { t: 'pick', prompt: 'In the future, what goes inside the sandwich?', before: '', after: '', options: ['ghadi', 'the verb'], answer: 'ghadi', plain: true },
+        { t: 'tiles', prompt: 'I do not speak Arabic', target: [['ma ', 'a'], ['kankellem', 's'], ['ch', 'a'], [' l3arbiya', 's']], extra: ['ghadi'] },
+        { t: 'pick', prompt: 'I did not speak Arabic', before: 'ana', after: 'l3arbiya', options: ['ma kellemtch', 'kellemt', 'ma ghadich nkellem'], answer: 'ma kellemtch' },
+        { t: 'pick', prompt: 'I will not speak Arabic', before: 'ana', after: 'l3arbiya', options: ['ma ghadich nkellem', 'ma kankellemch', 'ma kellemtch'], answer: 'ma ghadich nkellem' },
+        { t: 'word', prompt: 'he does not speak Arabic', before: 'huwa', after: 'l3arbiya', answer: 'ma kaykellemch', accept: ['{huwa |}ma kaykellemch l3arbiya', 'ma kaykellemch'], options: ['ma kaykellemch', 'ma kankellemch', 'kaykellem'],
+          tips: [{ when: /^(huwa)?makankellemch/, say: 'kankellem is "I speak". For "he" the start is kay.' }] },
+        { t: 'type', prompt: 'I do not speak Arabic', accept: ['{ana |}ma kankellemch l3arbiya'],
+          pieces: [['ana', 's', 'I'], ['ma', 'a', 'not'], ['kankellem', 's', 'speak'], ['ch', 'a', 'not'], ['l3arbiya', 's', 'Arabic']],
+          tips: [{ when: /^(ana)?kankellem/, say: 'That says "I speak". Wrap the verb: ma + verb + ch.' }, { when: /ghadi/, say: 'ghadi is the future. This sentence is present.' }] }
+      ]
+    }
+  ]
+};
+
+/* ── English for Arabic speakers (taught in Arabic, or in English if the app is in English) ── */
+const GRAM_EN = {
+  lang: 'en',
+  lessons: [
+    {
+      id: 'en-be', title: E('The missing verb', 'الفعل المفقود'), sub: E('am, is, are', 'am · is · are'),
+      steps: [
+        { t: 'idea', eyebrow: E('NEW IDEA', 'فكرة جديدة'), title: E('Arabic skips it. English needs it.', 'العربية تحذفه. والإنجليزية تحتاجه.'), big: 'am · is · are',
+          lines: [E('In Arabic you say «أنا طالب» with no verb.', 'نقول بالعربية «أنا طالب» بدون فعل.'), E('In English you add a small word in the middle.', 'وفي الإنجليزية نضيف كلمة صغيرة في المنتصف.')] },
+        { t: 'idea', eyebrow: E('WHICH ONE?', 'أيّها نستخدم؟'), title: E('Each person has its own.', 'لكل ضمير كلمته.'), rows: [
+          ROW(E('I', 'أنا'), E('I am a student', 'أنا طالب'), [['I', 's'], ['am', 'a']]),
+          ROW(E('he, she, it', 'هو، هي'), E('She is a doctor', 'هي طبيبة'), [['she', 's'], ['is', 'a']]),
+          ROW(E('you, we, they', 'أنت، نحن، هم'), E('They are friends', 'هم أصدقاء'), [['they', 's'], ['are', 'a']])
+        ] },
+        { t: 'pick', prompt: 'هي طبيبة', before: 'She', after: 'a doctor', options: ['am', 'is', 'are'], answer: 'is' },
+        { t: 'tiles', prompt: 'هم أصدقاء', target: [['They', 's'], ['are', 'a'], ['friends', 's']], extra: ['is'] },
+        { t: 'pick', prompt: 'أنا طالب', before: 'I', after: 'a student', options: ['am', 'is', 'are'], answer: 'am' },
+        { t: 'tiles', prompt: 'هي طبيبة', target: [['She', 's'], ['is', 'a'], ['a', 's'], ['doctor', 's']], extra: ['are'] },
+        { t: 'word', prompt: 'هم أصدقاء', before: 'They', after: 'friends', answer: 'are', accept: ['they {are|re} friends', 'are'], options: ['are', 'is', 'am'],
+          tips: [{ when: /^(they)?is$|they is/, say: E('"is" is for he, she and it. They takes are.', '«is» لـ he وshe وit. أما they فتأخذ are.') }] },
+        { t: 'type', prompt: 'هي طبيبة', accept: ['she is a doctor', 'she\'s a doctor', 'she s a doctor'],
+          pieces: [['She', 's', E('she', 'هي')], ['is', 'a', E('verb', 'الفعل')], ['a', 's', E('a', 'a')], ['doctor', 's', E('doctor', 'طبيبة')]],
+          tips: [{ when: /she (am|are) a doctor/, say: E('With she, the small word is "is".', 'مع she الكلمة الصغيرة هي «is».') }, { when: /^she a doctor/, say: E('Do not skip the small word. English needs it: She ___ a doctor.', 'لا تحذف الكلمة الصغيرة. الإنجليزية تحتاجها: She ___ a doctor.') }] }
+      ]
+    },
+    {
+      id: 'en-helper', title: E('The helper word', 'كلمة المساعد'), sub: E("don't, doesn't, didn't, won't", "don't · doesn't · didn't · won't"),
+      steps: [
+        { t: 'idea', eyebrow: E('NEW IDEA', 'فكرة جديدة'), title: E('Say no with a helper word.', 'للنفي نضع كلمة المساعد قبل الفعل'), facts: [
+          [E('Now', 'الآن'), E('helper before the verb', 'المساعد قبل الفعل'), "don't", 'I / you / we / they'],
+          [E('Now', 'الآن'), E('helper before the verb', 'المساعد قبل الفعل'), "doesn't", 'he / she / it'],
+          [E('Past', 'الماضي'), E('helper before the verb', 'المساعد قبل الفعل'), "didn't", ''],
+          [E('Future', 'المستقبل'), E('helper before the verb', 'المساعد قبل الفعل'), "won't", '']
+        ] },
+        { t: 'mistake', eyebrow: E('WATCH OUT', 'انتبه'), title: E('After the helper, the verb goes back to normal.', 'بعد المساعد يرجع الفعل لشكله الأصلي'), wrong: "She didn't went", right: "She didn't go" },
+        { t: 'pick', prompt: 'هو لا يتكلم الفرنسية', before: 'He', after: 'speak French', options: ["don't", "doesn't", "didn't"], answer: "doesn't" },
+        { t: 'tiles', prompt: 'هو لا يتكلم الفرنسية', target: [['He', 's'], ["doesn't", 'a'], ['speak', 's'], ['French', 's']], extra: ["don't", 'speaks'] },
+        { t: 'pick', prompt: 'هي لم تذهب إلى المدرسة', before: "She didn't", after: 'to school', options: ['go', 'went', 'goes'], answer: 'go' },
+        { t: 'pick', prompt: 'نحن لن نأتي غدًا', before: 'We', after: 'come tomorrow', options: ["won't", "didn't", "doesn't"], answer: "won't" },
+        { t: 'word', prompt: 'هو لا يتكلم الفرنسية', before: 'He', after: 'speak French', answer: "doesn't", accept: ["he {doesn't|does not|doesnt} speak french", "{doesn't|does not|doesnt}"], options: ["doesn't", "don't", "didn't"],
+          tips: [{ when: /do not/, say: E("With he, she and it we use doesn't, not don't.", "مع he وshe وit نستخدم doesn't وليس don't.") }] },
+        { t: 'type', prompt: 'هو لا يتكلم الفرنسية', accept: ["he {doesn't|does not|doesnt} speak french"],
+          pieces: [['He', 's', E('he', 'هو')], ["doesn't", 'a', E('helper', 'المساعد')], ['speak', 's', E('speak', 'يتكلم')], ['French', 's', E('French', 'الفرنسية')]],
+          tips: [{ when: /^he do not/, say: E("With he, she and it we use doesn't, not don't.", "مع he وshe وit نستخدم doesn't وليس don't.") }, { when: /speaks/, say: E("After the helper the verb goes back to normal: speak, not speaks.", 'بعد المساعد يرجع الفعل لشكله الأصلي: speak وليس speaks.') }] }
+      ]
+    }
+  ]
+};
+const gramFor = name => ({ 'Egyptian Arabic': GRAM_EG, 'Moroccan Darija': GRAM_DJ, 'American English': GRAM_EN, 'British English': GRAM_EN }[name] || null);
+const GRAM_UNLOCK = 4; // lessons to finish before grammar opens
+
+/* ───────────── Grammar track: answer checking ─────────────
+   Forgiving on purpose: capitals, punctuation, spacing, apostrophes, contractions and the usual spelling variants all count.
+   One slip of a letter gets "Almost". The wrong word is a real mistake and gets a hint. */
+const gNormBase = s => String(s || '').toLowerCase().replace(/[’‘`´]/g, "'").replace(/[.,!?؟،;:"“”()]/g, ' ').replace(/\s+/g, ' ').trim();
+const gContract = s => s
+  .replace(/\b(do|does|did|is|are|was|were|has|have|had|would|could|should)n'?t\b/g, '$1 not')
+  .replace(/\bwon'?t\b/g, 'will not').replace(/\bcan'?t\b/g, 'can not').replace(/\bcannot\b/g, 'can not')
+  .replace(/\b(she|he|it|that|there|what)'s\b/g, '$1 is').replace(/\b(i)'m\b/g, '$1 am').replace(/\b(you|we|they)'re\b/g, '$1 are');
+const G_ALIAS = [
+  [/\b(3|aa|a)?ara?b(y|i|ee|ey)\b/g, '3arabi'],
+  [/\bshw\w{0,2}y\w{0,3}\b/g, 'shwayya'],
+  [/\b(embare7|embarah|embareh|imbare7|embarreh|embarrah)\b/g, 'embare7'],
+  [/\b(bokra|bukra|bokrah|bokrah)\b/g, 'bokra'],
+  [/\b(l3arbiya|l3arabiya|larbiya|l3arbia|3arbiya)\b/g, 'l3arbiya'],
+  [/\b(chwiya|chwia|shwiya|chwya)\b/g, 'chwiya'],
+  [/\b(lbare7|lbarh|lbareh|lbarah)\b/g, 'lbare7'],
+  [/\b(ghedda|ghada|ghdda|ghedda)\b/g, 'ghedda']
+];
+const gPrep = (s, lang) => {
+  let n = gNormBase(s);
+  if (lang === 'en') return gContract(n);
+  n = n.replace(/'/g, '');
+  G_ALIAS.forEach(([re, to]) => { n = n.replace(re, to); });
+  return n.replace(/\s+/g, '');
+};
+const gExpand = p => {
+  const m = /\{([^{}]*)\}/.exec(p);
+  if (!m) return [p];
+  return m[1].split('|').flatMap(o => gExpand(p.slice(0, m.index) + o + p.slice(m.index + m[0].length)));
+};
+// A typo is a doubled letter dropped or added, or two neighbouring letters swapped. A different letter is a real mistake
+// (ba and bi, or hatkallem and batkallem, mean different things), so it is never forgiven as a typo.
+const gTypo = (a, b) => {
+  if (a === b) return true;
+  for (let i = 0; i < a.length - 1; i++) {
+    if (a[i] === a[i + 1] && a.slice(0, i) + a.slice(i + 1) === b) return true;
+    if (a.slice(0, i) + a[i + 1] + a[i] + a.slice(i + 2) === b) return true;
+  }
+  for (let i = 0; i < b.length - 1; i++) if (b[i] === b[i + 1] && b.slice(0, i) + b.slice(i + 1) === a) return true;
+  return false;
+};
+// → { kind: 'empty' | 'ok' | 'almost' | 'bad', tip }
+const gCheck = (step, raw) => {
+  const got = gPrep(raw, step.lang);
+  if (!got) return { kind: 'empty' };
+  const accepts = step.accept.flatMap(gExpand).map(a => gPrep(a, step.lang));
+  if (accepts.includes(got)) return { kind: 'ok' };
+  const hit = (step.tips || []).find(t => t.when.test(got));
+  if (hit) return { kind: 'bad', tip: hit.say };
+  if (got.length >= 5 && accepts.some(a => gTypo(a, got))) return { kind: 'almost' };
+  return { kind: 'bad', tip: null };
+};
+const gAnswerText = step => gExpand(step.accept[0])[0].replace(/\s+/g, ' ').trim();
+const gGlue = parts => parts.map(p => p[0]).join('');
+const gTrim = s => String(s).trim();
+
+/* ───────────── Grammar track: screens ───────────── */
+const GL = {
+  en: {
+    gotIt: 'Got it', next: 'Next', check: 'Check', tryAgain: 'Try again', showMe: 'Show me', noHints: 'No hints on this one', typeWord: 'Type the missing word',
+    typeIt: 'Type it in your own words.', fillGap: 'FILL THE GAP', buildIt: 'BUILD IT', recall: 'RECALL', youGotIt: 'You got it', almost: 'Almost', notQuite: 'Not quite',
+    alsoOk: 'Also correct:', howWorks: 'HOW YOUR SENTENCE WORKS', typeHere: 'Type here', complete: 'GRAMMAR LESSON COMPLETE', perfect: 'Perfect', wellDone: 'Well done',
+    back: 'Back to the course', real: 'Nothing was shown to you. That is real recall.', typo: 'So close. Check your spelling.', shown: 'Here is how it goes',
+    comesBack: 'This one comes back in a moment.', tapOrder: 'Tap the pieces in order', combo: 'COMBO x', pickOne: 'Pick the right one', retry: 'ONE MORE TRY',
+    wrong: 'WRONG', right: 'RIGHT', grammar: 'Grammar', gramSub: 'Verbs, endings and the negative sandwich', gramSubEn: 'The small words Arabic does not have',
+    locked: 'Finish lesson 4 to open grammar', start: 'Start', again: 'Again', check2: 'Done', stuck: 'Not sure? The pieces are shown on the last screen.',
+    leaveT: 'Leave this lesson?', leaveB: 'Your XP so far is kept, but the lesson will not count as finished.', stay: 'Keep going', leave: 'Leave', xp: 'XP', mistakes: 'mistakes', noMistakes: 'No mistakes. Includes +5 for that.'
+  },
+  ar: {
+    gotIt: 'فهمت', next: 'التالي', check: 'تحقق', tryAgain: 'حاول مرة أخرى', showMe: 'أرني', noHints: 'بدون مساعدة', typeWord: 'اكتب الكلمة الناقصة',
+    typeIt: 'اكتب الجملة بنفسك.', fillGap: 'أكمل الفراغ', buildIt: 'ابنِ الجملة', recall: 'تذكّر', youGotIt: 'أحسنت', almost: 'تقريبًا', notQuite: 'ليس تمامًا',
+    alsoOk: 'يُقبل أيضًا:', howWorks: 'كيف تعمل جملتك', typeHere: 'اكتب هنا', complete: 'اكتمل درس القواعد', perfect: 'ممتاز', wellDone: 'أحسنت',
+    back: 'العودة إلى الدورة', real: 'لم يظهر لك أي شيء. هذا تذكّر حقيقي.', typo: 'قريب جدًا. راجع الإملاء.', shown: 'هكذا تُكتب',
+    comesBack: 'ستعود هذه الجملة بعد قليل.', tapOrder: 'اضغط على القطع بالترتيب', combo: 'سلسلة x', pickOne: 'اختر الإجابة الصحيحة', retry: 'محاولة أخرى',
+    wrong: 'خطأ', right: 'صحيح', grammar: 'القواعد', gramSub: 'الأفعال والنهايات والنفي', gramSubEn: 'الكلمات الصغيرة التي لا توجد في العربية',
+    locked: 'أكمل الدرس 4 لفتح القواعد', start: 'ابدأ', again: 'مرة أخرى', check2: 'تم', stuck: '',
+    leaveT: 'تريد مغادرة الدرس؟', leaveB: 'تبقى نقاطك، لكن الدرس لن يُحتسب مكتملًا.', stay: 'تابع', leave: 'غادر', xp: 'XP', mistakes: 'أخطاء', noMistakes: 'بدون أخطاء. تشمل +5 لذلك.'
+  }
+};
+const gl = k => (UI_AR ? GL.ar[k] : GL.en[k]);
+const loc = x => (x && typeof x === 'object' && !Array.isArray(x) && 'en' in x ? (UI_AR ? x.ar : x.en) : x);
+const GBORDER = '#4A431A', GPICK = '#3A3010', GTILE = '#5A5320', GDARK = '#12100A', GEDGE = '#A87E00', GCREAM = '#FFF6DA';
+const gLtr = { direction: 'ltr' };
+
+const GShake = ({ n, children, style }) => {
+  const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!n || reduceMotion()) return;
+    v.setValue(0);
+    Animated.sequence([8, -8, 6, -6, 0].map(x => Animated.timing(v, { toValue: x, duration: 45, useNativeDriver: false }))).start();
+  }, [n]);
+  return <Animated.View style={[style, { transform: [{ translateX: v }] }]}>{children}</Animated.View>;
+};
+
+const GPiece = ({ text, kind, size = 19, ghost, hint, dim }) => (
+  <View style={{ minHeight: size * 2.3, paddingHorizontal: size * 0.75, borderRadius: 13, alignItems: 'center', justifyContent: 'center',
+    backgroundColor: ghost ? 'transparent' : kind === 'a' ? Y : GPICK, borderWidth: kind === 'a' && !ghost ? 0 : 2,
+    borderColor: ghost ? GBORDER : hint ? Y : GTILE, opacity: dim ? 0.3 : 1, ...(hint && isWeb ? { boxShadow: '0 0 14px #FFC400' } : null) }}>
+    <RNText style={{ color: ghost ? 'transparent' : kind === 'a' ? BG : GCREAM, fontWeight: '900', fontSize: size }}>{gTrim(text)}</RNText>
+  </View>
+);
+
+const GBtn = ({ label, onPress, outline, disabled }) => (
+  <TouchableOpacity activeOpacity={0.85} onPress={onPress} disabled={disabled}
+    style={{ marginTop: 16, borderRadius: 18, paddingVertical: 15, alignItems: 'center', backgroundColor: outline ? CARD : Y, borderWidth: outline ? 3 : 0,
+      borderColor: Y, borderBottomWidth: 6, borderBottomColor: outline ? GDARK : GEDGE, opacity: disabled ? 0.45 : 1 }}>
+    <RNText style={{ color: outline ? Y : BG, fontWeight: '900', fontSize: 17 }}>{label}</RNText>
+  </TouchableOpacity>
+);
+
+const GEye = ({ children }) => <RNText style={{ color: Y, fontWeight: '900', fontSize: 12, letterSpacing: UI_AR ? 0 : 3, marginBottom: 10, marginTop: 4 }}>{children}</RNText>;
+
+// the gold hero card (one corner cut off)
+const GHero = ({ title, big, lines }) => (
+  <View style={{ backgroundColor: Y, borderRadius: 22, padding: 18, paddingBottom: 22, borderBottomWidth: 7, borderBottomColor: GEDGE, overflow: 'hidden' }}>
+    <View style={{ position: 'absolute', top: 0, [UI_AR ? 'left' : 'right']: 0, width: 0, height: 0, borderStyle: 'solid', borderTopWidth: 44, [UI_AR ? 'borderRightWidth' : 'borderLeftWidth']: 44,
+      borderTopColor: BG, [UI_AR ? 'borderRightColor' : 'borderLeftColor']: 'transparent' }} />
+    <RNText style={{ color: '#46380A', fontWeight: '900', fontSize: 15, marginBottom: 8, [UI_AR ? 'paddingLeft' : 'paddingRight']: 36 }}>{title}</RNText>
+    {!!big && <RNText style={[gLtr, { color: BG, fontWeight: '900', fontSize: 32, marginBottom: 8, textAlign: UI_AR ? 'right' : 'left' }]}>{big}</RNText>}
+    {(lines || []).map((l, i) => <RNText key={i} style={{ color: '#46380A', fontSize: 14.5, lineHeight: 21, fontWeight: i ? '600' : '800' }}>{loc(l)}</RNText>)}
+  </View>
+);
+
+const GRow = ({ r }) => (
+  <View style={{ backgroundColor: CARD, borderWidth: 2, borderColor: GBORDER, borderRadius: 18, padding: 12, marginTop: 10 }}>
+    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+      <RNText style={{ color: Y, fontWeight: '900', fontSize: 13 }}>{loc(r.who)}</RNText>
+      <RNText style={{ color: MUTED, fontSize: 13, fontWeight: '600' }}>{loc(r.en)}</RNText>
+    </View>
+    <View style={[gLtr, { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }]}>
+      {r.parts.map((p, i) => <View key={i} style={{ marginRight: 4, marginBottom: 4 }}><GPiece text={p[0]} kind={p[1]} size={17} /></View>)}
+      <RNText style={{ color: MUTED, fontWeight: '800', fontSize: 15, marginHorizontal: 6 }}>=</RNText>
+      <RNText style={{ color: GCREAM, fontWeight: '900', fontSize: 18 }}>{gTrim(gGlue(r.parts))}</RNText>
+    </View>
+  </View>
+);
+
+const GFact = ({ f }) => (
+  <View style={{ backgroundColor: CARD, borderWidth: 2, borderColor: GBORDER, borderRadius: 18, padding: 14, marginTop: 10 }}>
+    <RNText style={{ color: Y, fontWeight: '900', fontSize: 13 }}>{loc(f[0])}</RNText>
+    <RNText style={{ color: MUTED, fontSize: 13.5, fontWeight: '600', marginTop: 3 }}>{loc(f[1])}</RNText>
+    <View style={[gLtr, { flexDirection: 'row', alignItems: 'center', marginTop: 8 }]}><View style={{ backgroundColor: Y, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 5 }}>
+      <RNText style={{ color: BG, fontWeight: '900', fontSize: 17 }}>{f[2]}</RNText></View>
+      {!!f[3] && <RNText style={{ color: MUTED, fontWeight: '700', fontSize: 14, marginLeft: 12 }}>{f[3]}</RNText>}</View>
+  </View>
+);
+
+const GIdea = ({ step, onDone }) => (
+  <View>
+    <GEye>{loc(step.eyebrow)}</GEye>
+    <OnbPop delay={40}><GHero title={loc(step.title)} big={step.big} lines={step.lines} /></OnbPop>
+    {(step.rows || []).map((r, i) => <OnbRise key={`r${i}`} delay={420 + i * 230}><GRow r={r} /></OnbRise>)}
+    {(step.facts || []).map((f, i) => <OnbRise key={`f${i}`} delay={420 + i * 300}><GFact f={f} /></OnbRise>)}
+    <GBtn label={gl('gotIt')} onPress={onDone} />
+  </View>
+);
+
+// "She didn't went" is struck out, "She didn't go" takes its place
+const GMistake = ({ step, onDone }) => (
+  <View>
+    <GEye>{loc(step.eyebrow)}</GEye>
+    <OnbPop delay={40}><GHero title={loc(step.title)} /></OnbPop>
+    <OnbRise delay={500}>
+      <View style={{ backgroundColor: CARD, borderWidth: 2, borderColor: GBORDER, borderRadius: 18, padding: 14, marginTop: 12 }}>
+        <RNText style={{ color: MUTED, fontWeight: '900', fontSize: 11, letterSpacing: UI_AR ? 0 : 2 }}>{gl('wrong')}</RNText>
+        <RNText style={[gLtr, { color: MUTED, fontWeight: '900', fontSize: 22, marginTop: 4, textDecorationLine: 'line-through', textAlign: UI_AR ? 'right' : 'left' }]}>{step.wrong}</RNText>
+      </View>
+    </OnbRise>
+    <OnbRise delay={1100}>
+      <View style={{ backgroundColor: GPICK, borderWidth: 3, borderColor: Y, borderRadius: 18, padding: 14, marginTop: 10 }}>
+        <RNText style={{ color: Y, fontWeight: '900', fontSize: 11, letterSpacing: UI_AR ? 0 : 2 }}>{gl('right')}</RNText>
+        <RNText style={[gLtr, { color: Y, fontWeight: '900', fontSize: 24, marginTop: 4, textAlign: UI_AR ? 'right' : 'left' }]}>{step.right}</RNText>
+      </View>
+    </OnbRise>
+    <GBtn label={gl('gotIt')} onPress={onDone} />
+  </View>
+);
+
+// ma + verb + sh: the two slabs close in on the verb
+const GSandwich = ({ step, onDone }) => {
+  const k = useRef(new Animated.Value(reduceMotion() ? 1 : 0)).current;
+  const [shown, setShown] = useState(!!reduceMotion());
+  useEffect(() => {
+    const a = Animated.sequence([Animated.delay(450), Animated.spring(k, { toValue: 1, friction: 6, tension: 60, useNativeDriver: false })]);
+    a.start();
+    const t = setTimeout(() => { setShown(true); playSfx('hit'); }, 1250);
+    return () => { a.stop(); clearTimeout(t); };
+  }, []);
+  const slab = (txt, dir) => (
+    <Animated.View style={{ opacity: k.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0, 1, 1] }), transform: [{ translateX: k.interpolate({ inputRange: [0, 1], outputRange: [dir * 120, 0] }) }] }}>
+      <View style={{ backgroundColor: Y, borderRadius: 14, paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 5, borderBottomColor: GEDGE }}>
+        <RNText style={{ color: BG, fontWeight: '900', fontSize: 26 }}>{gTrim(txt)}</RNText>
+      </View>
+    </Animated.View>
+  );
+  return (
+    <View>
+      <GEye>{loc(step.eyebrow)}</GEye>
+      <OnbPop delay={40}><GHero title={loc(step.title || 'The negative sandwich')} lines={step.lines} /></OnbPop>
+      <View style={{ backgroundColor: CARD, borderWidth: 2, borderColor: GBORDER, borderRadius: 22, paddingVertical: 28, paddingHorizontal: 10, marginTop: 12, alignItems: 'center', overflow: 'hidden' }}>
+        <View style={[gLtr, { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }]}>
+          {slab(step.left, -1)}
+          <View style={{ marginHorizontal: 5, backgroundColor: GPICK, borderWidth: 2, borderColor: GTILE, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 14 }}>
+            <RNText style={{ color: GCREAM, fontWeight: '900', fontSize: 24 }}>{step.mid}</RNText>
+          </View>
+          {slab(step.right, 1)}
+        </View>
+        <View style={{ height: 70, alignItems: 'center', justifyContent: 'center', marginTop: 16 }}>
+          {shown && <OnbPop><View style={{ alignItems: 'center' }}>
+            <RNText style={[gLtr, { color: Y, fontWeight: '900', fontSize: 28 }]}>{step.result}</RNText>
+            <RNText style={{ color: MUTED, fontWeight: '700', fontSize: 14, marginTop: 4 }}>{step.gloss}</RNText>
+          </View></OnbPop>}
+        </View>
+      </View>
+      <GBtn label={gl('gotIt')} onPress={onDone} />
+    </View>
+  );
+};
+
+const GPrompt = ({ label, prompt, note, children }) => (
+  <View style={{ backgroundColor: CARD, borderWidth: 2, borderColor: GBORDER, borderRadius: 22, padding: 16, borderBottomWidth: 6, borderBottomColor: GDARK }}>
+    <GEye>{label}</GEye>
+    <RNText style={{ color: GCREAM, fontWeight: '900', fontSize: 26, lineHeight: 33 }}>{loc(prompt)}</RNText>
+    {!!note && <RNText style={{ color: MUTED, fontSize: 13.5, fontWeight: '700', marginTop: 6 }}>{note}</RNText>}
+    {children}
+  </View>
+);
+
+// Build the sentence from pieces. A wrong piece bounces back at once; there is no Continue button.
+const GTiles = ({ step, onDone, onFx }) => {
+  const target = step.target;
+  const [bank] = useState(() => {
+    const items = [...target.map((p, i) => ({ id: `t${i}`, text: p[0], kind: p[1] })), ...(step.extra || []).map((x, i) => ({ id: `x${i}`, text: x, kind: 's' }))];
+    const inOrder = s => s.slice(0, target.length).every((x, i) => x.id === `t${i}`);
+    let s = shuffle(items);
+    for (let k = 0; k < 8 && inOrder(s); k++) s = shuffle(items);
+    return s;
+  });
+  const [placed, setPlaced] = useState([]);
+  const [mist, setMist] = useState(0);
+  const [shake, setShake] = useState({ id: null, n: 0 });
+  const [fin, setFin] = useState(false);
+  const want = target[placed.length];
+  const tap = it => {
+    if (fin || placed.includes(it.id)) return;
+    if (it.text === want[0]) {
+      const np = [...placed, it.id];
+      setPlaced(np);
+      playSfx('tick');
+      if (np.length === target.length) { setFin(true); onFx('right'); setTimeout(() => onDone({ mist }), 950); }
+    } else { setMist(m => m + 1); setShake(s => ({ id: it.id, n: s.n + 1 })); onFx('miss'); }
+  };
+  const byId = id => bank.find(b => b.id === id);
+  return (
+    <View>
+      <GPrompt label={gl('buildIt')} prompt={step.prompt} note={step.note} />
+      <View style={[gLtr, { flexDirection: 'row', flexWrap: 'wrap', marginTop: 16, minHeight: 56, padding: 10, borderRadius: 18, borderWidth: 2, borderColor: fin ? Y : GBORDER, backgroundColor: fin ? GPICK : 'transparent' }]}>
+        {target.map((p, i) => (
+          <View key={i} style={{ marginRight: 5, marginBottom: 5 }}>
+            {placed[i] ? <GPiece text={p[0]} kind={p[1]} /> : <GPiece text={p[0]} kind="s" ghost />}
+          </View>
+        ))}
+      </View>
+      {fin ? (
+        <OnbPop><RNText style={[gLtr, { color: Y, fontWeight: '900', fontSize: 22, textAlign: 'center', marginTop: 16 }]}>{gTrim(gGlue(target))}</RNText></OnbPop>
+      ) : (
+        <>
+          <RNText style={{ color: MUTED, fontSize: 12, fontWeight: '700', marginTop: 14, marginBottom: 8 }}>{gl('tapOrder')}</RNText>
+          <View style={[gLtr, { flexDirection: 'row', flexWrap: 'wrap' }]}>
+            {bank.map(it => (
+              <GShake key={it.id} n={shake.id === it.id ? shake.n : 0} style={{ marginRight: 8, marginBottom: 8 }}>
+                <TouchableOpacity activeOpacity={0.8} disabled={placed.includes(it.id)} onPress={() => tap(it)}>
+                  <GPiece text={it.text} kind="s" dim={placed.includes(it.id)} hint={mist >= 3 && it.text === want[0] && !placed.includes(it.id)} />
+                </TouchableOpacity>
+              </GShake>
+            ))}
+          </View>
+        </>
+      )}
+    </View>
+  );
+};
+
+// Fill the gap from a few choices
+const GPick = ({ step, onDone, onFx }) => {
+  const [opts] = useState(() => shuffle(step.options));
+  const [bad, setBad] = useState([]);
+  const [ok, setOk] = useState(false);
+  const [mist, setMist] = useState(0);
+  const [shake, setShake] = useState({ o: null, n: 0 });
+  const tap = o => {
+    if (ok || bad.includes(o)) return;
+    if (o === step.answer) { setOk(true); onFx('right'); setTimeout(() => onDone({ mist }), 900); }
+    else { setBad(b => [...b, o]); setMist(m => m + 1); setShake(s => ({ o, n: s.n + 1 })); onFx('miss'); }
+  };
+  return (
+    <View>
+      <GPrompt label={gl(step.plain ? 'pickOne' : 'fillGap')} prompt={step.prompt}>
+        {!step.plain && (
+          <View style={[gLtr, { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', marginTop: 18 }]}>
+            {!!step.before && <RNText style={{ color: GCREAM, fontWeight: '800', fontSize: 22, marginRight: 8 }}>{step.before}</RNText>}
+            <View style={{ minWidth: 96, minHeight: 46, borderRadius: 13, borderWidth: 2, borderColor: ok ? Y : GTILE, backgroundColor: ok ? Y : 'transparent', borderStyle: ok ? 'solid' : 'dashed', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 }}>
+              {ok && <OnbPop><RNText style={{ color: BG, fontWeight: '900', fontSize: 20 }}>{step.answer}</RNText></OnbPop>}
+            </View>
+            {!!step.after && <RNText style={{ color: GCREAM, fontWeight: '800', fontSize: 22, marginLeft: 8 }}>{step.after}</RNText>}
+          </View>
+        )}
+      </GPrompt>
+      <View style={[gLtr, { flexDirection: 'row', flexWrap: 'wrap', marginTop: 18 }]}>
+        {opts.map(o => (
+          <GShake key={o} n={shake.o === o ? shake.n : 0} style={{ marginRight: 8, marginBottom: 8 }}>
+            <TouchableOpacity activeOpacity={0.8} disabled={ok || bad.includes(o)} onPress={() => tap(o)}>
+              <GPiece text={o} kind={ok && o === step.answer ? 'a' : 's'} size={20} dim={bad.includes(o)} />
+            </TouchableOpacity>
+          </GShake>
+        ))}
+      </View>
+    </View>
+  );
+};
+
+// Type the missing word, or the whole sentence. No choices, no tiles.
+const GType = ({ step, onDone, onFail, onFx }) => {
+  const word = step.t === 'word';
+  const [val, setVal] = useState('');
+  const [res, setRes] = useState(null);
+  const [tries, setTries] = useState(0);
+  const [shown, setShown] = useState(false);
+  const answer = gAnswerText(step);
+  const check = () => {
+    if (res && res.kind === 'ok') return;
+    const r = gCheck(step, val);
+    if (r.kind === 'empty') return;
+    setRes(r);
+    if (r.kind === 'ok') onFx('right'); else { setTries(t => t + 1); onFx('miss'); }
+  };
+  const label = word ? gl('typeWord') : gl('noHints');
+  const tag = (
+    <View style={{ alignSelf: 'flex-start', borderWidth: 2, borderColor: Y, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 4, marginBottom: 12 }}>
+      <RNText style={{ color: Y, fontWeight: '900', fontSize: 12.5 }}>{label}</RNText>
+    </View>
+  );
+  const okCard = res && res.kind === 'ok';
+  return (
+    <View>
+      <View style={{ backgroundColor: CARD, borderWidth: 2, borderColor: GBORDER, borderRadius: 22, padding: 16, borderBottomWidth: 6, borderBottomColor: GDARK }}>
+        {tag}
+        <RNText style={{ color: MUTED, fontSize: 16, fontWeight: '600' }}>{word ? '' : (UI_AR && step.lang === 'en' ? 'كيف تقول بالإنجليزية' : 'How would you say')}</RNText>
+        <RNText style={{ color: GCREAM, fontWeight: '900', fontSize: 28, lineHeight: 35, marginTop: 4 }}>{loc(step.prompt)}</RNText>
+        {word && (
+          <View style={[gLtr, { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', marginTop: 14 }]}>
+            {!!step.before && <RNText style={{ color: GCREAM, fontWeight: '800', fontSize: 20, marginRight: 8 }}>{step.before}</RNText>}
+            <View style={{ width: 90, height: 38, borderRadius: 10, borderBottomWidth: 3, borderBottomColor: okCard ? Y : GTILE, backgroundColor: okCard ? Y : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+              {okCard && <RNText style={{ color: BG, fontWeight: '900', fontSize: 16 }}>{gTrim(step.answer)}</RNText>}
+            </View>
+            {!!step.after && <RNText style={{ color: GCREAM, fontWeight: '800', fontSize: 20, marginLeft: 8 }}>{step.after}</RNText>}
+          </View>
+        )}
+        {!word && <RNText style={{ color: MUTED, fontSize: 14, fontWeight: '600', marginTop: 10 }}>{gl('typeIt')}</RNText>}
+      </View>
+      {!okCard && !shown && (
+        <>
+          <RNTextInput value={val} onChangeText={t => { setVal(t); if (res && res.kind !== 'ok') setRes(null); }} placeholder={gl('typeHere')} placeholderTextColor={MUTED}
+            autoCapitalize="none" autoCorrect={false} spellCheck={false} autoFocus returnKeyType="done" onSubmitEditing={check}
+            style={[gLtr, { marginTop: 16, backgroundColor: CARD, borderWidth: 3, borderColor: Y, borderRadius: 18, paddingHorizontal: 16, paddingVertical: 16, color: GCREAM, fontSize: 22, fontWeight: '800', textAlign: 'left' }]} />
+          {res && res.kind !== 'ok' && (
+            <View style={{ marginTop: 12, backgroundColor: CARD, borderWidth: 2, borderColor: GTILE, borderRadius: 18, padding: 14 }}>
+              <RNText style={{ color: GCREAM, fontWeight: '900', fontSize: 20 }}>{res.kind === 'almost' ? gl('almost') : gl('notQuite')}</RNText>
+              {res.kind === 'almost' && <RNText style={{ color: MUTED, fontSize: 14.5, fontWeight: '600', marginTop: 4 }}>{gl('typo')}</RNText>}
+              {res.kind === 'bad' && !!res.tip && <RNText style={{ color: Y, fontSize: 14.5, fontWeight: '800', marginTop: 4 }}>{loc(res.tip)}</RNText>}
+            </View>
+          )}
+          <GBtn label={res && res.kind !== 'ok' ? gl('tryAgain') : gl('check')} onPress={() => { if (res && res.kind !== 'ok') setRes(null); else check(); }} outline={!val.trim()} />
+          {tries >= 2 && <GBtn outline label={gl('showMe')} onPress={() => setShown(true)} />}
+        </>
+      )}
+      {okCard && (
+        <OnbPop>
+          <View style={{ marginTop: 16, backgroundColor: GPICK, borderWidth: 3, borderColor: Y, borderRadius: 22, padding: 16 }}>
+            <RNText style={{ color: Y, fontWeight: '900', fontSize: 26 }}>{gl('youGotIt')}</RNText>
+            <RNText style={[gLtr, { color: GCREAM, fontWeight: '900', fontSize: 22, marginTop: 8, textAlign: UI_AR ? 'right' : 'left' }]}>{word ? `${step.before} ${gTrim(step.answer)} ${step.after}`.trim() : answer}</RNText>
+            {!word && tries === 0 && <RNText style={{ color: MUTED, fontSize: 13.5, fontWeight: '600', marginTop: 8 }}>{gl('real')}</RNText>}
+            {!word && !!step.pieces && (
+              <View style={{ marginTop: 14 }}>
+                <RNText style={{ color: Y, fontWeight: '900', fontSize: 12, letterSpacing: UI_AR ? 0 : 2, marginBottom: 8 }}>{gl('howWorks')}</RNText>
+                <View style={[gLtr, { flexDirection: 'row', flexWrap: 'wrap' }]}>
+                  {step.pieces.map((p, i) => (
+                    <View key={i} style={{ alignItems: 'center', marginRight: 5, marginBottom: 6 }}>
+                      <GPiece text={p[0]} kind={p[1]} size={16} />
+                      <RNText style={{ color: MUTED, fontSize: 11.5, fontWeight: '700', marginTop: 3 }}>{loc(p[2])}</RNText>
+                    </View>
+                  ))}
+                </View>
+              </View>
+            )}
+          </View>
+        </OnbPop>
+      )}
+      {okCard && <GBtn label={gl('next')} onPress={() => onDone({ mist: tries })} />}
+      {shown && (
+        <View>
+          <View style={{ marginTop: 16, backgroundColor: CARD, borderWidth: 2, borderColor: GTILE, borderRadius: 22, padding: 16 }}>
+            <RNText style={{ color: Y, fontWeight: '900', fontSize: 18 }}>{gl('shown')}</RNText>
+            <RNText style={[gLtr, { color: GCREAM, fontWeight: '900', fontSize: 22, marginTop: 8, textAlign: UI_AR ? 'right' : 'left' }]}>{answer}</RNText>
+            <RNText style={{ color: MUTED, fontSize: 13.5, fontWeight: '600', marginTop: 8 }}>{gl('comesBack')}</RNText>
+          </View>
+          <GBtn label={gl('next')} onPress={() => onFail({ mist: tries + 1 })} />
+        </View>
+      )}
+    </View>
+  );
+};
+
+const gXpFor = s => (s.t === 'type' ? 5 : s.t === 'word' ? 3 : s.t === 'tiles' || s.t === 'pick' ? 2 : 0);
+
+const GrammarStage = ({ course, lessonIdx, sfxOff, onToggleSfx, award, onLeave, onComplete, onBack }) => {
+  const g = gramFor(course);
+  const lesson = g.lessons[lessonIdx];
+  const [queue, setQueue] = useState(() => lesson.steps.map((s, i) => ({ ...s, lang: g.lang, key: `s${i}` })));
+  const [i, setI] = useState(0);
+  const [mist, setMist] = useState(0);
+  const [xp, setXp] = useState(0);
+  const [comboN, setComboN] = useState(0);
+  const combo = useRef(0);
+  const [fx, setFx] = useState(null);
+  const [fin, setFin] = useState(null);
+  const [toast, setToast] = useState(null);
+  const prog = useRef(new Animated.Value(0)).current;
+  useEffect(() => { sfxMuted = !!sfxOff; }, [sfxOff]);
+  useEffect(() => { wakeAudio(); sfxCtx(); }, []);
+  const fill = fin ? 1 : i / Math.max(1, queue.length);
+  useEffect(() => { Animated.timing(prog, { toValue: fill, duration: 360, useNativeDriver: false }).start(); }, [fill]);
+  const st = queue[i];
+  const onFx = kind => {
+    if (kind === 'right') { combo.current += 1; setComboN(combo.current); playSfx('correct'); if (combo.current >= 3) playSfx('combo', Math.min(combo.current, 5)); setFx({ id: Date.now() }); }
+    else { combo.current = 0; setComboN(0); playSfx('wrong'); }
+  };
+  const finish = (extraXp, totalMist) => {
+    const perfect = totalMist === 0;
+    let bonus = 0;
+    if (perfect) { award(5); bonus = 5; }
+    setXp(x => x + bonus);
+    setFin({ perfect, mist: totalMist });
+    onComplete();
+    playSfx('win');
+  };
+  const advance = (q, nextMist) => { if (i + 1 >= q.length) finish(0, nextMist); else { setI(i + 1); playSfx('whoosh'); } };
+  const done = ({ mist: m = 0 } = {}) => {
+    const base = gXpFor(st);
+    const n = base ? (m === 0 ? base : Math.max(1, Math.floor(base / 2))) : 0;
+    if (n) { award(n); setXp(x => x + n); setToast({ id: Date.now(), n }); }
+    const total = mist + m;
+    setMist(total);
+    advance(queue, total);
+  };
+  // A miss sends the learner back down a rung: an easier version comes next, then this one again
+  const fail = ({ mist: m = 1 } = {}) => {
+    const total = mist + m;
+    setMist(total);
+    const ease = st.t === 'word'
+      ? { t: 'pick', prompt: st.prompt, before: st.before, after: st.after, options: st.options, answer: st.answer, lang: st.lang, key: `${st.key}e${Date.now()}` }
+      : { t: 'tiles', prompt: st.prompt, target: st.pieces.map(p => [p[0], p[1]]), extra: [], lang: st.lang, key: `${st.key}e${Date.now()}` };
+    const retry = { ...st, key: `${st.key}r${Date.now()}`, retried: true };
+    const q = [...queue.slice(0, i + 1), ease, retry, ...queue.slice(i + 1)];
+    setQueue(q);
+    setI(i + 1);
+    playSfx('whoosh');
+  };
+  const hot = comboN >= 5;
+  const body = () => {
+    if (fin) {
+      return (
+        <View style={{ alignItems: 'center', paddingVertical: 20 }}>
+          <Medal glyph={fin.perfect ? '★' : '✓'} size={92} />
+          <RNText style={{ color: Y, fontWeight: '900', fontSize: 12, letterSpacing: UI_AR ? 0 : 3, marginTop: 18 }}>{gl('complete')}</RNText>
+          <RNText style={{ color: '#fff', fontSize: 34, fontWeight: '900', marginTop: 6 }}>{fin.perfect ? gl('perfect') : gl('wellDone')}</RNText>
+          <RNText style={{ color: Y, fontSize: 56, fontWeight: '900', marginTop: 6 }}>+{xp} XP</RNText>
+          <RNText style={{ color: MUTED, fontSize: 14, fontWeight: '600', marginTop: 6, textAlign: 'center' }}>{fin.perfect ? gl('noMistakes') : `${fin.mist} ${gl('mistakes')}`}</RNText>
+          <View style={{ alignSelf: 'stretch' }}><GBtn label={gl('back')} onPress={onBack} /></View>
+        </View>
+      );
+    }
+    const common = { key: st.key, step: st, onFx };
+    if (st.t === 'idea') return <GIdea key={st.key} step={st} onDone={() => done()} />;
+    if (st.t === 'mistake') return <GMistake key={st.key} step={st} onDone={() => done()} />;
+    if (st.t === 'sandwich') return <GSandwich key={st.key} step={st} onDone={() => done()} />;
+    if (st.t === 'tiles') return <GTiles {...common} onDone={done} />;
+    if (st.t === 'pick') return <GPick {...common} onDone={done} />;
+    return <GType {...common} onDone={done} onFail={fail} />;
+  };
+  return (
+    <View style={styles.stageFull}>
+      <View style={{ maxWidth: 560, width: '100%', alignSelf: 'center', paddingHorizontal: 18, paddingTop: 28 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 6 }}>
+          <TouchableOpacity onPress={fin ? onBack : onLeave} style={{ padding: 8 }}><RNText style={{ color: '#fff', fontSize: 20, fontWeight: '900' }}>✕</RNText></TouchableOpacity>
+          <View style={{ flex: 1, marginHorizontal: 8, paddingTop: 14 }}>
+            {comboN >= 3 && <RNText style={{ position: 'absolute', [UI_AR ? 'left' : 'right']: 0, top: 0, color: hot ? '#FFE680' : Y, fontSize: 10, fontWeight: '800', letterSpacing: UI_AR ? 0 : 0.8 }}>{gl('combo')}{comboN}</RNText>}
+            <View style={{ height: 11, borderRadius: 6, backgroundColor: CARD, borderWidth: 1, borderColor: GBORDER, overflow: 'hidden' }}>
+              <Animated.View style={{ height: '100%', borderRadius: 6, backgroundColor: hot ? '#FFE680' : Y, width: prog.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }} />
+            </View>
+          </View>
+          <TouchableOpacity onPress={onToggleSfx} style={{ padding: 8 }}><RNText style={{ fontSize: 18 }}>{sfxOff ? '🔇' : '🔊'}</RNText></TouchableOpacity>
+          <View style={{ backgroundColor: Y, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 4 }}><RNText style={{ color: BG, fontWeight: '900', fontSize: 14 }}>{xp} XP</RNText></View>
+        </View>
+        <View style={{ height: 26 }}>{!!toast && <FloatUp key={`gx${toast.id}`} color={Y} size={20}>{`+${toast.n} XP`}</FloatUp>}</View>
+      </View>
+      <ScrollView contentContainerStyle={{ flexGrow: 1, padding: 18, paddingTop: 4, paddingBottom: 60, maxWidth: 560, width: '100%', alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
+        <OnbIn key={fin ? 'fin' : st.key}>{body()}</OnbIn>
+      </ScrollView>
+      {fx && <Confetti key={`gc${fx.id}`} count={12} />}
+    </View>
+  );
+};
+
+// The Grammar section on a course page
+const GrammarList = ({ course, completed, onOpen }) => {
+  const g = gramFor(course);
+  if (!g) return null;
+  const open = !!completed[`${course}-${GRAM_UNLOCK - 1}`];
+  const en = g === GRAM_EN;
+  return (
+    <View style={{ marginBottom: 12 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8 }}>
+        <View style={{ flex: 1, height: 1, backgroundColor: GBORDER }} />
+        <RNText style={{ color: Y, fontWeight: '800', fontSize: 10, letterSpacing: UI_AR ? 0 : 1, marginHorizontal: 8 }}>{gl('grammar').toUpperCase()}</RNText>
+        <View style={{ flex: 1, height: 1, backgroundColor: GBORDER }} />
+      </View>
+      <RNText style={{ color: MUTED, fontSize: 12, textAlign: 'center', marginBottom: 8 }}>{en ? gl('gramSubEn') : gl('gramSub')}</RNText>
+      {g.lessons.map((l, i) => {
+        const doneG = !!completed[`${course}-g${i}`];
+        const prevDone = i === 0 || !!completed[`${course}-g${i - 1}`];
+        const can = open && prevDone;
+        return (
+          <TouchableOpacity key={l.id} activeOpacity={0.85} disabled={!can} onPress={() => onOpen(i)}
+            style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: CARD, borderWidth: 2, borderColor: doneG ? Y : GBORDER, borderRadius: 16, padding: 12, marginBottom: 8, opacity: can ? 1 : 0.5 }}>
+            <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: doneG ? Y : GPICK, alignItems: 'center', justifyContent: 'center', marginRight: 12, marginLeft: 0 }}>
+              <RNText style={{ color: doneG ? BG : MUTED, fontWeight: '900', fontSize: 15 }}>{doneG ? '✓' : can ? String(i + 1) : '🔒'}</RNText>
+            </View>
+            <View style={{ flex: 1 }}>
+              <RNText style={{ color: '#fff', fontWeight: '800', fontSize: 14 }}>{loc(l.title)}</RNText>
+              <RNText style={{ color: MUTED, fontSize: 11.5, marginTop: 2 }}>{loc(l.sub)}</RNText>
+            </View>
+            {can && <RNText style={{ color: Y, fontWeight: '900', fontSize: 13 }}>{doneG ? gl('again') : gl('start')}</RNText>}
+          </TouchableOpacity>
+        );
+      })}
+      {!open && <RNText style={{ color: MUTED, fontSize: 11.5, textAlign: 'center' }}>{gl('locked')}</RNText>}
+    </View>
+  );
+};
+
 // Lesson game screen: full-screen, a title card, sounds, instant reveals, confetti and combo praise
 const LessonStage = ({ flow, c, l, say, autoVoice, noListen, onToggleListen, sfxOff, onToggleSfx, onLeave, onNext, onCombo, onAsk }) => {
   const [intro, setIntro] = useState(true);
@@ -4378,6 +5187,7 @@ export default function App() {
   const [survey, setSurvey] = useState({ done: false, later: 0 }); // saved on this device
   const [celeDone, setCeleDone] = useState(false); // the short full-screen celebration before the stats
   const [flow, setFlow] = useState(null); // lesson practice in progress: { course, idx, steps, step, mistakes, summary }
+  const [gram, setGram] = useState(null); // grammar lesson in progress: { course, idx }
   const [speed, setSpeed] = useState(null); // 60-second speed round
   const [speedBest, setSpeedBest] = useState({});
   const [hints, setHints] = useState({}); // one-time tips the person has dismissed
@@ -5619,7 +6429,7 @@ export default function App() {
   // Keep the numbers fresh while the Usage screen is open
   useEffect(() => {
     if (tab !== 'Stats' || adminReports === null) return undefined;
-    const iv = setInterval(() => loadStats(true), 45000);
+    const iv = setInterval(() => loadStats(true), 30000);
     return () => clearInterval(iv);
   }, [tab, adminReports, adminKey]);
   const leaveOut = async (what) => {
@@ -6296,6 +7106,7 @@ export default function App() {
             {WORD_BANK[c.name] ? <Button small onPress={() => openWords(c.name)}>📚 Words</Button> : null}
             <Button small onPress={() => startTest(c.name)}>📝 Test</Button>
           </View>
+          <GrammarList course={c.name} completed={completed} onOpen={i => setGram({ course: c.name, idx: i })} />
           {units.map(u => (
             <View key={u}>
               <View style={{ flexDirection: 'row', alignItems: 'center', marginVertical: 8 }}>
@@ -8041,6 +8852,48 @@ export default function App() {
             const lessonCols = ((st.lessons && st.lessons.by_lesson) || []).slice(0, 8);
             return (
               <>
+                {st.online ? (() => {
+                  const O = st.online;
+                  const when = s => (s < 45 ? 'now' : `${Math.max(1, Math.round(s / 60))} min ago`);
+                  const chips = [`iPhone ${O.ios}`, `Android ${O.android}`, `Web ${O.web}`];
+                  return (
+                    <Card style={{ borderColor: Y, marginBottom: 12 }}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                          <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: '#785C0A', alignItems: 'center', justifyContent: 'center', marginRight: 8 }}>
+                            <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: Y }} />
+                          </View>
+                          <Text style={{ color: Y, fontSize: 10, fontWeight: '800', letterSpacing: 1.2 }}>ONLINE NOW</Text>
+                        </View>
+                        <Text style={{ color: MUTED, fontSize: 11 }}>updates every 30 s</Text>
+                      </View>
+                      <View style={{ flexDirection: 'row', alignItems: 'baseline', marginTop: 6 }}>
+                        <Text style={{ color: '#fff', fontSize: 56, fontWeight: '900' }}>{O.count}</Text>
+                        <Text style={{ color: MUTED, fontSize: 16, marginLeft: 10 }}>{O.count === 1 ? 'person' : 'people'}</Text>
+                      </View>
+                      <Text style={[styles.tiny, { marginTop: 2 }]}>seen in the last {Math.round((O.window || 180) / 60)} minutes</Text>
+                      <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 10 }}>
+                        {chips.map(c => (
+                          <View key={c} style={{ borderWidth: 2, borderColor: '#5A5320', backgroundColor: '#3A3010', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 5, marginRight: 8, marginBottom: 6 }}>
+                            <Text style={{ color: '#FFF6DA', fontWeight: '800', fontSize: 13 }}>{c}</Text>
+                          </View>
+                        ))}
+                        <View style={{ backgroundColor: Y, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 5, marginBottom: 6 }}>
+                          <Text style={{ color: BG, fontWeight: '800', fontSize: 13 }}>{O.new_today} new today</Text>
+                        </View>
+                      </View>
+                      {(O.people || []).map((pp, i) => (
+                        <View key={i} style={{ flexDirection: 'row', alignItems: 'center', marginTop: 6 }}>
+                          <Text style={{ color: pp.name ? '#fff' : MUTED, fontWeight: '800', fontSize: 13, width: 78 }} numberOfLines={1}>{pp.name || 'Guest'}</Text>
+                          <Text style={{ color: MUTED, fontSize: 12.5, flex: 1 }} numberOfLines={1}>{pp.course || ''}</Text>
+                          <Text style={{ color: pp.ago < 45 ? Y : MUTED, fontWeight: '800', fontSize: 12.5 }}>{when(pp.ago)}</Text>
+                        </View>
+                      ))}
+                      {O.count > (O.people || []).length && <Text style={[styles.tiny, { marginTop: 6 }]}>and {O.count - O.people.length} more</Text>}
+                      {O.count === 0 && <Text style={[styles.tiny, { marginTop: 6 }]}>Nobody is using the app right now.</Text>}
+                    </Card>
+                  );
+                })() : null}
                 {st.loyal ? (() => {
                   const L = st.loyal;
                   const tr = L.trend || [];
@@ -9021,6 +9874,11 @@ export default function App() {
           return <LessonStage onAsk={askAbout} key={`${flow.course}-${flow.idx}`} flow={flow} c={fc} l={fc.lessons[flow.idx]} say={say} autoVoice={autoVoice} noListen={noListen} onToggleListen={() => setNoListen(v => !v)} sfxOff={!!hints.sfxOff}
             onToggleSfx={() => setHints(h => ({ ...h, sfxOff: !h.sfxOff }))} onLeave={leaveFlow} onNext={flowNext} onCombo={n => setFlow(f => (f ? { ...f, maxCombo: Math.max(f.maxCombo || 0, n) } : f))} />;
         })())}
+      {onboarded && gram && (
+        <GrammarStage key={`${gram.course}-g${gram.idx}`} course={gram.course} lessonIdx={gram.idx} sfxOff={!!hints.sfxOff} onToggleSfx={() => setHints(h => ({ ...h, sfxOff: !h.sfxOff }))}
+          award={award} onComplete={() => setCompleted(p => ({ ...p, [`${gram.course}-g${gram.idx}`]: true }))} onBack={() => setGram(null)}
+          onLeave={() => showDialog(gl('leaveT'), gl('leaveB'), [{ text: gl('stay') }, { text: gl('leave'), primary: true, onPress: () => setGram(null) }])} />
+      )}
       {!onboarded && renderOnboarding()}
       {onboarded && tab === 'Community' && chal.view === 'play' && chal.active && (
         <BattleGame key={`c${chal.active.id}`} kind="solo" active={chal.active} flag={(ALL_COURSES.find(c => c.name === chal.active.course) || {}).flag || ''}
