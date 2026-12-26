@@ -5389,6 +5389,7 @@ export default function App() {
   const [shareBonus, setShareBonus] = useState(false);
   const refClaimedRef = useRef(0);
   const welcomeRef = useRef(false);
+  const [aboutOnly, setAboutOnly] = useState(false); // opened from the Home card or Settings: save and close, no reminder or install steps
   const [cmpOpen, setCmpOpen] = useState(false);
   const [cToast, setCToast] = useState(null);
   const [firstStep, setFirstStep] = useState(null); // 'about' | 'remind' | 'install' | 'friend'
@@ -5596,6 +5597,8 @@ export default function App() {
   /* ── First session: country, reminder, install ── */
   const iosNeedsInstall = () => isWeb && isIOSWeb() && !isStandalone();
   const endFirst = () => { setHints(h => ({ ...h, firstFlowDone: true })); setFirstStep(null); };
+  const skipAbout = () => { if (aboutOnly) { setAboutOnly(false); setFirstStep(null); setHints(h => ({ ...h, aboutSkip: true })); } else afterAbout(); };
+  const openAbout = only => { setAboutDraft({ country: hints.country || '', speaks: hints.speaks || (mode === 'english' ? 'ar' : 'en') }); setAboutOnly(!!only); setFirstStep('about'); };
   const afterAbout = () => {
     if (isWeb && pushSupported() && !notif.on) { track('remind_asked'); setFirstStep('remind'); }
     else if (iosNeedsInstall() || (isWeb && installEvt && !isStandalone())) { track('install_asked'); setFirstStep('install'); }
@@ -5610,7 +5613,7 @@ export default function App() {
     setHints(h => ({ ...h, country, speaks }));
     if (country) track('country_set', true);
     if (API_URL && (country || speaks)) { try { await api('/api/me/about', { method: 'PUT', body: { country, speaks } }); } catch (e) { /* saved on the phone; the server copy can wait */ } }
-    afterAbout();
+    if (aboutOnly) { setAboutOnly(false); setFirstStep(null); } else afterAbout();
   };
   const remindYes = async () => {
     track('remind_yes');
@@ -7030,6 +7033,7 @@ export default function App() {
     const goalLeft = Math.max(0, habit.goal - todayXp);
     // Only one tip at a time, so the screen stays calm
     const tip = (!!inAppBrowserName() && !inappHide) ? 'inapp'
+      : (onboarded && done >= 1 && !hints.country && !hints.aboutSkip && !hints.firstFlowDone) ? 'about'
       : (level >= PROFILE_FROM && !myStyle.avatar) ? 'newlook'
       : (onboarded && done >= 3 && !hints.backup && !hints.backupSkip) ? 'backup'
       : (isWeb && !installed && !hints.install && done >= 1) ? 'install'
@@ -7126,6 +7130,17 @@ export default function App() {
             <View style={[styles.rowWrap, { marginTop: 8 }]}>
               <Button small active onPress={shareApp}>Copy link</Button>
               <Button small onPress={() => setInappHide(true)}>Got it</Button>
+            </View>
+          </Card>
+        )}
+
+        {tip === 'about' && (
+          <Card style={styles.todayCard}>
+            <Text style={styles.eyebrow}>WHERE ARE YOU FROM?</Text>
+            <Text style={styles.body}>Pick your country so friends know who speaks Arabic and who speaks English. Only the country is shown.</Text>
+            <View style={[styles.rowWrap, { marginTop: 8 }]}>
+              <Button small active onPress={() => openAbout(false)}>Choose country</Button>
+              <Button small onPress={() => setHints(h => ({ ...h, aboutSkip: true }))}>Not now</Button>
             </View>
           </Card>
         )}
@@ -8830,6 +8845,13 @@ export default function App() {
         <Text style={styles.muted}>Not hearing the Arabic voice? See what your device has installed.</Text>
         <Button small onPress={checkVoices}>🔊 Check voices</Button>
       </Card>
+      <Card>
+        <Text style={styles.sectionTitleFirst}>Where you’re from</Text>
+        <Text style={styles.muted}>{hints.country ? `${countryFlag(hints.country)} ${countryName(hints.country) || hints.country}${hints.speaks ? ` · ${speaksLabel(hints.speaks)}` : ''}` : 'Not set. Members see your country next to your name.'}</Text>
+        <View style={[styles.rowWrap, { marginTop: 8 }]}>
+          <Button small active onPress={() => openAbout(true)}>{hints.country ? 'Change country' : 'Choose country'}</Button>
+        </View>
+      </Card>
       <Text style={{ color: MUTED, fontSize: 11, fontWeight: '800', letterSpacing: 1.2, marginTop: 18, marginBottom: 8 }}>REMINDERS</Text>
       {isWeb && (
         <Card>
@@ -10245,7 +10267,7 @@ export default function App() {
             <AboutStep name={profileName} nameLocked country={aboutDraft.country} speaks={aboutDraft.speaks}
               onPick={c => setAboutDraft(d => ({ country: c[0], speaks: c[2] }))}
               onSpeaks={v => setAboutDraft(d => ({ ...d, speaks: v }))}
-              onContinue={saveAbout} onSkip={afterAbout} />
+              onContinue={saveAbout} onSkip={skipAbout} />
           )}
           {firstStep === 'remind' && (
             <RemindStep hour={remindHour} onHour={setRemindHour} busy={notifBusy} streak={streak}
