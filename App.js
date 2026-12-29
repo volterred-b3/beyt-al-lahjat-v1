@@ -9471,6 +9471,22 @@ export default function App() {
                           </View>
                         ))}
                       </View>
+                      <View style={{ marginTop: 6, borderTopWidth: 1, borderTopColor: '#4A431A', paddingTop: 10 }}>
+                        <Text style={{ color: Y, fontSize: 10, fontWeight: '800', letterSpacing: 1.2 }}>WHO THEY ARE</Text>
+                        {(L.people || []).length === 0
+                          ? <Text style={[styles.tiny, { marginTop: 6 }]}>Nobody is loyal yet. People appear here once they have used the app on {L.need_days} or more of the last {L.window} days.</Text>
+                          : (L.people || []).map((p, i) => {
+                            const did = [p.lessons && `${p.lessons} ${p.lessons === 1 ? 'lesson' : 'lessons'} finished`, p.words && `${p.words} words saved`, p.battles && `${p.battles} ${p.battles === 1 ? 'battle' : 'battles'}`, p.posts && `${p.posts} ${p.posts === 1 ? 'post' : 'posts'}`, p.chats && `${p.chats} ${p.chats === 1 ? 'message' : 'messages'}`].filter(Boolean);
+                            return (
+                              <View key={i} style={{ marginTop: 10 }}>
+                                <Text style={{ color: '#fff', fontWeight: '800', fontSize: 14 }}>{p.name || 'No username yet'}</Text>
+                                <Text style={styles.tiny}>{`${p.days} of the last 7 days · ${p.mins} min in the app${p.course ? ` · learning ${p.course}` : ''}`}</Text>
+                                <Text style={styles.tiny}>{did.length ? `So far: ${did.join(' · ')}` : 'Has not finished a lesson or joined in yet'}</Text>
+                              </View>
+                            );
+                          })}
+                        <Text style={[styles.tiny, { marginTop: 10 }]}>Only you can see this. Usernames come from battles, posts and chat, so someone who has not joined those shows as “No username yet”.</Text>
+                      </View>
                     </Card>
                   );
                 })() : (
