@@ -329,6 +329,25 @@ const AR_EXACT = {
   "Customize look": "خصّص مظهرك",
   "BADGES": "الشارات",
   "Settings": "الإعدادات",
+  "DAY STREAK": "يوم متتالي",
+  "3 DAYS IN A ROW": "٣ أيام متتالية",
+  "A WEEK IN A ROW": "أسبوع كامل متتالٍ",
+  "TWO WEEKS IN A ROW": "أسبوعان متتاليان",
+  "30 DAYS": "٣٠ يومًا",
+  "60 DAYS": "٦٠ يومًا",
+  "100 DAYS": "١٠٠ يوم",
+  "You came back. Nice one.": "عدتَ. أحسنت.",
+  "Three days. The habit is starting.": "ثلاثة أيام. العادة بدأت.",
+  "7 days of learning. That is a real habit.": "٧ أيام من التعلّم. هذه عادة حقيقية.",
+  "Two weeks of learning. That is serious.": "أسبوعان من التعلّم. هذا جاد.",
+  "Most people never get here. You did, one day at a time.": "معظم الناس لا يصلون إلى هنا. وصلتَ، يومًا بعد يوم.",
+  "Two months of showing up. That is a real habit.": "شهران من الالتزام. هذه عادة حقيقية.",
+  "Very few people get here. You did it one day at a time.": "قليلون يصلون إلى هنا. فعلتَها يومًا بعد يوم.",
+  "Streak freeze earned": "كسبتَ تجميدًا للسلسلة",
+  "Miss one day and your streak stays safe. You can hold 2.": "إن فاتك يوم تبقى سلسلتك بأمان. يمكنك الاحتفاظ بتجميدين.",
+  "Medal added to your profile": "أُضيفت ميدالية إلى ملفك الشخصي",
+  "A freeze saved your streak": "تجميد السلسلة أنقذ سلسلتك",
+  "It happens to everyone. Start a new one today. A lesson takes about 3 minutes.": "يحدث هذا للجميع. ابدأ سلسلة جديدة اليوم. الدرس يستغرق نحو 3 دقائق.",
   "I already know this": "أعرف هذا بالفعل",
   "Almost there": "اقتربت",
   "Keep my streak going": "حافظ على تتابعك",
@@ -1015,6 +1034,9 @@ const AR_PATTERNS_RAW = [
   ["On fire! Combo x{0}", "مشتعل! سلسلة x{0}"],
   ["{0} XP to your daily goal · keep your {1}-day streak", "بقي {0} XP لهدفك اليومي · حافظ على سلسلة {1} يومًا"],
   ["{0} XP to your daily goal", "بقي {0} XP لهدفك اليومي"],
+  ["You came back. Nice one, {0}.", "عدتَ. أحسنت يا {0}."],
+  ["Day {0} earns you a streak freeze", "اليوم {0} يمنحك تجميدًا للسلسلة"],
+  ["Streak medal: {0} days", "ميدالية السلسلة: {0} يومًا"],
   ["Do a lesson today to keep your {0}-day streak.", "أنجز درسًا اليوم لتحافظ على سلسلة {0} يومًا."],
   ["{0} / {1} XP · {2} XP to level {3}", "{0} / {1} XP · بقي {2} XP للمستوى {3}"],
   ["🔥 So close! Just {0} XP to go.", "🔥 اقتربت جدًا! بقي {0} XP فقط."],
@@ -1044,6 +1066,8 @@ const AR_PATTERNS_RAW = [
   ["Block {0}?", "حظر {0}؟"],
   ["Private messages unlock for new members after a short wait, about {0}. Meanwhile you can join the chat rooms and post in the community.", "تُفتح الرسائل الخاصة للأعضاء الجدد بعد انتظار قصير، نحو {0}. في هذه الأثناء يمكنك الانضمام إلى غرف الدردشة والنشر في المجتمع."],
   ["Do a lesson today to keep your {0}-day streak.", "أنجز درسًا اليوم لتحافظ على سلسلة {0} يوم."],
+  ["Your {0}-day streak ended", "انتهت سلسلتك البالغة {0} يومًا"],
+  ["You missed yesterday, so a streak freeze covered it. Your {0}-day streak is safe. Learn today to keep it growing. You have {1} freeze{2} left.", "فاتك أمس، فغطّاه تجميد السلسلة. سلسلتك البالغة {0} يومًا بأمان. تعلّم اليوم لتستمر في النمو. تبقّى لديك {1} تجميد."],
   ["Hi, {0}", "مرحبًا، {0}"],
   ["{0} / {1} XP", "{0} / {1} XP"],
   ["Level {0} · {1} XP · ❄ {2} streak freeze{3}", "المستوى {0} · {1} XP · ❄ {2} تجميد للسلسلة{3}"],
@@ -2444,6 +2468,14 @@ const settleHabit = (h, today) => {
     return { ...h, freezes: h.freezes - 1, frozen: [...h.frozen, addDays(today, -1)] };
   }
   return h;
+};
+
+// A streak that ended: yesterday was missed (and not frozen), so count the run that finished the day before.
+const lostStreakOf = (h, today) => {
+  if (dayDone(h, today) || dayDone(h, addDays(today, -1))) return 0;
+  let n = 0, k = addDays(today, -2);
+  while (dayDone(h, k)) { n += 1; k = addDays(k, -1); }
+  return n;
 };
 
 // Phrase of the day, taken only from the dialects you are learning (null if you haven't chosen one yet).
@@ -5042,6 +5074,65 @@ const StatTile = ({ label, value, color, last }) => (
     <View style={{ paddingVertical: 12, alignItems: 'center' }}><Text style={{ color: '#fff', fontSize: 20, fontWeight: '900' }}>{value}</Text></View>
   </View>
 );
+/* ───────────── Streak moment: shown once a day, after the first lesson of the day, when the streak ticks up ───────────── */
+const STREAK_MILESTONES = [3, 7, 14, 30, 60, 100];
+const MEDAL_FROM = 30;
+const streakMomentText = n => {
+  if (n >= 100) return ['100 DAYS', 'Very few people get here. You did it one day at a time.'];
+  if (n >= 60) return ['60 DAYS', 'Two months of showing up. That is a real habit.'];
+  if (n >= 30) return ['30 DAYS', 'Most people never get here. You did, one day at a time.'];
+  if (n >= 14) return ['TWO WEEKS IN A ROW', 'Two weeks of learning. That is serious.'];
+  if (n >= 7) return ['A WEEK IN A ROW', '7 days of learning. That is a real habit.'];
+  return ['3 DAYS IN A ROW', 'Three days. The habit is starting.'];
+};
+const StreakMoment = ({ n, name, week, freezeEarned, nextFreezeAt, onContinue }) => {
+  const milestone = STREAK_MILESTONES.includes(n);
+  const medal = n >= MEDAL_FROM && milestone;
+  const [title, line] = streakMomentText(n);
+  const DAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+  return (
+    <View style={styles.stageFull}>
+      <ScrollView contentContainerStyle={[styles.content, { maxWidth: 560, width: '100%', alignSelf: 'center', paddingTop: 48, alignItems: 'center' }]}>
+        <Text style={[styles.brand, { textAlign: 'center', marginBottom: 24 }]}>BEYT <Text style={{ color: Y }}>AL-LAHJAT</Text></Text>
+        <PopIn>
+          <View style={{ width: 150, height: 150, borderRadius: 75, alignItems: 'center', justifyContent: 'center', backgroundColor: medal ? Y : '#3A300A', borderWidth: medal ? 10 : 4, borderColor: medal ? '#FFE27A' : Y }}>
+            <Text style={{ color: medal ? BG : Y, fontSize: n >= 100 ? 52 : 70, fontWeight: '900' }}>{n}</Text>
+          </View>
+        </PopIn>
+        <Text style={{ color: Y, fontSize: 16, fontWeight: '900', letterSpacing: 2, marginTop: 20 }}>{milestone ? title : 'DAY STREAK'}</Text>
+        <Text style={[styles.body, { textAlign: 'center', marginTop: 8 }]}>{milestone ? line : (name ? `You came back. Nice one, ${name}.` : 'You came back. Nice one.')}</Text>
+        {!medal && (
+          <Card style={{ alignSelf: 'stretch', marginTop: 22 }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+              {week.map((d, i) => (
+                <View key={i} style={{ alignItems: 'center', flex: 1 }}>
+                  <Text style={[styles.tiny, { fontWeight: '800' }]}>{DAYS[i]}</Text>
+                  <View style={{ width: 30, height: 30, borderRadius: 15, marginTop: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: d.done ? Y : '#2E2A12', borderWidth: 2, borderColor: d.today ? Y : '#4A431A' }}>
+                    {d.done ? <Text style={{ color: BG, fontWeight: '900', fontSize: 14 }}>✓</Text> : null}
+                  </View>
+                </View>
+              ))}
+            </View>
+            {!freezeEarned && !!nextFreezeAt && <Text style={[styles.tiny, { textAlign: 'center', marginTop: 12 }]}>{`Day ${nextFreezeAt} earns you a streak freeze`}</Text>}
+          </Card>
+        )}
+        {freezeEarned && (
+          <Card style={{ alignSelf: 'stretch', marginTop: 16 }}>
+            <Text style={{ color: '#fff', fontWeight: '800', fontSize: 15 }}>Streak freeze earned</Text>
+            <Text style={styles.tiny}>Miss one day and your streak stays safe. You can hold 2.</Text>
+          </Card>
+        )}
+        {medal && (
+          <Card style={{ alignSelf: 'stretch', marginTop: 22 }}>
+            <Text style={{ color: '#fff', fontWeight: '800', fontSize: 15, textAlign: 'center' }}>Medal added to your profile</Text>
+          </Card>
+        )}
+        <View style={{ alignSelf: 'stretch', marginTop: 24 }}><Button active onPress={onContinue}>Continue</Button></View>
+      </ScrollView>
+    </View>
+  );
+};
+
 const Celebration = ({ sm, sfxOff, onSkip }) => {
   useEffect(() => { sfxMuted = !!sfxOff; wakeAudio(); playSfx('win'); }, []);
   return (
@@ -5080,7 +5171,7 @@ const StepShell = ({ children, bottom }) => (
   </View>
 );
 
-const AboutStep = ({ name, onName, country, speaks, onPick, onSpeaks, onContinue, onSkip, nameLocked }) => {
+const AboutStep = ({ name, onName, country, speaks, onPick, onSpeaks, onContinue, onSkip, nameLocked, skipLabel }) => {
   const [q, setQ] = useState('');
   const err = validateName(name);
   const list = q.trim()
@@ -5090,7 +5181,7 @@ const AboutStep = ({ name, onName, country, speaks, onPick, onSpeaks, onContinue
     <StepShell bottom={(
       <>
         <Button active disabled={!!err} onPress={onContinue}>Continue</Button>
-        {!!onSkip && <TouchableOpacity onPress={onSkip}><Text style={[styles.linkSmall, { textAlign: 'center', color: MUTED }]}>Skip for now</Text></TouchableOpacity>}
+        {!!onSkip && <TouchableOpacity onPress={onSkip}><Text style={[styles.linkSmall, { textAlign: 'center', color: MUTED }]}>{skipLabel || 'Skip for now'}</Text></TouchableOpacity>}
       </>
     )}>
       <Text style={styles.onbTitle}>About you</Text>
@@ -5366,6 +5457,7 @@ export default function App() {
   const [adminSuspended, setAdminSuspended] = useState([]);
   const [survey, setSurvey] = useState({ done: false, later: 0 }); // saved on this device
   const [celeDone, setCeleDone] = useState(false); // the short full-screen celebration before the stats
+  const [streakDone, setStreakDone] = useState(false); // the streak screen after it, once a day
   const [flow, setFlow] = useState(null); // lesson practice in progress: { course, idx, steps, step, mistakes, summary }
   const [gram, setGram] = useState(null); // grammar lesson in progress: { course, idx }
   const [speed, setSpeed] = useState(null); // 60-second speed round
@@ -5395,6 +5487,8 @@ export default function App() {
   const [firstStep, setFirstStep] = useState(null); // 'about' | 'remind' | 'install' | 'friend'
   const [aboutDraft, setAboutDraft] = useState({ country: '', speaks: '' });
   const [remindHour, setRemindHour] = useState(19);
+  const [remindOnly, setRemindOnly] = useState(false);
+  const aboutThisVisit = useRef(false);
   const [installEvt, setInstallEvt] = useState(null); // the browser's "Install" prompt, when it offers one
   const [installed, setInstalled] = useState(false);
   const [notif, setNotif] = useState({ on: false, remind: true, dm: true, hour: 19 }); // notification choices for this device
@@ -5568,7 +5662,8 @@ export default function App() {
   const lastDone = Object.keys(habit.activity).filter(k => habit.activity[k] > 0).sort().pop() || '';
   const notifPayload = (n = notif) => ({
     remind: n.remind, dm: n.dm, hour: n.hour, tz: -new Date().getTimezoneOffset(),
-    streak, doneDate: lastDone, xpToNext: Math.max(0, xpForLevel(level + 1) - habit.xp), level
+    streak, doneDate: lastDone, xpToNext: Math.max(0, xpForLevel(level + 1) - habit.xp), level,
+    freezes: habit.freezes || 0, frozeYday: habit.frozen.includes(addDays(today, -1))
   });
 
   useEffect(() => {
@@ -5598,7 +5693,7 @@ export default function App() {
   const iosNeedsInstall = () => isWeb && isIOSWeb() && !isStandalone();
   const endFirst = () => { setHints(h => ({ ...h, firstFlowDone: true })); setFirstStep(null); };
   const skipAbout = () => { if (aboutOnly) { setAboutOnly(false); setFirstStep(null); setHints(h => ({ ...h, aboutSkip: true })); } else afterAbout(); };
-  const openAbout = only => { setAboutDraft({ country: hints.country || '', speaks: hints.speaks || (mode === 'english' ? 'ar' : 'en') }); setAboutOnly(!!only); setFirstStep('about'); };
+  const openAbout = only => { aboutThisVisit.current = true; setAboutDraft({ country: hints.country || '', speaks: hints.speaks || (mode === 'english' ? 'ar' : 'en') }); setAboutOnly(!!only); setFirstStep('about'); };
   const afterAbout = () => {
     if (isWeb && pushSupported() && !notif.on) { track('remind_asked'); setFirstStep('remind'); }
     else if (iosNeedsInstall() || (isWeb && installEvt && !isStandalone())) { track('install_asked'); setFirstStep('install'); }
@@ -5621,7 +5716,8 @@ export default function App() {
     let ok = false;
     try { ok = !!(await enableNotifications(remindHour)); } catch (e) { ok = false; }
     setNotifBusy(false);
-    if (ok) afterRemind(); else setFirstStep('friend');
+    if (remindOnly) { setRemindOnly(false); setFirstStep(null); }
+    else if (ok) afterRemind(); else setFirstStep('friend');
   };
   useEffect(() => {
     if (!hydrated || !onboarded || !isWeb || flow || firstStep || tab !== 'Home') return;
@@ -5631,6 +5727,59 @@ export default function App() {
       setFirstStep('remind');
     }
   }, [hydrated, onboarded, streak, tab, flow, firstStep, notif.on, hints.remind3, hints.firstFlowDone]);
+
+  // Existing members who never saw the reminder question: ask once, on a later visit than the country pop-up.
+  useEffect(() => {
+    if (!hydrated || !onboarded || !isWeb || tab !== 'Home' || flow || gram || firstStep || dialog) return undefined;
+    if (hints.firstFlowDone || hints.remindAsked || hints.remind3 || notif.on || aboutThisVisit.current) return undefined;
+    if (!(hints.country || hints.aboutSkip)) return undefined;
+    if (done < 3 || !pushSupported() || notifPermission() !== 'default') return undefined;
+    const t = setTimeout(() => { setHints(h => ({ ...h, remindAsked: true })); track('remind_asked'); setRemindOnly(true); setFirstStep('remind'); }, 2200);
+    return () => clearTimeout(t);
+  }, [hydrated, onboarded, tab, flow, gram, firstStep, dialog, hints.firstFlowDone, hints.remindAsked, hints.remind3, hints.country, hints.aboutSkip, notif.on, done]);
+
+  // Opened from a notification: count it, so the Stats tab can show which messages bring people back
+  const reportNotifOpen = kind => {
+    if (!API_URL || !kind) return;
+    api('/api/me/notif-open', { method: 'POST', body: { kind } }).catch(() => {});
+  };
+  useEffect(() => {
+    if (!hydrated || !isWeb) return undefined;
+    let kind = '';
+    try { kind = new URLSearchParams(window.location.search).get('n') || ''; if (kind) window.history.replaceState(null, '', window.location.pathname); } catch (e) { /* ignore */ }
+    const t = kind ? setTimeout(() => reportNotifOpen(kind), 2500) : null;
+    const onMsg = ev => { const d = ev && ev.data; if (d && d.type === 'notif' && d.kind) reportNotifOpen(String(d.kind)); };
+    const sw = typeof navigator !== 'undefined' && navigator.serviceWorker && typeof navigator.serviceWorker.addEventListener === 'function' ? navigator.serviceWorker : null;
+    if (sw) sw.addEventListener('message', onMsg);
+    return () => { if (t) clearTimeout(t); if (sw) sw.removeEventListener('message', onMsg); };
+  }, [hydrated]);
+
+  // A saved freeze covered yesterday, or a streak just ended: say so once, kindly.
+  useEffect(() => {
+    if (!hydrated || !onboarded || showIntro || flow || gram || firstStep || dialog || tab !== 'Home') return;
+    const yest = addDays(today, -1);
+    if (habit.frozen.includes(yest) && hints.frozenSeen !== yest && !dayDone({ ...habit, frozen: [] }, today)) {
+      setHints(h => ({ ...h, frozenSeen: yest }));
+      const n = streakOf(habit, today);
+      showDialog('A freeze saved your streak', `You missed yesterday, so a streak freeze covered it. Your ${n}-day streak is safe. Learn today to keep it growing. You have ${habit.freezes} freeze${habit.freezes === 1 ? '' : 's'} left.`);
+      return;
+    }
+    const lostN = lostStreakOf(habit, today);
+    const lostKey = addDays(today, -2);
+    if (lostN >= 3 && hints.lostSeen !== lostKey) {
+      setHints(h => ({ ...h, lostSeen: lostKey }));
+      showDialog(`Your ${lostN}-day streak ended`, 'It happens to everyone. Start a new one today. A lesson takes about 3 minutes.');
+    }
+  }, [hydrated, onboarded, showIntro, flow, gram, firstStep, dialog, tab, habit, today, hints.frozenSeen, hints.lostSeen]);
+
+  // Existing members: ask once, with a way out. The Home card and Settings stay available afterwards.
+  useEffect(() => {
+    if (!hydrated || !onboarded || !isWeb || tab !== 'Home' || flow || gram || firstStep || dialog) return undefined;
+    if (hints.country || hints.aboutSkip || hints.aboutAsked || hints.firstFlowDone) return undefined;
+    if (done < 1) return undefined;
+    const t = setTimeout(() => { setHints(h => ({ ...h, aboutAsked: true })); openAbout(true); }, 1800);
+    return () => clearTimeout(t);
+  }, [hydrated, onboarded, tab, flow, gram, firstStep, dialog, hints.country, hints.aboutSkip, hints.aboutAsked, hints.firstFlowDone, done]);
 
   const inviteUrl = () => (isWeb ? `${window.location.origin}/?invite=${myId || ''}&src=friend` : '');
   const giveShareBonus = () => {
@@ -5742,7 +5891,7 @@ export default function App() {
       } catch (e) { /* will retry on the next change */ }
     }, 1500);
     return () => clearTimeout(t);
-  }, [hydrated, notif, streak, habit.xp, level, lastDone]);
+  }, [hydrated, notif, streak, habit.xp, level, lastDone, habit.freezes, habit.frozen.length]);
 
   const requireServer = () => {
     if (online || (online === null && API_URL)) return true;
@@ -6139,13 +6288,14 @@ export default function App() {
     if (!steps.length) return;
     track('lesson_start');
     setCeleDone(false);
+    setStreakDone(false);
     trackStep({ course: name, idx, steps }, 0);
     setMoreOpen(false);
     setCourse(name);
     setLessonIndex(idx);
     setSelected(null);
     setPlacement(null);
-    setFlow({ course: name, idx, steps, step: 0, mistakes: 0, summary: null, startedAt: Date.now(), maxCombo: 0, startXp: habitRef.current.xp, earned: 0, goal: false, toast: null, wasNew: !completed[`${name}-${idx}`] });
+    setFlow({ course: name, idx, steps, step: 0, mistakes: 0, summary: null, startedAt: Date.now(), maxCombo: 0, startXp: habitRef.current.xp, startDone: dayDone(habitRef.current, dayKey()), startFreezes: habitRef.current.freezes || 0, earned: 0, goal: false, toast: null, wasNew: !completed[`${name}-${idx}`] });
     setTab('Practice');
   };
   const startFlow = () => beginLesson(course, lessonIndex);
@@ -6161,7 +6311,10 @@ export default function App() {
     const total = f.earned + (bonus ? bonus.xp : 0);
     const streakNow = bonus ? bonus.streak : streakOf(habitRef.current, dayKey());
     const reward = { xp: total, streak: streakNow, reachedGoal: f.goal || !!(bonus && bonus.reachedGoal) };
-    setFlow({ ...f, mistakes, toast: null, summary: { reward, before: f.startXp, after: f.startXp + total, perfect: mistakes === 0, last: f.idx >= LESSONS_PER_COURSE - 1, wasNew, combo: f.maxCombo || 0, secs: Math.max(1, Math.round((Date.now() - (f.startedAt || Date.now())) / 1000)) } });
+    const hNow = habitRef.current;
+    const moment = (!f.startDone && streakNow >= 2) ? { n: streakNow, freezeEarned: (hNow.freezes || 0) > (f.startFreezes || 0) } : null;
+    if (moment && STREAK_MILESTONES.includes(streakNow) && streakNow >= MEDAL_FROM) setHints(h => ({ ...h, streakMedal: Math.max(h.streakMedal || 0, streakNow) }));
+    setFlow({ ...f, mistakes, toast: null, summary: { reward, moment, before: f.startXp, after: f.startXp + total, perfect: mistakes === 0, last: f.idx >= LESSONS_PER_COURSE - 1, wasNew, combo: f.maxCombo || 0, secs: Math.max(1, Math.round((Date.now() - (f.startedAt || Date.now())) / 1000)) } });
   };
 
   const flowNext = m => {
@@ -7033,7 +7186,6 @@ export default function App() {
     const goalLeft = Math.max(0, habit.goal - todayXp);
     // Only one tip at a time, so the screen stays calm
     const tip = (!!inAppBrowserName() && !inappHide) ? 'inapp'
-      : (onboarded && done >= 1 && !hints.country && !hints.aboutSkip && !hints.firstFlowDone) ? 'about'
       : (level >= PROFILE_FROM && !myStyle.avatar) ? 'newlook'
       : (onboarded && done >= 3 && !hints.backup && !hints.backupSkip) ? 'backup'
       : (isWeb && !installed && !hints.install && done >= 1) ? 'install'
@@ -7130,17 +7282,6 @@ export default function App() {
             <View style={[styles.rowWrap, { marginTop: 8 }]}>
               <Button small active onPress={shareApp}>Copy link</Button>
               <Button small onPress={() => setInappHide(true)}>Got it</Button>
-            </View>
-          </Card>
-        )}
-
-        {tip === 'about' && (
-          <Card style={styles.todayCard}>
-            <Text style={styles.eyebrow}>WHERE ARE YOU FROM?</Text>
-            <Text style={styles.body}>Pick your country so friends know who speaks Arabic and who speaks English. Only the country is shown.</Text>
-            <View style={[styles.rowWrap, { marginTop: 8 }]}>
-              <Button small active onPress={() => openAbout(false)}>Choose country</Button>
-              <Button small onPress={() => setHints(h => ({ ...h, aboutSkip: true }))}>Not now</Button>
             </View>
           </Card>
         )}
@@ -7521,6 +7662,12 @@ export default function App() {
     if (flow.summary) {
       const sm = flow.summary;
       if (!celeDone) return <Celebration sm={sm} sfxOff={!!hints.sfxOff} onSkip={() => setCeleDone(true)} />;
+      if (sm.moment && !streakDone) {
+        const mon = (() => { const d = new Date(`${today}T00:00:00`); const wd = (d.getDay() + 6) % 7; return addDays(today, -wd); })();
+        const week = [0, 1, 2, 3, 4, 5, 6].map(i => { const k = addDays(mon, i); return { done: dayDone(habit, k), today: k === today }; });
+        const nextFreezeAt = (habit.freezes || 0) < 2 ? (Math.floor(sm.moment.n / 7) + 1) * 7 : 0;
+        return <StreakMoment n={sm.moment.n} name={profileName && profileName !== 'Guest learner' ? profileName : ''} week={week} freezeEarned={sm.moment.freezeEarned} nextFreezeAt={nextFreezeAt} onContinue={() => setStreakDone(true)} />;
+      }
       return (
         <View style={styles.stageFull}>
         <ScrollView contentContainerStyle={[styles.content, { maxWidth: 560, width: '100%', alignSelf: 'center', paddingTop: 28 }]}>
@@ -8806,6 +8953,7 @@ export default function App() {
           ))}
         </View>
         <Text style={styles.tiny}>Best streak: {habit.best} days · {habit.xp} XP total</Text>
+        {!!hints.streakMedal && <Text style={[styles.tiny, { color: Y, fontWeight: '800' }]}>{`Streak medal: ${hints.streakMedal} days`}</Text>}
         <Text style={styles.label}>Achievements</Text>
         <View style={styles.rowWrap}>
           {STREAK_BADGES.map(n => (
@@ -9181,6 +9329,61 @@ export default function App() {
             const lessonCols = ((st.lessons && st.lessons.by_lesson) || []).slice(0, 8);
             return (
               <>
+                {st.nextday ? (() => {
+                  const N = st.nextday;
+                  const pct = x => (x && x.people ? Math.round((x.back / x.people) * 100) : null);
+                  const show = x => (x.people ? `${pct(x)}%` : '–');
+                  const cur = pct(N.this_week), prev = pct(N.last_week);
+                  const diff = cur !== null && prev !== null ? cur - prev : null;
+                  const small = N.this_week.people < 30;
+                  return (
+                    <Card style={{ borderColor: Y, marginBottom: 12 }}>
+                      <Text style={{ color: Y, fontSize: 10, fontWeight: '800', letterSpacing: 1.2 }}>CAME BACK NEXT DAY</Text>
+                      <View style={{ flexDirection: 'row', alignItems: 'baseline', marginTop: 6 }}>
+                        <Text style={{ color: '#fff', fontSize: 56, fontWeight: '900' }}>{show(N.this_week)}</Text>
+                        <Text style={{ color: MUTED, fontSize: 14, marginLeft: 10 }}>{N.this_week.people ? `${N.this_week.back} of ${N.this_week.people} new people, last 7 days` : 'no new people yet this week'}</Text>
+                      </View>
+                      <View style={{ flexDirection: 'row', marginTop: 8 }}>
+                        <View style={{ flex: 1 }}>
+                          <Text style={styles.tiny}>Week before</Text>
+                          <Text style={{ color: '#fff', fontWeight: '800', fontSize: 18 }}>{show(N.last_week)}</Text>
+                          <Text style={styles.tiny}>{N.last_week.people ? `${N.last_week.back} of ${N.last_week.people}` : ''}</Text>
+                        </View>
+                        <View style={{ flex: 1 }}>
+                          <Text style={styles.tiny}>All time</Text>
+                          <Text style={{ color: '#fff', fontWeight: '800', fontSize: 18 }}>{show(N.all)}</Text>
+                          <Text style={styles.tiny}>{N.all.people ? `${N.all.back} of ${N.all.people}` : ''}</Text>
+                        </View>
+                        <View style={{ flex: 1 }}>
+                          <Text style={styles.tiny}>Finished a lesson</Text>
+                          <Text style={{ color: '#fff', fontWeight: '800', fontSize: 18 }}>{show(N.finished.all)}</Text>
+                          <Text style={styles.tiny}>{N.finished.all.people ? `${N.finished.all.back} of ${N.finished.all.people}` : ''}</Text>
+                        </View>
+                      </View>
+                      {diff !== null && <Text style={{ color: diff >= 0 ? Y : '#FF8FB1', fontWeight: '800', fontSize: 13, marginTop: 8 }}>{diff === 0 ? 'Same as the week before' : `${diff > 0 ? '+' : ''}${diff} points vs the week before`}</Text>}
+                      <Text style={[styles.tiny, { marginTop: 4 }]}>{small ? 'Fewer than 30 new people this week, so treat this as a rough guide. ' : ''}Counts people who opened the app on the day after their first visit. Today’s new people aren’t counted yet.</Text>
+                    </Card>
+                  );
+                })() : null}
+                {st.notifs ? (() => {
+                  const NT = st.notifs;
+                  const NAMES = { keep: 'Keep your streak', warn: 'Streak ends tonight', warnfreeze: 'Streak on a freeze tonight', freeze: 'A freeze saved your streak', lost: 'Your streak ended', phrase: 'Phrase of the day', xp: 'Close to the next level' };
+                  const rows = NT.kinds || [];
+                  const askedPct = NT.asked ? Math.round((NT.said_yes / NT.asked) * 100) : null;
+                  return (
+                    <Card style={{ borderColor: Y, marginBottom: 12 }}>
+                      <Text style={{ color: Y, fontSize: 10, fontWeight: '800', letterSpacing: 1.2 }}>NOTIFICATIONS, LAST 7 DAYS</Text>
+                      <Text style={[styles.tiny, { marginTop: 6 }]}>{`${NT.subscribed} ${NT.subscribed === 1 ? 'person has' : 'people have'} notifications on. ${NT.asked ? `Asked ${NT.asked}, ${NT.said_yes} said yes${askedPct !== null ? ` (${askedPct}%)` : ''}.` : 'Nobody has been asked yet.'}`}</Text>
+                      {rows.length === 0 ? <Text style={[styles.muted, { marginTop: 8 }]}>No notifications sent yet this week.</Text> : rows.map(r => (
+                        <View key={r.kind} style={{ marginTop: 10 }}>
+                          <Text style={{ color: '#fff', fontWeight: '800', fontSize: 14 }}>{NAMES[r.kind] || r.kind}</Text>
+                          <Text style={styles.tiny}>{`${r.sent} sent · ${r.tapped} opened the app from it (${r.sent ? Math.round((r.tapped / r.sent) * 100) : 0}%) · ${r.active} used the app that day`}</Text>
+                        </View>
+                      ))}
+                      <Text style={[styles.tiny, { marginTop: 10 }]}>Notifications only go to people who have not learned yet that day. “Opened from it” counts taps on the notification. “Used the app that day” also includes people who would have opened it anyway.</Text>
+                    </Card>
+                  );
+                })() : null}
                 {st.online ? (() => {
                   const O = st.online;
                   const when = s => (s < 45 ? 'now' : `${Math.max(1, Math.round(s / 60))} min ago`);
@@ -10267,11 +10470,11 @@ export default function App() {
             <AboutStep name={profileName} nameLocked country={aboutDraft.country} speaks={aboutDraft.speaks}
               onPick={c => setAboutDraft(d => ({ country: c[0], speaks: c[2] }))}
               onSpeaks={v => setAboutDraft(d => ({ ...d, speaks: v }))}
-              onContinue={saveAbout} onSkip={skipAbout} />
+              onContinue={saveAbout} onSkip={skipAbout} skipLabel={aboutOnly ? 'I’d rather not say' : undefined} />
           )}
           {firstStep === 'remind' && (
             <RemindStep hour={remindHour} onHour={setRemindHour} busy={notifBusy} streak={streak}
-              onYes={remindYes} onLater={() => setFirstStep('friend')} />
+              onYes={remindYes} onLater={() => { if (remindOnly) { setRemindOnly(false); setFirstStep(null); } else setFirstStep('friend'); }} />
           )}
           {firstStep === 'install' && (
             <InstallStep platform={isIOSWeb() ? 'ios' : 'android'} canPrompt={!!installEvt}
