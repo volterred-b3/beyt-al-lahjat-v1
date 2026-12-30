@@ -9362,6 +9362,22 @@ export default function App() {
                       </View>
                       {diff !== null && <Text style={{ color: diff >= 0 ? Y : '#FF8FB1', fontWeight: '800', fontSize: 13, marginTop: 8 }}>{diff === 0 ? 'Same as the week before' : `${diff > 0 ? '+' : ''}${diff} points vs the week before`}</Text>}
                       <Text style={[styles.tiny, { marginTop: 4 }]}>{small ? 'Fewer than 30 new people this week, so treat this as a rough guide. ' : ''}Counts people who opened the app on the day after their first visit. Today’s new people aren’t counted yet.</Text>
+                      <View style={{ marginTop: 10, borderTopWidth: 1, borderTopColor: '#4A431A', paddingTop: 10 }}>
+                        <Text style={{ color: Y, fontSize: 10, fontWeight: '800', letterSpacing: 1.2 }}>WHO CAME BACK</Text>
+                        <Text style={styles.tiny}>New people from the last 14 days who opened the app the day after their first visit.</Text>
+                        {(N.people || []).length === 0
+                          ? <Text style={[styles.tiny, { marginTop: 6 }]}>Nobody yet.</Text>
+                          : (N.people || []).map((p, i) => {
+                            const did = [p.lessons && `${p.lessons} ${p.lessons === 1 ? 'lesson' : 'lessons'} finished`, p.words && `${p.words} words saved`, p.battles && `${p.battles} ${p.battles === 1 ? 'battle' : 'battles'}`, p.posts && `${p.posts} ${p.posts === 1 ? 'post' : 'posts'}`, p.chats && `${p.chats} ${p.chats === 1 ? 'message' : 'messages'}`].filter(Boolean);
+                            return (
+                              <View key={i} style={{ marginTop: 10 }}>
+                                <Text style={{ color: '#fff', fontWeight: '800', fontSize: 14 }}>{p.name || 'No username yet'}</Text>
+                                <Text style={styles.tiny}>{`Joined ${String(p.first_day || '').slice(5)} · used the app on ${p.days} ${p.days === 1 ? 'day' : 'days'}${p.course ? ` · learning ${p.course}` : ''}`}</Text>
+                                <Text style={styles.tiny}>{did.length ? `So far: ${did.join(' · ')}` : 'Has not finished a lesson or joined in yet'}</Text>
+                              </View>
+                            );
+                          })}
+                      </View>
                     </Card>
                   );
                 })() : null}
@@ -9436,6 +9452,16 @@ export default function App() {
                     { k: 'Occasional (1 to 2 days)', n: L.occasional, c: '#4A431A' }
                   ];
                   const tierMax = Math.max(1, ...tiers.map(t => t.n));
+                  const personRow = (p, i) => {
+                    const did = [p.lessons && `${p.lessons} ${p.lessons === 1 ? 'lesson' : 'lessons'} finished`, p.words && `${p.words} words saved`, p.battles && `${p.battles} ${p.battles === 1 ? 'battle' : 'battles'}`, p.posts && `${p.posts} ${p.posts === 1 ? 'post' : 'posts'}`, p.chats && `${p.chats} ${p.chats === 1 ? 'message' : 'messages'}`].filter(Boolean);
+                    return (
+                      <View key={i} style={{ marginTop: 10 }}>
+                        <Text style={{ color: '#fff', fontWeight: '800', fontSize: 14 }}>{p.name || 'No username yet'}</Text>
+                        <Text style={styles.tiny}>{`${p.days} of the last 7 days · ${p.mins} min in the app${p.course ? ` · learning ${p.course}` : ''}`}</Text>
+                        <Text style={styles.tiny}>{did.length ? `So far: ${did.join(' · ')}` : 'Has not finished a lesson or joined in yet'}</Text>
+                      </View>
+                    );
+                  };
                   return (
                     <Card style={{ borderColor: Y, marginBottom: 12 }}>
                       <Text style={{ color: Y, fontSize: 10, fontWeight: '800', letterSpacing: 1.2 }}>LOYAL USERS</Text>
@@ -9475,16 +9501,11 @@ export default function App() {
                         <Text style={{ color: Y, fontSize: 10, fontWeight: '800', letterSpacing: 1.2 }}>WHO THEY ARE</Text>
                         {(L.people || []).length === 0
                           ? <Text style={[styles.tiny, { marginTop: 6 }]}>Nobody is loyal yet. People appear here once they have used the app on {L.need_days} or more of the last {L.window} days.</Text>
-                          : (L.people || []).map((p, i) => {
-                            const did = [p.lessons && `${p.lessons} ${p.lessons === 1 ? 'lesson' : 'lessons'} finished`, p.words && `${p.words} words saved`, p.battles && `${p.battles} ${p.battles === 1 ? 'battle' : 'battles'}`, p.posts && `${p.posts} ${p.posts === 1 ? 'post' : 'posts'}`, p.chats && `${p.chats} ${p.chats === 1 ? 'message' : 'messages'}`].filter(Boolean);
-                            return (
-                              <View key={i} style={{ marginTop: 10 }}>
-                                <Text style={{ color: '#fff', fontWeight: '800', fontSize: 14 }}>{p.name || 'No username yet'}</Text>
-                                <Text style={styles.tiny}>{`${p.days} of the last 7 days · ${p.mins} min in the app${p.course ? ` · learning ${p.course}` : ''}`}</Text>
-                                <Text style={styles.tiny}>{did.length ? `So far: ${did.join(' · ')}` : 'Has not finished a lesson or joined in yet'}</Text>
-                              </View>
-                            );
-                          })}
+                          : (L.people || []).map(personRow)}
+                        <Text style={{ color: Y, fontSize: 10, fontWeight: '800', letterSpacing: 1.2, marginTop: 18 }}>REGULARS</Text>
+                        {(L.regulars || []).length === 0
+                          ? <Text style={[styles.tiny, { marginTop: 6 }]}>Nobody is a regular yet. People appear here once they have used the app on 3 or 4 of the last {L.window} days.</Text>
+                          : (L.regulars || []).map(personRow)}
                         <Text style={[styles.tiny, { marginTop: 10 }]}>Only you can see this. Usernames come from battles, posts and chat, so someone who has not joined those shows as “No username yet”.</Text>
                       </View>
                     </Card>
