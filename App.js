@@ -883,6 +883,12 @@ const AR_EXACT = {
   "Leaderboard": "لوحة الصدارة",
   "LEADERBOARD": "لوحة الصدارة",
   "Open seat": "مقعد شاغر",
+  "Not played yet": "لم يلعب بعد",
+  "SCORE, THEN TIME": "النتيجة ثم الوقت",
+  "WON ON TIME": "فاز بالوقت",
+  "AHEAD ON TIME": "متقدّم بالوقت",
+  "SAME SCORE": "نفس النتيجة",
+  "Ranked by score first. Same score? The faster time ranks higher.": "الترتيب حسب النتيجة أولًا. تساوت النتيجة؟ الأسرع يتقدّم.",
   "Scores appear once you have played.": "تظهر النتائج بعد أن تلعب.",
   "End the battle now": "أنهِ المعركة الآن",
   "‹ Back to battles": "‹ العودة إلى المعارك",
@@ -990,6 +996,11 @@ const AR_EXACT = {
   "Includes +5 for no mistakes": "يشمل +5 لعدم وجود أخطاء"
 };
 const AR_PATTERNS_RAW = [
+  ["You and {0} both scored {1}. You won by finishing {2}s faster.", "أنت و{0} حصلتما على {1}. فزت بإنهائك أسرع بـ{2} ثانية."],
+  ["{0} and you both scored {1}. {2} won by finishing {3}s faster.", "{0} وأنت حصلتما على {1}. فاز {2} بإنهائه أسرع بـ{3} ثانية."],
+  ["{0} and {1} both scored {2}. {3} won by finishing {4}s faster.", "{0} و{1} حصلا على {2}. فاز {3} بإنهائه أسرع بـ{4} ثانية."],
+  ["{0} players scored {1}. You won by finishing {2}s faster than the next one.", "{0} لاعبين حصلوا على {1}. فزت بإنهائك أسرع بـ{2} ثانية من التالي."],
+  ["{0} players scored {1}. {2} won by finishing {3}s faster than the next one.", "{0} لاعبين حصلوا على {1}. فاز {2} بإنهائه أسرع بـ{3} ثانية من التالي."],
   ["You scored higher and finished {0}s faster.", "حصلت على نتيجة أعلى وأنهيت أسرع بـ{0} ثانية."],
   ["You scored higher, even though {0} was {1}s faster.", "حصلت على نتيجة أعلى، رغم أن {0} كان أسرع بـ{1} ثانية."],
   ["{0} scored higher. You were {1}s faster, but score comes first.", "{0} حصل على نتيجة أعلى. كنت أسرع بـ{1} ثانية، لكن النتيجة تأتي أولًا."],
@@ -8335,16 +8346,78 @@ export default function App() {
             {!!d.xp && <Text style={styles.heroText}>+{d.xp} XP</Text>}
           </View>
           <Card>
-            <Text style={styles.eyebrow}>LEADERBOARD</Text>
-            {d.players.map(p => (
-              <View key={p.id} style={styles.wordRow}>
-                <Text style={{ width: 38, fontSize: 18, color: WHITE }}>{p.rank ? medal(p.rank) : '•'}</Text>
-                <View style={{ flex: 1 }}>
-                  <Text style={[styles.body, { marginBottom: 0 }]}>{p.name}{p.me ? ' (you)' : ''}</Text>
-                  <Text style={styles.tiny}>{p.done ? (p.score != null ? `${p.score}/${d.total} · ${Math.round((p.ms || 0) / 1000)}s` : 'Played') : 'Not played yet'}</Text>
-                </View>
-              </View>
-            ))}
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+              <Text style={styles.eyebrow}>LEADERBOARD</Text>
+              <Text style={{ color: MUTED, fontSize: 9, fontWeight: '800', letterSpacing: 0.8 }}>SCORE, THEN TIME</Text>
+            </View>
+            {(() => {
+              const fmtT = sec => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+              const timed = d.players.filter(p => p.done && p.score != null && p.ms != null);
+              const maxMs = Math.max(1000, ...timed.map(p => p.ms));
+              // players on the same score are split by time: the faster one ranks higher
+              const byScore = {};
+              timed.forEach(p => { (byScore[p.score] = byScore[p.score] || []).push(p); });
+              const tieOf = p => (byScore[p.score] || []).length > 1 ? byScore[p.score].slice().sort((a, b) => a.rank - b.rank) : null;
+              const tag = p => {
+                const g = tieOf(p); if (!g || g.every(x => x.ms === g[0].ms)) return '';
+                if (!g.some(x => x.rank === 1)) return '';   // tags only mark the tie that decides first place
+                return g[0].id === p.id ? (finished ? 'WON ON TIME' : 'AHEAD ON TIME') : 'SAME SCORE';
+              };
+              const nameOf = p => (p.me ? 'You' : p.name);
+              // one sentence on why the top spot went the way it did
+              let why = '';
+              if (finished) {
+                const top = timed.find(p => p.rank === 1);
+                const g = top ? tieOf(top) : null;
+                if (g && g[1] && g[1].ms > g[0].ms) {
+                  const gap = Math.max(1, Math.round((g[1].ms - g[0].ms) / 1000));
+                  const me = g.find(x => x.me);
+                  if (g.length === 2) {
+                    why = top.me ? `You and ${g[1].name} both scored ${top.score}. You won by finishing ${gap}s faster.`
+                      : me ? `${top.name} and you both scored ${top.score}. ${top.name} won by finishing ${gap}s faster.`
+                      : `${g[0].name} and ${g[1].name} both scored ${top.score}. ${top.name} won by finishing ${gap}s faster.`;
+                  } else {
+                    why = top.me ? `${g.length} players scored ${top.score}. You won by finishing ${gap}s faster than the next one.` : `${g.length} players scored ${top.score}. ${top.name} won by finishing ${gap}s faster than the next one.`;
+                  }
+                }
+              }
+              return (
+                <>
+                  {d.players.map(p => {
+                    const t = p.done && p.score != null && p.ms != null ? Math.round(p.ms / 1000) : null;
+                    const tg = t != null ? tag(p) : '';
+                    return (
+                      <View key={p.id} style={{ backgroundColor: p.me ? '#3A3210' : BG, borderWidth: p.me ? 2 : 1, borderColor: p.me ? Y : '#4A431A', borderRadius: 14, paddingVertical: 9, paddingHorizontal: 10, marginTop: 8, flexDirection: 'row', alignItems: 'center' }}>
+                        <View style={{ width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: p.rank === 1 ? Y : 'transparent', borderWidth: p.rank === 1 ? 0 : 1.5, borderColor: '#4A431A', marginRight: 10 }}>
+                          <Text style={{ color: p.rank === 1 ? BG : MUTED, fontWeight: '900', fontSize: 12 }}>{p.rank ? medal(p.rank) .replace('.', '') : '·'}</Text>
+                        </View>
+                        <View style={{ flex: 1 }}>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                            <Text style={{ color: '#fff', fontWeight: '800', fontSize: 13, flexShrink: 1 }} numberOfLines={1}>{p.name}{p.me ? ' (you)' : ''}</Text>
+                            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                              {!!tg && <View style={{ backgroundColor: tg === 'SAME SCORE' ? '#4A431A' : Y, borderRadius: 7, paddingHorizontal: 6, paddingVertical: 2, marginRight: 8 }}><Text style={{ color: tg === 'SAME SCORE' ? Y : BG, fontSize: 8, fontWeight: '900', letterSpacing: 0.4 }}>{tg}</Text></View>}
+                              {p.done && p.score != null && <Text style={{ color: Y, fontWeight: '900', fontSize: 13 }}>{`${p.score}/${d.total}`}</Text>}
+                            </View>
+                          </View>
+                          {t != null ? (
+                            <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 6 }}>
+                              <View style={{ flex: 1, height: 10, borderRadius: 5, backgroundColor: '#2A2610', overflow: 'hidden' }}>
+                                <View style={{ width: `${Math.round(Math.max(0.08, Math.min(1, p.ms / maxMs)) * 100)}%`, height: '100%', borderRadius: 5, backgroundColor: p.me ? Y : '#96791A' }} />
+                              </View>
+                              <Text style={{ width: 44, textAlign: 'right', color: '#fff', fontSize: 12, fontWeight: '800' }}>{fmtT(t)}</Text>
+                            </View>
+                          ) : (
+                            <Text style={styles.tiny}>{p.done ? (p.score != null ? `${p.score}/${d.total}` : 'Played') : 'Not played yet'}</Text>
+                          )}
+                        </View>
+                      </View>
+                    );
+                  })}
+                  {!!why && <Text style={{ color: '#fff', fontSize: 12, textAlign: 'center', marginTop: 12 }}>{why}</Text>}
+                  {timed.length > 1 && <Text style={[styles.tiny, { textAlign: 'center', marginTop: 8 }]}>Ranked by score first. Same score? The faster time ranks higher.</Text>}
+                </>
+              );
+            })()}
             {Array.from({ length: Math.max(0, d.max_players - d.players.length) }).slice(0, 3).map((_, i) => (
               <View key={`e${i}`} style={styles.wordRow}><Text style={{ width: 38, fontSize: 18, color: MUTED }}>＋</Text><Text style={styles.muted}>Open seat</Text></View>
             ))}
