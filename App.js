@@ -156,6 +156,9 @@ const AR_EXACT = {
   "EARNED": "مكتسبة",
   "FOR PLAYING": "للمشاركة",
   "FASTER": "أسرع",
+  "HOW LONG IT TOOK": "كم استغرق كل منكما",
+  "You scored higher.": "حصلت على نتيجة أعلى.",
+  "Same score and the same time. It’s a draw.": "نفس النتيجة ونفس الوقت. تعادل.",
   "⚔️ Rematch": "⚔️ مباراة ثانية",
   "⚔️ Play again": "⚔️ العب مجددًا",
   "Review answers": "راجع الإجابات",
@@ -987,6 +990,13 @@ const AR_EXACT = {
   "Includes +5 for no mistakes": "يشمل +5 لعدم وجود أخطاء"
 };
 const AR_PATTERNS_RAW = [
+  ["You scored higher and finished {0}s faster.", "حصلت على نتيجة أعلى وأنهيت أسرع بـ{0} ثانية."],
+  ["You scored higher, even though {0} was {1}s faster.", "حصلت على نتيجة أعلى، رغم أن {0} كان أسرع بـ{1} ثانية."],
+  ["{0} scored higher. You were {1}s faster, but score comes first.", "{0} حصل على نتيجة أعلى. كنت أسرع بـ{1} ثانية، لكن النتيجة تأتي أولًا."],
+  ["{0} scored higher and finished {1}s faster.", "{0} حصل على نتيجة أعلى وأنهى أسرع بـ{1} ثانية."],
+  ["{0} scored higher.", "{0} حصل على نتيجة أعلى."],
+  ["Same score ({0} and {1}). You were {2}s faster, so you win.", "نتيجة متساوية ({0} و{1}). كنت أسرع بـ{2} ثانية، فأنت الفائز."],
+  ["Same score ({0} and {1}). {2} was {3}s faster, so they win.", "نتيجة متساوية ({0} و{1}). كان {2} أسرع بـ{3} ثانية، فهو الفائز."],
   ["You finished {0}!", "أنهيت {0}!"],
   ["All {0} lessons done. That’s a real achievement.", "أكملت كل الدروس الـ{0}. إنجاز حقيقي."],
   ["Level {0} · {1} XP to level {2}", "المستوى {0} · {1} نقطة للمستوى {2}"],
@@ -8470,6 +8480,36 @@ export default function App() {
             const lvlPct = Math.max(0, Math.min(1, (habit.xp - cur) / Math.max(1, nxt - cur)));
             const missed = (r.review || []).filter(q => q.mine !== q.answer);
             const diff = Math.abs(r.my_score - r.opp_score);
+            // How long each player took for the 5 questions (older battles may have no times saved)
+            const haveTimes = r.my_ms != null && r.opp_ms != null;
+            const mySecs = Math.round((r.my_ms || 0) / 1000); const opSecs = Math.round((r.opp_ms || 0) / 1000);
+            const gapSecs = Math.round(Math.abs((r.opp_ms || 0) - (r.my_ms || 0)) / 1000);
+            const maxSecs = Math.max(mySecs, opSecs, 1);
+            const fmtT = sec => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+            const iFaster = r.my_ms < r.opp_ms; const oppFaster = r.opp_ms < r.my_ms;
+            const oppName = names(r);
+            const timeVerdict = (() => {
+              if (r.my_score === r.opp_score) {
+                if (gapSecs < 1 || r.my_ms === r.opp_ms) return 'Same score and the same time. It’s a draw.';
+                return iFaster ? `Same score (${r.my_score} and ${r.opp_score}). You were ${gapSecs}s faster, so you win.` : `Same score (${r.my_score} and ${r.opp_score}). ${oppName} was ${gapSecs}s faster, so they win.`;
+              }
+              if (r.my_score > r.opp_score) return oppFaster && gapSecs >= 1 ? `You scored higher, even though ${oppName} was ${gapSecs}s faster.` : iFaster && gapSecs >= 1 ? `You scored higher and finished ${gapSecs}s faster.` : 'You scored higher.';
+              return iFaster && gapSecs >= 1 ? `${oppName} scored higher. You were ${gapSecs}s faster, but score comes first.` : oppFaster && gapSecs >= 1 ? `${oppName} scored higher and finished ${gapSecs}s faster.` : `${oppName} scored higher.`;
+            })();
+            const timeBar = (lab, secs, faster, mine) => {
+              const pct = Math.max(0.28, Math.min(1, secs / maxSecs));
+              return (
+                <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 9 }}>
+                  <Text style={{ width: 58, color: '#fff', fontSize: 12, fontWeight: '800' }} numberOfLines={1}>{lab}</Text>
+                  <View style={{ flex: 1, height: 16, borderRadius: 8, backgroundColor: '#2A2610', overflow: 'hidden' }}>
+                    <View style={{ width: `${Math.round(pct * 100)}%`, height: '100%', borderRadius: 8, backgroundColor: mine ? Y : '#96791A', justifyContent: 'center', alignItems: 'flex-end' }}>
+                      {faster && <Text style={{ color: BG, fontSize: 8, fontWeight: '900', letterSpacing: 0.6, paddingRight: 8 }}>FASTER</Text>}
+                    </View>
+                  </View>
+                  <Text style={{ width: 44, textAlign: 'right', color: '#fff', fontSize: 13, fontWeight: '800' }}>{fmtT(secs)}</Text>
+                </View>
+              );
+            };
             return (
               <View style={{ backgroundColor: won ? '#3A3210' : CARD, borderWidth: 2, borderColor: won ? Y : '#4A431A', borderRadius: 24, padding: 16, alignItems: 'center', overflow: 'hidden', marginBottom: 12 }}>
                 {won && <Confetti count={36} />}
@@ -8485,6 +8525,15 @@ export default function App() {
                   <CrownAvatar look={r.other} name={names(r)} crown={!won && !draw} score={r.opp_score} win={!won && !draw} />
                 </View>
                 <View style={{ alignSelf: 'center', marginTop: 10 }}>{row('YOU', mineOk)}{row(names(r).toUpperCase().slice(0, 7), oppOk)}</View>
+                {haveTimes && (
+                  <View style={{ width: '100%', backgroundColor: BG, borderWidth: 2, borderColor: Y, borderRadius: 16, padding: 12, marginTop: 14 }}>
+                    <Text style={{ color: Y, fontSize: 10, fontWeight: '800', letterSpacing: 1.2 }}>HOW LONG IT TOOK</Text>
+                    {timeBar('You', mySecs, iFaster && gapSecs >= 1, true)}
+                    {timeBar(oppName.slice(0, 8), opSecs, oppFaster && gapSecs >= 1, false)}
+                    <View style={{ height: 1, backgroundColor: '#4A431A', marginTop: 12 }} />
+                    <Text style={{ color: '#fff', fontSize: 12, textAlign: 'center', marginTop: 10 }}>{timeVerdict}</Text>
+                  </View>
+                )}
                 <View style={{ flexDirection: 'row', marginTop: 14 }}>
                   {tile(r.xp ? `+${r.xp} XP` : '+0 XP', won ? 'EARNED' : 'FOR PLAYING')}
                   {won && recordNow.streak > 1 ? tile(`${recordNow.streak} 🔥`, 'WIN STREAK') : null}
